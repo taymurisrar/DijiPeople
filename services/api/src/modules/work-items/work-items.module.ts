@@ -12,6 +12,12 @@ import { WorkItemsController } from './work-items.controller';
 import { WorkItemsService } from './work-items.service';
 import { WorkQueuesController } from './work-queues.controller';
 import { WorkQueuesService } from './work-queues.service';
+import {
+  WorkOpenShiftsController,
+  WorkRosterController,
+  WorkShiftSwapsController,
+} from './work-roster.controller';
+import { WorkRosterService } from './work-roster.service';
 
 @Module({
   imports: [AuditModule, PrismaModule],
@@ -21,6 +27,9 @@ import { WorkQueuesService } from './work-queues.service';
     WorkBlockersController,
     WorkDutiesController,
     WorkDecisionsController,
+    WorkRosterController,
+    WorkOpenShiftsController,
+    WorkShiftSwapsController,
   ],
   providers: [
     WorkItemsService,
@@ -28,6 +37,7 @@ import { WorkQueuesService } from './work-queues.service';
     WorkBlockersService,
     WorkDutiesService,
     WorkDecisionsService,
+    WorkRosterService,
     // Off unless WORK_DUTY_GENERATION_ENABLED=true (WP-36.S2).
     WorkDutyGenerationScheduler,
   ],
@@ -37,6 +47,7 @@ import { WorkQueuesService } from './work-queues.service';
     WorkBlockersService,
     WorkDutiesService,
     WorkDecisionsService,
+    WorkRosterService,
   ],
 })
 export class WorkItemsModule {}

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 
 /*
@@ -19,7 +20,7 @@ export type CalendarFacts = {
 };
 
 export async function loadCalendarFacts(
-  prisma: PrismaService,
+  prisma: PrismaService | Prisma.TransactionClient,
   tenantId: string,
   employeeIds: string[],
   from: Date,

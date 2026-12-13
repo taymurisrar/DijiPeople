@@ -111,6 +111,15 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   AttendanceOperationsController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
   GatewayAdminController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
   WorkSiteReadinessController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
+  // DP-MASTER WP-15.S1 (ADR-0032): one module, two tiers. Basic utilization is part of
+  // work-management (Growth and Enterprise); labor rates and project cost are
+  // work-intelligence (Enterprise only), so the module cannot be gated as a whole.
+  // Work-component ALM packaging is also work-intelligence, still enforced in the
+  // service layer (TenantEntitlementService.assertEntitled) because those controllers
+  // are shared with work-management.
+  WorkUtilizationController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  LaborRatesController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  WorkLaborCostController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */
@@ -161,8 +170,6 @@ export const ENTITLEMENT_UNGATED_FEATURE_KEYS: Readonly<
     'Enforced inside the email template authoring service (create/update/clone), because the template routes share a controller with notification settings that every plan keeps.',
   [TENANT_FEATURE_KEYS.EMAIL_WHITE_LABEL]:
     'Not a route: it decides at send time whether the DijiPeople attribution is dropped from branded transactional email. Essential branding itself is open to every plan.',
-  [TENANT_FEATURE_KEYS.WORK_INTELLIGENCE]:
-    'Enforced in the service layer (TenantEntitlementService.assertEntitled) at the work-component ALM paths, because the controllers that reach them are shared with work-management, which Growth also buys.',
   [TENANT_FEATURE_KEYS.ADVANCED_DATA_MANAGEMENT]:
     'Premium tier of data management (saved mappings, scheduled jobs, transformations, integrations). None of those routes exist yet, so nothing can be gated; whoever builds one must gate it with this key and move it out of this register. Basic import/export is data-import-export and is open to every plan.',
 };

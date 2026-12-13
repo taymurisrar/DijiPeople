@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**841 records** — 591 bugs under [`docs/bugs/`](../bugs/), 250 non-bug items under [`items/`](items/).
+**844 records** — 591 bugs under [`docs/bugs/`](../bugs/), 253 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,10 +13,10 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 245 |
+| Open (active work) | 247 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 16 |
+| Awaiting a product decision | 17 |
 | Completed / closed | 448 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **50** |
@@ -28,13 +28,14 @@ see [`README.md`](README.md) for why.
 |---|---|
 | CRITICAL | 5 |
 | HIGH | 50 |
-| MEDIUM | 155 |
+| MEDIUM | 157 |
 | LOW | 31 |
 
 ## Open by type
 
 | Type | Count |
 |---|---|
+| ARCHITECTURE | 1 |
 | AUTHORIZATION | 13 |
 | BUG | 74 |
 | DATABASE | 1 |
@@ -47,7 +48,7 @@ see [`README.md`](README.md) for why.
 | PRODUCT_DECISION | 3 |
 | SECURITY | 21 |
 | STATE_MACHINE | 4 |
-| TECH_DEBT | 8 |
+| TECH_DEBT | 9 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 11 |
 | UX | 62 |
@@ -60,13 +61,13 @@ see [`README.md`](README.md) for why.
 | IN_PROGRESS | 2 |
 | BLOCKED | 4 |
 | DEFERRED | 128 |
-| PRODUCT_DECISION | 16 |
+| PRODUCT_DECISION | 17 |
 | FIXED | 175 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 3 |
-| READY | 33 |
+| READY | 35 |
 | DONE | 126 |
 
 ## All records
@@ -381,6 +382,8 @@ see [`README.md`](README.md) for why.
 | [ITEM-0234](../../docs/backlog/items/ITEM-0234-upgrade-the-desktop-agent-to-electron-42-x-with-a-real-devic.md) | Upgrade the desktop agent to Electron 42.x with a real-device verification | SECURITY | MEDIUM | P1 | READY | agent | PLAN_REQUIRED |
 | [ITEM-0236](../../docs/backlog/items/ITEM-0236-reconcile-render-live-config-with-render-yaml-proxy-hops-hea.md) | Reconcile Render live config with render.yaml: proxy hops, health check, order sweeper, ops email | SECURITY | MEDIUM | P1 | READY | platform-runtime | BLOCKED_EXTERNAL |
 | [ITEM-0249](../../docs/backlog/items/ITEM-0249-api-production-build-needs-more-than-3-gb-v8-heap-render-bui.md) | API production build needs more than 3 GB V8 heap; Render build headroom unverified | INFRA | MEDIUM | P1 | READY | — | PLAN_REQUIRED |
+| [ITEM-0252](../../docs/backlog/items/ITEM-0252-migrate-agent-desktop-to-active-win-9-to-remove-the-tar-node.md) | Migrate agent-desktop to active-win 9 to remove the tar/node-gyp/node-pre-gyp chain and its advisory dispositions | TECH_DEBT | MEDIUM | P1 | READY | — | PLAN_REQUIRED |
+| [ITEM-0253](../../docs/backlog/items/ITEM-0253-decide-before-2027-01-31-whether-to-replace-exceljs-or-re-re.md) | Decide before 2027-01-31 whether to replace ExcelJS or re-review its time-bound advisory dispositions | ARCHITECTURE | MEDIUM | P1 | READY | — | PLAN_REQUIRED |
 | [BUG-0009](../../docs/bugs/BUG-0009-session-revocation-depended-on-the-refresh-cookie.md) | Server-side session revocation depended on the refresh cookie surviving | SECURITY | MEDIUM | P2 | VERIFIED | app:admin, api:auth | DONE |
 | [BUG-0010](../../docs/bugs/BUG-0010-unguarded-cookie-options-could-turn-sign-out-into-a-500.md) | Unguarded cookie options could turn admin sign-out into a 500 | INFRA | MEDIUM | P2 | VERIFIED | app:admin | DONE |
 | [BUG-0013](../../docs/bugs/BUG-0013-public-lead-endpoint-had-no-rate-limiting.md) | The public lead endpoint had no rate limiting | SECURITY | MEDIUM | P2 | VERIFIED | api:leads | DONE |
@@ -751,6 +754,7 @@ see [`README.md`](README.md) for why.
 | [ITEM-0242](../../docs/backlog/items/ITEM-0242-set-a-measured-statement-timeout-with-tenant-erasure-and-pay.md) | Set a measured statement_timeout with tenant-erasure and payroll exemptions, and report worker lastTickAt in readiness | TECH_DEBT | MEDIUM | P2 | DEFERRED | services/api/src/common | DEFER |
 | [ITEM-0243](../../docs/backlog/items/ITEM-0243-db-backed-e2e-for-the-nine-platform-admin-runtime-lists-and-.md) | DB-backed e2e for the nine platform-admin runtime lists and removal of the in-memory fallback path (BUG-3175 follow-up) | TECH_DEBT | MEDIUM | P2 | DEFERRED | api:platform-runtime | DEFER |
 | [ITEM-0250](../../docs/backlog/items/ITEM-0250-work-routes-have-no-plan-entitlement-gate-no-work-management.md) | Work routes have no plan entitlement gate; no work-management feature key exists | PRODUCT_DECISION | MEDIUM | P2 | DONE | — | DONE |
+| [ITEM-0251](../../docs/backlog/items/ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi.md) | HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404 | PRODUCT_DECISION | MEDIUM | P2 | PRODUCT_DECISION | — | PRODUCT_DECISION |
 | [ITEM-0021](../../docs/backlog/items/ITEM-0021-mechanical-guard-against-country-and-currency-literals-in-fr.md) | Mechanical guard against country and currency literals in frontends | TEST_GAP | LOW | P2 | DONE | scripts, apps/landing, apps/web, apps/admin | DONE |
 | [ITEM-0023](../../docs/backlog/items/ITEM-0023-tenant-dataregion-populated-from-market-at-provisioning.md) | Tenant.dataRegion populated from market at provisioning | FOLLOW_UP | LOW | P2 | READY | services/api/prisma, api:tenant-control-plane | PLAN_REQUIRED |
 | [ITEM-0024](../../docs/backlog/items/ITEM-0024-landing-depends-on-lucide-react-without-declaring-it.md) | Landing depends on lucide-react without declaring it | TECH_DEBT | LOW | P2 | DONE | apps/landing | DONE |

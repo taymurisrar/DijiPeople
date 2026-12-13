@@ -126,6 +126,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
   },
+  /* WP-09.S3 - the roster, open shifts and swaps. Its own roster.* keys; plan-gated by `work-management`. */
+  {
+    href: "/work/roster",
+    label: "Roster",
+    description: "Who works which shift, open shifts to claim, and shift swaps.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ROSTER_READ],
+  },
   /* WP-28.S3 - meetings and the decision register reuse the work-items permissions - plan-gated by `work-management`. */
   {
     href: "/work/meetings",
@@ -174,6 +182,26 @@ export const dashboardNavItems: DashboardNavItem[] = [
     hiddenForSelfService: true,
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.CONTRIBUTIONS_VERIFY],
+  },
+  /*
+   * WP-15.S1 - utilization is work-management (Growth and Enterprise); labor cost and
+   * rates are work-intelligence (Enterprise only) and need labor-rates.read, which
+   * only HR, the CEO and the administrators hold (ADR-0032).
+   */
+  {
+    href: "/work/utilization",
+    label: "Utilization",
+    description: "Capacity, recognised work, blocked time and missing evidence.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  {
+    href: "/work/labor-cost",
+    label: "Labor Cost",
+    description: "Confidential labor rates, project cost and margin.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_INTELLIGENCE,
+    requiredAnyPermissions: [PERMISSION_KEYS.LABOR_RATES_READ],
   },
   {
     href: "/approvals",

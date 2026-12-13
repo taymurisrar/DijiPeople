@@ -49,6 +49,9 @@ export const PERMISSION_KEYS = {
   DAILY_UPDATES_WRITE: 'daily-updates.write',
   DAILY_UPDATES_ACKNOWLEDGE: 'daily-updates.acknowledge',
   DAILY_UPDATES_MANAGE: 'daily-updates.manage',
+  ROSTER_READ: 'roster.read',
+  ROSTER_MANAGE: 'roster.manage',
+  ROSTER_EXCEPTION: 'roster.exception',
   LEAVE_REQUESTS_READ: 'leave-requests.read',
   LEAVE_REQUESTS_CREATE: 'leave-requests.create',
   LEAVE_REQUESTS_APPROVE: 'leave-requests.approve',
@@ -194,6 +197,9 @@ export const PERMISSION_KEYS = {
   PAY_COMPONENTS_MANAGE: 'pay-components.manage',
   COMPENSATION_READ: 'compensation.read',
   COMPENSATION_MANAGE: 'compensation.manage',
+  // DP-MASTER WP-15.S1: internal cost and billable rates of people. Confidential.
+  LABOR_RATES_READ: 'labor-rates.read',
+  LABOR_RATES_MANAGE: 'labor-rates.manage',
   POLICIES_READ: 'policies.read',
   POLICIES_MANAGE: 'policies.manage',
   RECRUITMENT_READ: 'recruitment.read',
@@ -1945,6 +1951,18 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage compensation',
     description:
       'Create and update employee compensation history and salary components.',
+  },
+  {
+    key: PERMISSION_KEYS.LABOR_RATES_READ,
+    name: 'Read labor rates',
+    description:
+      'View confidential internal cost and billable rates, and project labor cost and margin.',
+  },
+  {
+    key: PERMISSION_KEYS.LABOR_RATES_MANAGE,
+    name: 'Manage labor rates',
+    description:
+      'Create effective-dated internal cost and billable rates and end-date them.',
   },
   {
     key: PERMISSION_KEYS.POLICIES_READ,

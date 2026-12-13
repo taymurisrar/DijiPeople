@@ -29,7 +29,7 @@ export function EmployeeLookupField({
   onChange: (value: string) => void;
   people: readonly PersonOption[];
   required?: boolean;
-  source?: "employees" | "handover-recipients";
+  source?: "employees" | "handover-recipients" | "swap-candidates";
   value: string;
 }) {
   const [options, setOptions] = useState<LookupOption[]>(() =>
@@ -41,10 +41,12 @@ export function EmployeeLookupField({
       try {
         const text = query.trim();
         const url =
-          source === "handover-recipients"
-            ? `/api/work-duties/handover-recipients${
-                text ? `?search=${encodeURIComponent(text)}` : ""
-              }`
+          source === "handover-recipients" || source === "swap-candidates"
+            ? `/api/${
+                source === "swap-candidates"
+                  ? "work-shift-swaps/candidates"
+                  : "work-duties/handover-recipients"
+              }${text ? `?search=${encodeURIComponent(text)}` : ""}`
             : `/api/employees?${new URLSearchParams({
                 pageSize: "20",
                 ...(text ? { search: text } : {}),
@@ -70,7 +72,9 @@ export function EmployeeLookupField({
 
   // The handover list is not seeded by the page, so load the first people on open.
   useEffect(() => {
-    if (source === "handover-recipients") void search("");
+    if (source === "handover-recipients" || source === "swap-candidates") {
+      void search("");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source]);
 

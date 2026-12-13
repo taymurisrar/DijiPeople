@@ -1274,7 +1274,7 @@
       "workstream": "C",
       "status": "INTEGRATED",
       "note": "Needs web evidence; non-blocking for G0",
-      "evidence": "competitor-benchmark.md (advertised, summarizer-read, dated 2026-11-25), performance-budgets.md (measured), traceability.json 53/53 classified",
+      "evidence": "competitor-benchmark.md (advertised, summarizer-read, dated 2026-11-25), performance-budgets.md (measured), traceability.json 53/53 classified | 2026-12-13 delegation tooling: scripts/with-lock.mjs (+ node:test proving exit-code preservation, exclusivity, release on failure, stale-lock reclaim), scripts/work-gui-stack.mjs, .claude/agents/dp-suite-runner.md (Haiku), .agent/context/bounded-delegation.md; advisory review 2026-12-13 (cross-spawn fixed; tar/unzipper/archiver*/zip-stream/rimraf dispositioned to 2027-01-31 with reachability evidence, ITEM-0252/0253).",
       "integratedSha": "07d866e0"
     },
     {
@@ -1775,7 +1775,8 @@
         "WP-06.S3"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-13: work-intelligence module. Utilization (GET /work-utilization + drill-through sources): capacity from the person's own schedule/roster via netCapacity, recognised time = NON-overlapping union of approved timesheet time and verified evidence, blocked time reported beside effort, missing time labelled MISSING, 0/unknown denominator -> Unavailable with reason, scope follows EMPLOYEES access level, cross-tenant 404. Labor rates (effective-dated, one open window, concurrent create -> one 201 one 409, audited) and project cost/margin priced day by day with unrated minutes reported and per-currency totals; labor-rates.read/manage new keys (HR read+manage, CEO read, admins all; 9 roles proved with roleCanReach), work-intelligence entitlement (Enterprise). 25 hand-calculated fixtures (shift worker, service worker with blocker, project worker with overlap, zero denominator, mid-period rate change, overlapping windows); work-intelligence.e2e 13 tests incl. no-rate-leak scan; mutations: double-count overlap, subtract blocked time, grant CEO manage, skip project reach. Browser Flow W 10/10 twice in one gui session on dp_master_utf8_gui (UTF8 verified): employee own-only + labor cost hidden/403, manager drill-through sums to recognised, HR mid-period rate change (cost 80.00 -> 84.00, old window kept), true CEO read-only, Starter/Growth/Enterprise toggling, cross-tenant 404, 390/768/1280, axe, keyboard. NOT done: overtime, retainers, forecasts, skill-aware capacity, billable minutes where the schema has no billable flag on time; HR cannot read project cost (ITEM-0251, owner decision)."
     },
     {
       "id": "WP-18.S1",
@@ -1849,7 +1850,8 @@
         "WP-09.S2"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-13: roster calendar, open shifts and swaps. RosterEntry overrides the schedule pattern in capacity (shift minutes, off = 0), daily-update PER_SHIFT obligation follows the roster; overlap incl. overnight read in the shift template zone, leave conflict refused unless HR gives an audited reason (roster.exception); open-shift claim race-safe (exactly one wins); swap request -> counterpart accepts -> approver (not a party) approves with revalidation at approval inside one transaction (invalid -> rejected with reason, nothing changes), concurrent approve/approve and approve/cancel -> one outcome; roster.read/manage/exception keys proved with roleCanReach for 9 roles. work-roster.e2e 26 tests; capacity moves by exactly +-240 min on a swap; mutations: ignore rosterDay, overlap always false, drop claim status guard, drop exception-reason check. Browser Flow X 12/12 twice in a row (dp_master_utf8_gui): swap end to end with capacity deltas, invalidated swap, two simultaneous claims, manager overlap/clear, leave exception, Starter/Growth, cross-tenant 404, 3 viewports, axe/keyboard. Defects fixed: HR (ORGANIZATION reach) could not open a team-less open shift; stale responses overwrote newer ones when paging quickly. NOT done: swaps need named shift templates and a free receiving day; past dates not refused; WORKING_DAYS daily-update cadence ignores the roster by design; no API e2e for the ORGANIZATION-level team-less rule (browser covers it)."
     },
     {
       "id": "WP-06.S5",

@@ -24,6 +24,12 @@ export async function workRequest<T>(
     | "work-duties"
     | "work-meetings"
     | "work-decisions"
+    | "work-roster"
+    | "work-open-shifts"
+    | "work-shift-swaps"
+    | "work-utilization"
+    | "labor-rates"
+    | "work-labor-cost"
     | "contributions"
     | "daily-updates",
   path: string,

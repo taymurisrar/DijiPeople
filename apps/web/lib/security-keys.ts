@@ -179,6 +179,10 @@ export const PERMISSION_KEYS = {
   WORK_QUEUES_READ: "work-queues.read",
   WORK_QUEUES_MANAGE: "work-queues.manage",
 
+  /* WP-15.S1: confidential internal cost and billable rates (work-intelligence). */
+  LABOR_RATES_READ: "labor-rates.read",
+  LABOR_RATES_MANAGE: "labor-rates.manage",
+
   CONTRIBUTIONS_READ: "contributions.read",
   CONTRIBUTIONS_WRITE: "contributions.write",
   CONTRIBUTIONS_VERIFY: "contributions.verify",
@@ -187,6 +191,9 @@ export const PERMISSION_KEYS = {
   DAILY_UPDATES_WRITE: "daily-updates.write",
   DAILY_UPDATES_ACKNOWLEDGE: "daily-updates.acknowledge",
   DAILY_UPDATES_MANAGE: "daily-updates.manage",
+  ROSTER_READ: "roster.read",
+  ROSTER_MANAGE: "roster.manage",
+  ROSTER_EXCEPTION: "roster.exception",
 
   TIMESHEETS_READ: "timesheets.read",
   TIMESHEETS_CREATE: "timesheets.create",

@@ -93,6 +93,20 @@ export function shiftEnd(
   date: string,
   scheduleTimezone: string,
 ): Date | null {
+  // A shift the roster gave this day (a swap, a claimed open shift, a manual
+  // assignment) ends where that shift ends, read in that shift's own zone.
+  const rostered =
+    schedule.rosterDay?.day === date ? schedule.rosterDay.shift : null;
+  if (rostered) {
+    const from = clockMinutes(rostered.startTime);
+    const to = clockMinutes(rostered.endTime);
+    if (to === null) return null;
+    return zonedInstant(
+      date,
+      from !== null && to <= from ? to + 1440 : to,
+      rostered.timezone || scheduleTimezone,
+    );
+  }
   const weekday = WEEKDAYS[new Date(`${date}T00:00:00.000Z`).getUTCDay()];
   const row = schedule.days.find((d) => d.dayOfWeek === weekday);
   const shift =

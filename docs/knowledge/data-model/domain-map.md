@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 40 models
+## People — 44 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -59,10 +59,14 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `EmployeePreviousEmployment` | yes | `employees` | — |
 | `EmployeeWorkProfileAssignment` | yes | `work-profiles` | — |
 | `EmploymentType` | yes | `employment-types` | — |
+| `LaborRate` | yes | `work-intelligence` | — |
 | `Location` | yes | `organization` | — |
 | `MeetingAttendee` | yes | `work-items` | — |
 | `MeetingRecord` | yes | `work-items` | — |
+| `OpenShift` | yes | `work-items` | — |
 | `Organization` | yes | `organization` | — |
+| `RosterEntry` | yes | `work-items` | — |
+| `ShiftSwapRequest` | yes | `work-items` | — |
 | `Team` | yes | `teams` | — |
 | `TeamMember` | yes | `teams` | — |
 | `TeamRole` | yes | `teams` | — |
@@ -419,7 +423,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 24 models
+## Unattributed — 20 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -429,17 +433,13 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DigestRun` | yes | **none** | — |
 | `DigestSubscription` | yes | **none** | — |
 | `EmergencyContact` | yes | **none** | — |
-| `LaborRate` | yes | **none** | — |
-| `OpenShift` | yes | **none** | — |
 | `PlatformNumberSequence` | no | **none** | — |
 | `PolicySnapshot` | yes | **none** | — |
 | `ProcessingCycle` | yes | **none** | — |
 | `ProjectClosure` | yes | **none** | — |
 | `ProjectRole` | yes | **none** | — |
 | `ProjectTemplate` | yes | **none** | — |
-| `RosterEntry` | yes | **none** | — |
 | `SalaryComponent` | yes | **none** | — |
-| `ShiftSwapRequest` | yes | **none** | — |
 | `SlaEscalationLevel` | yes | **none** | — |
 | `SlaMilestone` | yes | **none** | — |
 | `SlaPolicy` | yes | **none** | — |

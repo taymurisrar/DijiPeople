@@ -73,6 +73,7 @@ export const ENTITY_KEYS = {
   PAYROLL_JOURNAL: 'payroll-journal',
   PAY_COMPONENTS: 'pay-components',
   COMPENSATION: 'compensation',
+  LABOR_RATES: 'labor-rates',
   POLICIES: 'policies',
   DOCUMENTS: 'documents',
   PROJECTS: 'projects',
@@ -300,6 +301,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.COMPENSATION,
     label: 'Compensation',
+    category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.LABOR_RATES,
+    label: 'Labor Rates',
     category: 'Finance',
   },
   { key: ENTITY_KEYS.POLICIES, label: 'Policies', category: 'Administration' },
@@ -710,6 +716,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'desktop-analytics:EXPORT': SecurityAccessLevel.ORGANIZATION,
     'tenant-administration:READ': SecurityAccessLevel.TENANT,
     'hierarchy:READ': SecurityAccessLevel.TENANT,
+    // WP-15.S1: the CEO reads confidential labor rates and project margin; managing
+    // them stays with HR and the administrators.
+    'labor-rates:READ': SecurityAccessLevel.TENANT,
   }),
   /**
    * A manager owns the operational data of their reporting line: they may
@@ -883,6 +892,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'reports:EXPORT': SecurityAccessLevel.ORGANIZATION,
     'desktop-analytics:READ': SecurityAccessLevel.ORGANIZATION,
     'desktop-analytics:EXPORT': SecurityAccessLevel.ORGANIZATION,
+    'labor-rates:READ': SecurityAccessLevel.ORGANIZATION,
+    'labor-rates:MANAGE': SecurityAccessLevel.ORGANIZATION,
   }),
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
     // A recruiter reaches the Reports workspace, but every row it returns is
@@ -1063,6 +1074,9 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     ...DATA_MANAGEMENT_PERMISSION_KEYS,
     'recruitment.advance',
     ...MISC_PERMISSION_DEFINITIONS.map((permission) => permission.key),
+    'roster.read',
+    'roster.manage',
+    'roster.exception',
     'approvals.read',
     'timeline.read',
     'inbox.archive',
@@ -1077,6 +1091,9 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     ...MISC_PERMISSION_DEFINITIONS.map((permission) => permission.key).filter(
       (key) => key !== MISC_PERMISSION_KEYS.SUPPORT_IMPERSONATE,
     ),
+    'roster.read',
+    'roster.manage',
+    'roster.exception',
     'approvals.read',
     'timeline.read',
     'inbox.archive',
@@ -1132,6 +1149,7 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     'work-queues.read',
     'contributions.read',
     'daily-updates.read',
+    'roster.read',
     // `dashboard.view` gates GET /employees/me/context and /dashboard/summary, so every
     // role that signs in to the tenant app needs it (DP-QA-002). It is listed in
     // BASE_ROLE_PERMISSION_KEYS, but nothing in production reads that map, so
@@ -1148,6 +1166,9 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
   ],
   [ROLE_KEYS.MANAGER]: [
     'dashboard.view',
+    // Rosters inside their reach; a governed exception stays with HR (WP-09.S3).
+    'roster.read',
+    'roster.manage',
     'work-items.read',
     'work-items.write',
     'work-queues.read',
@@ -1270,6 +1291,9 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     'daily-updates.write',
     'daily-updates.acknowledge',
     'daily-updates.manage',
+    'roster.read',
+    'roster.manage',
+    'roster.exception',
     'documents.categories.manage',
     'documents.types.manage',
     'hierarchy.read',
@@ -1340,6 +1364,9 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     'contributions.write',
     'daily-updates.read',
     'daily-updates.write',
+    // Their own roster, and the swap and claim actions on their own records; the
+    // service decides by employee identity, so this is no wider than reading.
+    'roster.read',
     // Routes demand these and BASE_ROLE_PERMISSION_KEYS said employees hold them,
     // but nothing granted them, so no employee could submit a timesheet (found
     // when the wiring invariant stopped trusting that map).
@@ -2045,6 +2072,9 @@ export function legacyPermissionToMatrixPrivileges(
       SecurityPrivilege.READ,
     ],
     [['daily-updates.manage'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.MANAGE],
+    [['roster.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['roster.manage'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.WRITE],
+    [['roster.exception'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.MANAGE],
     [
       [
         'leave-types.read',

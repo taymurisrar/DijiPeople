@@ -1147,6 +1147,30 @@
       "classifiedBy": "DP-MASTER WP-27"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/labor-rates.controller.ts",
+      "type": "sensitive",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A labor rate is effective-dated and never rewritten or erased: a change adds a row and ends the previous one, and cost already computed must stay reproducible (WP-15.S1).",
+        "update": "A rate is never edited in place: a new effective-dated row replaces it and the old window is ended, so history stays exact (WP-15.S1)."
+      },
+      "classifiedBy": "DP-MASTER WP-15.S1: confidential internal cost and billable rates"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/work-labor-cost.controller.ts",
+      "type": "read-only",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S1: project cost and margin, labor-rates.read only"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/work-utilization.controller.ts",
+      "type": "read-only",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S1: authentic utilization and its sources"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-blockers.controller.ts",
       "type": "action",
       "requires": [],
@@ -1172,6 +1196,15 @@
         "delete": "A decision is never deleted or rewritten: changing one creates a superseding decision, and a meeting is cancelled, not removed (WP-28.S1)."
       },
       "classifiedBy": "DP-MASTER WP-28.S1"
+    },
+    {
+      "controller": "services/api/src/modules/work-items/work-roster.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A roster entry is cleared to return the day to the schedule pattern, an open shift is withdrawn, and a swap is cancelled or decided: each stays in history and audit, nothing is erased (WP-09.S3)."
+      },
+      "classifiedBy": "DP-MASTER WP-09.S3"
     }
   ],
   "baseline": {

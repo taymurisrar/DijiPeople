@@ -1,0 +1,358 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { SecurityPrivilege } from '@prisma/client';
+import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
+import { PrismaService } from '../../common/prisma/prisma.service';
+import { employeeScopeWhere } from '../../common/security/employee-scope';
+import { loadCalendarFacts } from '../work-items/work-calendar';
+import {
+  loadScheduleFacts,
+  netCapacity,
+} from '../work-items/work-schedule-capacity';
+import {
+  blockedMinutes,
+  loadEvidence,
+  unrecognisedFigures,
+  type PersonEvidence,
+} from './work-evidence.loader';
+import {
+  computeUtilization,
+  reconcileEvidence,
+  type Reconciliation,
+} from './utilization-math';
+import type {
+  UtilizationQueryDto,
+  UtilizationSourcesQueryDto,
+} from './dto/work-intelligence.dto';
+
+/*
+ * DP-MASTER WP-15.S1 (M03, M05). Authentic utilization: what each person's approved
+ * time and verified work evidence recognise, against the capacity their own schedule
+ * leaves after approved leave and holidays.
+ *
+ * Whose rows a caller reaches follows their EMPLOYEES access level exactly as
+ * workload() does (employeeScopeWhere). Minutes are the source of truth; a percent
+ * is a rounded convenience and is null, with a reason, when there is no denominator.
+ * There is no activity score and no ranking: this reports evidence, it does not
+ * judge people. Rates never appear here.
+ */
+const MAX_PERIOD_DAYS = 93;
+const PEOPLE_LIMIT = 200;
+
+function problem(code: string, message: string): never {
+  throw new BadRequestException({ code, message });
+}
+
+export function parsePeriod(from: string, to: string, maxDays: number) {
+  const start = new Date(from);
+  const end = new Date(to);
+  if (!(end > start)) {
+    problem('WORK_UTILIZATION_PERIOD_INVALID', 'The period is empty.');
+  }
+  if (end.getTime() - start.getTime() > maxDays * 86_400_000) {
+    problem(
+      'WORK_UTILIZATION_PERIOD_INVALID',
+      `A period covers at most ${maxDays} days.`,
+    );
+  }
+  return { from: start, to: end };
+}
+
+type PersonResult = {
+  figures: ReturnType<typeof computeUtilization>;
+  net: ReturnType<typeof netCapacity>;
+  reconciliation: Reconciliation;
+  evidence: PersonEvidence;
+  unrecognised: ReturnType<typeof unrecognisedFigures>;
+  blocked: number;
+};
+
+@Injectable()
+export class WorkUtilizationService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async utilization(user: AuthenticatedUser, query: UtilizationQueryDto) {
+    const period = parsePeriod(query.from, query.to, MAX_PERIOD_DAYS);
+    const scope = employeeScopeWhere(user, SecurityPrivilege.READ);
+    const base = {
+      period: {
+        from: period.from.toISOString(),
+        to: period.to.toISOString(),
+      },
+      definition: DEFINITION,
+    };
+    if (scope === null) return { ...base, people: [], truncated: false };
+
+    const employees = await this.prisma.employee.findMany({
+      where: {
+        AND: [
+          {
+            tenantId: user.tenantId,
+            isDeleted: false,
+            ...(query.employeeId
+              ? { id: query.employeeId }
+              : { employmentStatus: { not: 'TERMINATED' as const } }),
+            ...(query.teamId ? { teamId: query.teamId } : {}),
+          },
+          scope,
+        ],
+      },
+      select: { id: true, firstName: true, lastName: true },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+      take: PEOPLE_LIMIT + 1,
+    });
+    const truncatedPeople = employees.length > PEOPLE_LIMIT;
+    const people = employees.slice(0, PEOPLE_LIMIT);
+
+    const results = await this.compute(
+      user.tenantId,
+      people.map((p) => p.id),
+      period,
+    );
+    return {
+      ...base,
+      people: people.map((p) => {
+        const r = results.byPerson.get(p.id)!;
+        return {
+          employeeId: p.id,
+          name: `${p.firstName} ${p.lastName}`.trim(),
+          ...r.figures,
+          scheduledMinutes: r.net.scheduledMinutes,
+          leaveMinutes: r.net.leaveMinutes,
+          holidayMinutes: r.net.holidayMinutes,
+          // SCHEDULE, PARTLY_ASSUMED or NO_SCHEDULE: an assumed basis is never hidden.
+          capacityBasis: r.net.basis,
+          overlapsRejected: r.reconciliation.overlapsRejected,
+          overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
+          // Evidence that exists but is not recognised, reported apart.
+          unrecognised: r.unrecognised,
+        };
+      }),
+      truncated: truncatedPeople || results.truncated,
+    };
+  }
+
+  /** Every contributing row behind one person's figures, so each one reconciles. */
+  async sources(
+    user: AuthenticatedUser,
+    employeeId: string,
+    query: UtilizationSourcesQueryDto,
+  ) {
+    const period = parsePeriod(query.from, query.to, MAX_PERIOD_DAYS);
+    const scope = employeeScopeWhere(user, SecurityPrivilege.READ);
+    const employee =
+      scope === null
+        ? null
+        : await this.prisma.employee.findFirst({
+            where: {
+              AND: [
+                { id: employeeId, tenantId: user.tenantId, isDeleted: false },
+                scope,
+              ],
+            },
+            select: { id: true, firstName: true, lastName: true },
+          });
+    if (!employee) throw new NotFoundException('Employee not found.');
+
+    const { byPerson } = await this.compute(
+      user.tenantId,
+      [employeeId],
+      period,
+    );
+    const r = byPerson.get(employeeId)!;
+    const timesheetById = new Map(
+      r.evidence.approvedTimesheet.map((e) => [e.id, e]),
+    );
+    const contributionById = new Map(
+      r.evidence.verifiedContributions.map((e) => [e.id, e]),
+    );
+
+    const recognisedRows = r.reconciliation.rows.map((row) => {
+      if (row.kind === 'TIMESHEET') {
+        const source = timesheetById.get(row.id)!;
+        return {
+          id: row.id,
+          kind: 'TIMESHEET' as const,
+          label: source.label,
+          date: source.date.toISOString().slice(0, 10),
+          startsAt: source.startTime?.toISOString() ?? null,
+          endsAt: source.endTime?.toISOString() ?? null,
+          verification: 'APPROVED' as const,
+          placement: row.placement,
+          minutes: row.minutes,
+          countedMinutes: row.countedMinutes,
+          overlapDecision: row.decision,
+        };
+      }
+      const source = contributionById.get(row.id)!;
+      return {
+        id: row.id,
+        kind: 'CONTRIBUTION' as const,
+        label: source.workItemTitle ?? source.category,
+        date: source.startsAt.toISOString().slice(0, 10),
+        startsAt: source.startsAt.toISOString(),
+        endsAt: source.endsAt.toISOString(),
+        verification: 'VERIFIED' as const,
+        placement: row.placement,
+        minutes: row.minutes,
+        countedMinutes: row.countedMinutes,
+        overlapDecision: row.decision,
+      };
+    });
+
+    const notRecognised = [
+      ...r.evidence.pendingTimesheet.map((e) => ({
+        id: e.id,
+        kind: 'TIMESHEET' as const,
+        label: null as string | null,
+        date: e.date.toISOString().slice(0, 10),
+        startsAt: null as string | null,
+        endsAt: null as string | null,
+        verification: e.status,
+        placement: 'HOURS_ONLY' as const,
+        minutes: e.minutes,
+        countedMinutes: 0,
+        overlapDecision: 'NOT_RECOGNISED' as const,
+      })),
+      ...r.evidence.unverifiedContributions.map((e) => ({
+        id: e.id,
+        kind: 'CONTRIBUTION' as const,
+        label: e.category as string | null,
+        date: e.startsAt.toISOString().slice(0, 10),
+        startsAt: e.startsAt.toISOString() as string | null,
+        endsAt: e.endsAt.toISOString() as string | null,
+        verification: e.verification,
+        placement: 'PLACED' as const,
+        minutes: Math.round(
+          (e.endsAt.getTime() - e.startsAt.getTime()) / 60_000,
+        ),
+        countedMinutes: 0,
+        overlapDecision: 'NOT_RECOGNISED' as const,
+      })),
+    ];
+
+    const blockers = r.evidence.blockerRows.map((b) => ({
+      id: b.id,
+      kind: 'BLOCKER' as const,
+      label: b.category as string | null,
+      date: b.raisedAt.toISOString().slice(0, 10),
+      startsAt: b.raisedAt.toISOString() as string | null,
+      endsAt: b.resolvedAt ? b.resolvedAt.toISOString() : null,
+      verification: 'RECORDED',
+      placement: 'PLACED' as const,
+      minutes: Math.round(
+        (Math.min(b.resolvedAt?.getTime() ?? Date.now(), period.to.getTime()) -
+          Math.max(b.raisedAt.getTime(), period.from.getTime())) /
+          60_000,
+      ),
+      countedMinutes: 0,
+      overlapDecision: 'BESIDE_EFFORT' as const,
+    }));
+
+    return {
+      employeeId,
+      name: `${employee.firstName} ${employee.lastName}`.trim(),
+      period: {
+        from: period.from.toISOString(),
+        to: period.to.toISOString(),
+      },
+      figures: {
+        ...r.figures,
+        capacityBasis: r.net.basis,
+        leaveMinutes: r.net.leaveMinutes,
+        holidayMinutes: r.net.holidayMinutes,
+        overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
+        overlapsRejected: r.reconciliation.overlapsRejected,
+      },
+      // The recognised rows' counted minutes add up to figures.recognisedMinutes.
+      reconciles:
+        recognisedRows.reduce((total, row) => total + row.countedMinutes, 0) ===
+        r.reconciliation.recognisedMinutes,
+      rows: [...recognisedRows, ...notRecognised, ...blockers].sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          (a.startsAt ?? '').localeCompare(b.startsAt ?? '') ||
+          a.id.localeCompare(b.id),
+      ),
+    };
+  }
+
+  private async compute(
+    tenantId: string,
+    employeeIds: string[],
+    period: { from: Date; to: Date },
+  ) {
+    const [calendar, schedules, evidence] = await Promise.all([
+      loadCalendarFacts(
+        this.prisma,
+        tenantId,
+        employeeIds,
+        period.from,
+        period.to,
+      ),
+      loadScheduleFacts(
+        this.prisma,
+        tenantId,
+        employeeIds,
+        period.from,
+        period.to,
+      ),
+      loadEvidence(this.prisma, tenantId, employeeIds, period.from, period.to),
+    ]);
+    const byPerson = new Map<string, PersonResult>();
+    for (const id of employeeIds) {
+      const person = evidence.byEmployee.get(id)!;
+      const net = netCapacity({
+        from: period.from,
+        to: period.to,
+        employeeId: id,
+        schedule: schedules.get(id),
+        calendar,
+      });
+      const reconciliation = reconcileEvidence({
+        from: period.from,
+        to: period.to,
+        timesheet: person.approvedTimesheet,
+        contributions: person.verifiedContributions,
+      });
+      const blocked = blockedMinutes(person, period);
+      const placed = [
+        ...person.approvedTimesheet
+          .filter((e) => e.startTime && e.endTime)
+          .map((e) => ({
+            start: e.startTime!.getTime(),
+            end: e.endTime!.getTime(),
+          })),
+        ...person.verifiedContributions.map((c) => ({
+          start: c.startsAt.getTime(),
+          end: c.endsAt.getTime(),
+        })),
+      ];
+      byPerson.set(id, {
+        net,
+        reconciliation,
+        evidence: person,
+        blocked,
+        unrecognised: unrecognisedFigures(person, placed, period),
+        figures: computeUtilization({
+          capacityMinutes: net.netMinutes,
+          recognisedMinutes: reconciliation.recognisedMinutes,
+          blockedMinutes: blocked,
+        }),
+      });
+    }
+    return { byPerson, truncated: evidence.truncated };
+  }
+}
+
+const DEFINITION = {
+  denominator: 'NET_CAPACITY_FROM_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS',
+  recognised: 'NON_OVERLAPPING_APPROVED_TIMESHEET_AND_VERIFIED_CONTRIBUTIONS',
+  blocked: 'BESIDE_EFFORT_NEVER_SUBTRACTED_FROM_IT',
+  missing: 'CAPACITY_NOT_RECOGNISED_AND_NOT_BLOCKED_MISSING_EVIDENCE_NOT_IDLE',
+  rounding: 'WHOLE_PERCENT_MINUTES_ARE_THE_SOURCE_OF_TRUTH',
+  overtime: 'NOT_CAPPED',
+} as const;

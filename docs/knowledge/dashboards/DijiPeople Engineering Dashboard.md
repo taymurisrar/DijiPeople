@@ -9,9 +9,9 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 245 |
+| Open total | 247 |
 | Blocked | 4 |
-| Awaiting a product decision | 16 |
+| Awaiting a product decision | 17 |
 | Deferred | 128 |
 | Completed | 448 |
 | Awaiting Architect triage | 3 |
@@ -93,6 +93,7 @@
 | [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] | Tenant buyers choose their own currency and the three price schedules are not equivalent | DATA_INTEGRITY | HIGH | PRODUCT_DECISION | apps/web, api:billing | PRODUCT_DECISION |
 | [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] | No multi-factor authentication exists anywhere, including for platform super admins | SECURITY | HIGH | PRODUCT_DECISION | api:auth | PRODUCT_DECISION |
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
+| [[ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi|ITEM-0251]] | HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404 | PRODUCT_DECISION | MEDIUM | PRODUCT_DECISION | — | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
 | [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] | Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint | FOLLOW_UP | — | PRODUCT_DECISION | platform-monitoring | PRODUCT_DECISION |
@@ -679,6 +680,8 @@
 | [[ITEM-0234-upgrade-the-desktop-agent-to-electron-42-x-with-a-real-devic|ITEM-0234]] | Upgrade the desktop agent to Electron 42.x with a real-device verification | SECURITY | MEDIUM | READY | agent | PLAN_REQUIRED |
 | [[ITEM-0236-reconcile-render-live-config-with-render-yaml-proxy-hops-hea|ITEM-0236]] | Reconcile Render live config with render.yaml: proxy hops, health check, order sweeper, ops email | SECURITY | MEDIUM | READY | platform-runtime | BLOCKED_EXTERNAL |
 | [[ITEM-0249-api-production-build-needs-more-than-3-gb-v8-heap-render-bui|ITEM-0249]] | API production build needs more than 3 GB V8 heap; Render build headroom unverified | INFRA | MEDIUM | READY | — | PLAN_REQUIRED |
+| [[ITEM-0252-migrate-agent-desktop-to-active-win-9-to-remove-the-tar-node|ITEM-0252]] | Migrate agent-desktop to active-win 9 to remove the tar/node-gyp/node-pre-gyp chain and its advisory dispositions | TECH_DEBT | MEDIUM | READY | — | PLAN_REQUIRED |
+| [[ITEM-0253-decide-before-2027-01-31-whether-to-replace-exceljs-or-re-re|ITEM-0253]] | Decide before 2027-01-31 whether to replace ExcelJS or re-review its time-bound advisory dispositions | ARCHITECTURE | MEDIUM | READY | — | PLAN_REQUIRED |
 | [[BUG-1548-customer-onboarding-validate-accepts-payloads-that-create-re|BUG-1548]] | Customer onboarding validate accepts payloads that create rejects | BUG | MEDIUM | FIXED | onboarding | DONE |
 | [[BUG-1551-desktop-agent-auto-update-manifest-returns-404|BUG-1551]] | Desktop agent auto-update manifest returns 404 | INTEGRATION | MEDIUM | FIXED | agent, app-releases | DONE |
 | [[BUG-1668-tenant-workspace-pages-scroll-horizontally-at-mobile-width|BUG-1668]] | Tenant workspace pages scroll horizontally at mobile width | UX | MEDIUM | FIXED | views | DONE |
@@ -909,7 +912,7 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 591 |
-| Backlog items | 250 |
+| Backlog items | 253 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |

@@ -60,6 +60,8 @@ async function chosen(
       findMany: jest.fn().mockResolvedValue(assignments),
     },
     workSchedule: { findMany: jest.fn().mockResolvedValue(SCHEDULES) },
+    // The roster is read in the same pass (WP-09.S3); this spec has none.
+    rosterEntry: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const facts = await loadScheduleFacts(
     prisma,

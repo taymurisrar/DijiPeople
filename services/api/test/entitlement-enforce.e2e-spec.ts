@@ -131,10 +131,15 @@ describeWithDatabase()('Plan entitlement under ENFORCE (e2e)', () => {
         'work-items.read',
         'work-queues.read',
         'daily-updates.read',
+        'labor-rates.read',
       ],
       grants: [
         {
           entityKey: ENTITY_KEYS.PROJECTS,
+          privileges: [SecurityPrivilege.READ],
+        },
+        {
+          entityKey: ENTITY_KEYS.LABOR_RATES,
           privileges: [SecurityPrivilege.READ],
         },
         {
@@ -263,7 +268,45 @@ describeWithDatabase()('Plan entitlement under ENFORCE (e2e)', () => {
     '/work-blockers',
     '/work-queues',
     '/daily-updates',
+    // WP-15.S1: basic utilization is work-management.
+    '/work-utilization?from=2026-12-01T00:00:00.000Z&to=2026-12-08T00:00:00.000Z',
   ];
+
+  // WP-15.S1: labor rates and project cost are work-intelligence, Enterprise only.
+  const INTELLIGENCE_PATHS = [
+    '/labor-rates',
+    `/work-labor-cost/projects/${'00000000-0000-4000-8000-000000000001'}?from=2026-12-01T00:00:00.000Z&to=2026-12-08T00:00:00.000Z`,
+  ];
+
+  it('ENFORCE: labor rates and project cost are refused on Starter-like and Growth-like plans, allowed on Enterprise-like', async () => {
+    setMode('ENFORCE');
+    for (const fixture of [withoutPlan, growthLike]) {
+      for (const path of INTELLIGENCE_PATHS) {
+        const res = await get(fixture.actor, path);
+        const code: unknown = res.body.errorCode;
+        expect({ path, status: res.status, code }).toEqual({
+          path,
+          status: 403,
+          code: 'TENANT_FEATURE_NOT_ENTITLED',
+        });
+      }
+    }
+    expect(
+      guardLog('ENTITLEMENT_REFUSED').some((line) =>
+        line.includes('features=work-intelligence'),
+      ),
+    ).toBe(true);
+    expect((await get(enterpriseLike.actor, '/labor-rates')).status).toBe(200);
+    // Entitled, so the guard passes; the project does not exist, so it is a 404.
+    expect(
+      (await get(enterpriseLike.actor, INTELLIGENCE_PATHS[1])).status,
+    ).toBe(404);
+    // Enterprise also reaches basic utilization.
+    expect(
+      (await get(enterpriseLike.actor, WORK_PATHS[WORK_PATHS.length - 1]))
+        .status,
+    ).toBe(200);
+  });
 
   it('ENFORCE refuses a Starter-like tenant on every work route with TENANT_FEATURE_NOT_ENTITLED', async () => {
     setMode('ENFORCE');

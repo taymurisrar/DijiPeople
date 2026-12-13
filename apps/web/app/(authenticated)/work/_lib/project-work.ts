@@ -91,7 +91,7 @@ export type WorkloadPerson = {
 
 export type Workload = {
   basis: "NET_OF_LEAVE_AND_HOLIDAYS" | "STANDARD_WEEK";
-  limits?: "NO_SHIFT_SWAPS";
+  limits?: "NO_OVERTIME_OR_ON_CALL";
   /** A plain period of weekdays, for reference. */
   capacityMinutes: number;
   people: WorkloadPerson[];

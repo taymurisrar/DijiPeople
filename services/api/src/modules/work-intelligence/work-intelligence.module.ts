@@ -1,0 +1,26 @@
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../../common/prisma/prisma.module';
+import { AuditModule } from '../audit/audit.module';
+import { ProjectsModule } from '../projects/projects.module';
+import { LaborRatesController } from './labor-rates.controller';
+import { LaborRatesService } from './labor-rates.service';
+import { WorkLaborCostController } from './work-labor-cost.controller';
+import { WorkLaborCostService } from './work-labor-cost.service';
+import { WorkUtilizationController } from './work-utilization.controller';
+import { WorkUtilizationService } from './work-utilization.service';
+
+/*
+ * DP-MASTER WP-15.S1. Authentic utilization (work-management) and confidential labor
+ * cost (work-intelligence). Reads work evidence by query; it imports no work module,
+ * so it cannot create an import cycle with them.
+ */
+@Module({
+  imports: [AuditModule, PrismaModule, ProjectsModule],
+  controllers: [
+    WorkUtilizationController,
+    LaborRatesController,
+    WorkLaborCostController,
+  ],
+  providers: [WorkUtilizationService, LaborRatesService, WorkLaborCostService],
+})
+export class WorkIntelligenceModule {}

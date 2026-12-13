@@ -53,6 +53,7 @@ export const MODULE_DOMAINS = new Map(
     'work-items': 'People',
     contributions: 'People',
     'daily-updates': 'People',
+    'work-intelligence': 'People',
     teams: 'People',
     organization: 'People',
 

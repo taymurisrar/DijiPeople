@@ -523,8 +523,8 @@ export class WorkItemsService {
       basis: 'NET_OF_LEAVE_AND_HOLIDAYS',
       // Each person's own schedule decides which days they work and for how long
       // (WP-09.S1), rotating weeks and half-day holidays included (WP-09.S2). A
-      // holiday on a leave day is removed once. Not modelled yet: shift swaps.
-      limits: 'NO_SHIFT_SWAPS',
+      // holiday on a leave day is removed once. Shift swaps, open shifts and roster entries are modelled (WP-09.S3). Not modelled yet: overtime, on-call.
+      limits: 'NO_OVERTIME_OR_ON_CALL',
       period: { from: from.toISOString(), to: to.toISOString() },
       capacityMinutes: standardCapacityMinutes,
       people: [...people.values()]

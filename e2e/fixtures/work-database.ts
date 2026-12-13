@@ -464,3 +464,313 @@ export async function removeE2eDuties(slug: string): Promise<{ templates: number
     return { templates: templateIds.length };
   });
 }
+
+/* ----------------------------------- utilization and labor cost (WP-15.S1) */
+
+export type UtilizationFixture = {
+  tenantId: string;
+  timesheetIds: string[];
+  entryIds: string[];
+  workItemId: string;
+  contributionIds: string[];
+  blockerId: string;
+  /** Deletes exactly the rows above and throws if any delete fails. */
+  cleanup: () => Promise<void>;
+};
+
+/**
+ * The evidence one hand-calculated Monday needs, in the throwaway database only.
+ *
+ * Employee, `day` (UTC):
+ *   approved timesheet 09:00-13:00 (240 min, billable, on the project)
+ *   verified contribution 11:00-15:00 (240 min) - only 13:00-15:00 (120) is new
+ *   blocker 10:00-11:00 (60) on a work item the employee owns
+ *   pending timesheet 2h and an unverified contribution 16:00-17:00: NOT recognised
+ * Employee, `nextDay`: approved hours-only entry of 2h on the project (not billable).
+ * Manager, `nextDay`: approved hours-only entry of 1h on the project (no rate: unrated).
+ *
+ * Everything carries ids generated here, so the cleanup removes only these rows.
+ */
+export async function seedUtilizationFacts(input: {
+  slug: string;
+  employeeId: string;
+  managerEmployeeId: string;
+  projectId: string;
+  day: string;
+  nextDay: string;
+  year: number;
+  month: number;
+}): Promise<UtilizationFixture> {
+  const ids = {
+    sheetEmployee: randomUUID(),
+    sheetManager: randomUUID(),
+    placed: randomUUID(),
+    pending: randomUUID(),
+    hoursOnly: randomUUID(),
+    managerHours: randomUUID(),
+    workItem: randomUUID(),
+    verified: randomUUID(),
+    unverified: randomUUID(),
+    blocker: randomUUID(),
+  };
+  const tenantId = await withGuiDb(async (db) => {
+    const tenant = await tenantIdOf(db, input.slug);
+    const first = new Date(Date.UTC(input.year, input.month - 1, 1));
+    const last = new Date(Date.UTC(input.year, input.month, 0));
+    const weekday = (day: string) =>
+      ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'][
+        new Date(`${day}T00:00:00.000Z`).getUTCDay()
+      ];
+    await db.query('begin');
+    try {
+      for (const [sheet, employee] of [
+        [ids.sheetEmployee, input.employeeId],
+        [ids.sheetManager, input.managerEmployeeId],
+      ]) {
+        await db.query(
+          `insert into "Timesheet" (id, "tenantId", "employeeId", "periodStart", "periodEnd", month, year, "updatedAt")
+           values ($1, $2, $3, $4, $5, $6, $7, now())`,
+          [sheet, tenant, employee, first, last, input.month, input.year],
+        );
+      }
+      const entry = (
+        id: string,
+        sheet: string,
+        employee: string,
+        day: string,
+        hours: string,
+        approvalStatus: string,
+        start: string | null,
+        end: string | null,
+        billable: boolean,
+      ) =>
+        db.query(
+          `insert into "TimesheetEntry"
+             (id, "tenantId", "timesheetId", "employeeId", "projectId", "approvalStatus", date, "dayOfWeek",
+              "entryType", hours, "startTime", "endTime", "billableFlag", "updatedAt")
+           values ($1, $2, $3, $4, $5, $6::"TimesheetEntryApprovalStatus", $7, $8::"WorkWeekday",
+                   'ON_WORK'::"TimesheetEntryType", $9, $10, $11, $12, now())`,
+          [
+            id,
+            tenant,
+            sheet,
+            employee,
+            input.projectId,
+            approvalStatus,
+            `${day}T00:00:00.000Z`,
+            weekday(day),
+            hours,
+            start,
+            end,
+            billable,
+          ],
+        );
+      await entry(ids.placed, ids.sheetEmployee, input.employeeId, input.day, '4.00', 'APPROVED', `${input.day}T09:00:00.000Z`, `${input.day}T13:00:00.000Z`, true);
+      await entry(ids.pending, ids.sheetEmployee, input.employeeId, input.day, '2.00', 'PENDING', null, null, false);
+      await entry(ids.hoursOnly, ids.sheetEmployee, input.employeeId, input.nextDay, '2.00', 'APPROVED', null, null, false);
+      await entry(ids.managerHours, ids.sheetManager, input.managerEmployeeId, input.nextDay, '1.00', 'APPROVED', null, null, false);
+
+      await db.query(
+        `insert into "WorkItem" (id, "tenantId", kind, title, "ownerEmployeeId", "projectId", "updatedAt")
+         values ($1, $2, 'TASK'::"WorkItemKind", $3, $4, $5, now())`,
+        [ids.workItem, tenant, `E2E utilization ${ids.workItem.slice(0, 6)}`, input.employeeId, input.projectId],
+      );
+      const contribution = (id: string, start: string, end: string, verification: string) =>
+        db.query(
+          `insert into "ContributionEntry"
+             (id, "tenantId", "employeeId", "workKind", "workItemId", measure, "occurredAt", "startsAt", "endsAt",
+              timezone, source, verification, "updatedAt")
+           values ($1, $2, $3, 'TASK'::"ContributionWorkKind", $4, 'INTERVAL'::"ContributionMeasure", $5, $5, $6,
+                   'UTC', 'SELF_REPORT'::"ContributionSource", $7::"ContributionVerification", now())`,
+          [id, tenant, input.employeeId, ids.workItem, start, end, verification],
+        );
+      await contribution(ids.verified, `${input.day}T11:00:00.000Z`, `${input.day}T15:00:00.000Z`, 'VERIFIED');
+      await contribution(ids.unverified, `${input.day}T16:00:00.000Z`, `${input.day}T17:00:00.000Z`, 'UNVERIFIED');
+      await db.query(
+        `insert into "WorkItemBlocker" (id, "tenantId", "workItemId", category, reason, status, "raisedAt", "resolvedAt", "updatedAt")
+         values ($1, $2, $3, 'OTHER'::"WorkBlockerCategory", 'E2E waiting on access', 'RESOLVED'::"WorkBlockerStatus", $4, $5, now())`,
+        [ids.blocker, tenant, ids.workItem, `${input.day}T10:00:00.000Z`, `${input.day}T11:00:00.000Z`],
+      );
+      await db.query('commit');
+    } catch (error) {
+      await db.query('rollback');
+      throw error;
+    }
+    return tenant;
+  });
+
+  const entryIds = [ids.placed, ids.pending, ids.hoursOnly, ids.managerHours];
+  const contributionIds = [ids.verified, ids.unverified];
+  const timesheetIds = [ids.sheetEmployee, ids.sheetManager];
+  return {
+    tenantId,
+    timesheetIds,
+    entryIds,
+    workItemId: ids.workItem,
+    contributionIds,
+    blockerId: ids.blocker,
+    cleanup: () =>
+      withGuiDb(async (db) => {
+        await db.query('begin');
+        try {
+          await db.query('delete from "WorkItemBlocker" where id = $1 and "tenantId" = $2', [ids.blocker, tenantId]);
+          await db.query('delete from "ContributionEntry" where id = any($1) and "tenantId" = $2', [contributionIds, tenantId]);
+          await db.query('delete from "TimesheetEntry" where id = any($1) and "tenantId" = $2', [entryIds, tenantId]);
+          await db.query('delete from "Timesheet" where id = any($1) and "tenantId" = $2', [timesheetIds, tenantId]);
+          await db.query('delete from "WorkItem" where id = $1 and "tenantId" = $2', [ids.workItem, tenantId]);
+          await db.query('commit');
+        } catch (error) {
+          await db.query('rollback');
+          throw error;
+        }
+      }).then(() => undefined),
+  };
+}
+
+/**
+ * What an interrupted earlier run left behind: the utilization fixture's timesheets
+ * for one far-away month and its work items (titled `E2E utilization ...`), with their
+ * evidence. Scoped to the tenant, the month and that title prefix.
+ */
+export async function sweepUtilizationLeftovers(slug: string, year: number, month: number): Promise<void> {
+  await withGuiDb(async (db) => {
+    const tenantId = await tenantIdOf(db, slug);
+    await db.query('begin');
+    try {
+      const items = await db.query(
+        `select id from "WorkItem" where "tenantId" = $1 and title like 'E2E utilization %'`,
+        [tenantId],
+      );
+      const itemIds = items.rows.map((r) => r.id as string);
+      if (itemIds.length) {
+        await db.query('delete from "WorkItemBlocker" where "tenantId" = $1 and "workItemId" = any($2)', [tenantId, itemIds]);
+        await db.query('delete from "ContributionEntry" where "tenantId" = $1 and "workItemId" = any($2)', [tenantId, itemIds]);
+        await db.query('delete from "WorkItem" where "tenantId" = $1 and id = any($2)', [tenantId, itemIds]);
+      }
+      const sheets = await db.query(
+        'select id from "Timesheet" where "tenantId" = $1 and year = $2 and month = $3',
+        [tenantId, year, month],
+      );
+      const sheetIds = sheets.rows.map((r) => r.id as string);
+      if (sheetIds.length) {
+        await db.query('delete from "TimesheetEntry" where "tenantId" = $1 and "timesheetId" = any($2)', [tenantId, sheetIds]);
+        await db.query('delete from "Timesheet" where "tenantId" = $1 and id = any($2)', [tenantId, sheetIds]);
+      }
+      await db.query('commit');
+    } catch (error) {
+      await db.query('rollback');
+      throw error;
+    }
+  });
+}
+
+/**
+ * Labor rates the journeys created through the product. The product has no delete (a
+ * rate is ended, never erased), so a repeatable run removes its own in the throwaway
+ * database. Scoped to the tenant and to the named employees.
+ */
+export async function removeLaborRatesFor(slug: string, employeeIds: string[]): Promise<number> {
+  return withGuiDb(async (db) => {
+    const tenantId = await tenantIdOf(db, slug);
+    const result = await db.query(
+      'delete from "LaborRate" where "tenantId" = $1 and "employeeId" = any($2)',
+      [tenantId, employeeIds],
+    );
+    return result.rowCount ?? 0;
+  });
+}
+
+export type ForeignRate = {
+  tenantId: string;
+  employeeId: string;
+  rateId: string;
+  projectId: string;
+  cleanup: () => Promise<void>;
+};
+
+/**
+ * The demo `ceo@` account is seeded with global-admin, system-admin and
+ * system-customizer, so it can do anything and cannot show what the CEO ROLE may or
+ * may not do. This swaps that one user's role rows for the single named role, in the
+ * throwaway database only, and returns the function that puts the original rows back
+ * exactly. Permissions are read from the database on every request, so the change is
+ * visible to the signed-in session at once. Scoped to one tenant and one user.
+ */
+export async function restrictUserToRole(
+  slug: string,
+  email: string,
+  roleKey: string,
+): Promise<{ restore: () => Promise<void> }> {
+  const original = await withGuiDb(async (db) => {
+    const tenantId = await tenantIdOf(db, slug);
+    const user = await db.query('select id from "User" where "tenantId" = $1 and email = $2', [tenantId, email]);
+    if (!user.rows[0]) throw new Error(`no user ${email}`);
+    const role = await db.query('select id from "Role" where "tenantId" = $1 and key = $2', [tenantId, roleKey]);
+    if (!role.rows[0]) throw new Error(`no role ${roleKey}`);
+    const rows = await db.query('select * from "UserRole" where "tenantId" = $1 and "userId" = $2', [tenantId, user.rows[0].id]);
+    await db.query('begin');
+    try {
+      await db.query('delete from "UserRole" where "tenantId" = $1 and "userId" = $2', [tenantId, user.rows[0].id]);
+      await insertRow(db, 'UserRole', {
+        id: randomUUID(),
+        tenantId,
+        userId: user.rows[0].id,
+        roleId: role.rows[0].id,
+        updatedAt: new Date(),
+      });
+      await db.query('commit');
+    } catch (error) {
+      await db.query('rollback');
+      throw error;
+    }
+    return { tenantId, userId: user.rows[0].id as string, rows: rows.rows };
+  });
+  return {
+    restore: () =>
+      withGuiDb(async (db) => {
+        await db.query('begin');
+        try {
+          await db.query('delete from "UserRole" where "tenantId" = $1 and "userId" = $2', [original.tenantId, original.userId]);
+          for (const row of original.rows) await insertRow(db, 'UserRole', row);
+          await db.query('commit');
+        } catch (error) {
+          await db.query('rollback');
+          throw error;
+        }
+      }).then(() => undefined),
+  };
+}
+
+/**
+ * A rate, an employee and a project that belong to ANOTHER tenant (the one
+ * `seedForeignDuties` made), so a journey can prove ids it does not own answer 404.
+ */
+export async function seedForeignLaborRate(foreignTenantId: string): Promise<ForeignRate> {
+  const rateId = randomUUID();
+  const projectId = randomUUID();
+  const employeeId = await withGuiDb(async (db) => {
+    const employee = await db.query('select id from "Employee" where "tenantId" = $1 limit 1', [foreignTenantId]);
+    if (!employee.rows[0]) throw new Error('the foreign tenant has no employee');
+    await db.query(
+      `insert into "LaborRate" (id, "tenantId", "employeeId", kind, amount, currency, "effectiveFrom")
+       values ($1, $2, $3, 'COST'::"LaborRateKind", 99, 'USD', '2031-01-01')`,
+      [rateId, foreignTenantId, employee.rows[0].id],
+    );
+    await db.query(`insert into "Project" (id, "tenantId", name, "updatedAt") values ($1, $2, 'Foreign project', now())`, [
+      projectId,
+      foreignTenantId,
+    ]);
+    return employee.rows[0].id as string;
+  });
+  return {
+    tenantId: foreignTenantId,
+    employeeId,
+    rateId,
+    projectId,
+    cleanup: () =>
+      withGuiDb(async (db) => {
+        await db.query('delete from "LaborRate" where id = $1 and "tenantId" = $2', [rateId, foreignTenantId]);
+        await db.query('delete from "Project" where id = $1 and "tenantId" = $2', [projectId, foreignTenantId]);
+      }).then(() => undefined),
+  };
+}

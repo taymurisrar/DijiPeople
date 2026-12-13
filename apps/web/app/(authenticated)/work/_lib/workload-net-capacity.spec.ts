@@ -39,7 +39,7 @@ describe("net capacity wording", () => {
   it("keeps the client's basis in step with what the API returns", () => {
     const source = readFileSync(API_SERVICE, "utf8").replace(/\r\n/g, "\n");
     const basis = /basis: '(NET_OF_LEAVE_AND_HOLIDAYS)'/.exec(source);
-    const limits = /limits: '(NO_SHIFT_SWAPS)'/.exec(source);
+    const limits = /limits: '(NO_OVERTIME_OR_ON_CALL)'/.exec(source);
     // A source scan that matched nothing would pass vacuously.
     expect(basis).not.toBeNull();
     expect(limits).not.toBeNull();
@@ -50,7 +50,7 @@ describe("net capacity wording", () => {
       people: [],
     };
     expect(sample.basis).toBe("NET_OF_LEAVE_AND_HOLIDAYS");
-    expect(sample.limits).toBe("NO_SHIFT_SWAPS");
+    expect(sample.limits).toBe("NO_OVERTIME_OR_ON_CALL");
   });
 
   it("keeps the per-person net fields the panel reads", () => {

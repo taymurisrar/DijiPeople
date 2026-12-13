@@ -54,6 +54,19 @@ privilege (`configure` for writes, `read` for reads). The System Customizer hold
 customization privileges plus `customization:IMPORT`, and no employees privilege.
 HR, CEO, manager and the admin roles reach exactly the same routes as before.
 
+## Utilization and labor cost (WP-15.S1)
+
+Basic utilization (`/work-utilization`) is `work-management`. Labor rates (`/labor-rates`)
+and project cost and margin (`/work-labor-cost`) are `work-intelligence`, Enterprise only.
+The `work-intelligence` key is now also enforced at the route (the `work-intelligence`
+module holds controllers of both tiers, so they are registered one by one in
+`ENTITLEMENT_GATED_CONTROLLERS`), in addition to the service-layer check that still guards
+work-component packaging. Rates are confidential: the new `labor-rates` entity (keys
+`labor-rates.read`, `labor-rates.manage`) is held by HR (read and manage), the CEO (read) and
+the administrators, and by no other role; no other response carries a rate. Project cost
+also requires reach over the project through the projects module's own scope, which HR does
+not hold today.
+
 ## Existing rights
 
 Nothing that is granted today is removed. The gate applies to features not yet on

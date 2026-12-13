@@ -27,6 +27,12 @@ const NEEDED: Record<string, string[]> = {
   "work-meetings": ["GET", "POST", "PATCH"],
   // GET, POST create/decide/supersede/reverse/actions.
   "work-decisions": ["GET", "POST"],
+  // GET the grid, PUT assign a day, DELETE clear it back to the pattern.
+  "work-roster": ["GET", "PUT", "DELETE"],
+  // GET the board, POST open/claim/withdraw.
+  "work-open-shifts": ["GET", "POST"],
+  // GET lists and candidates, POST request/respond/decide/cancel.
+  "work-shift-swaps": ["GET", "POST"],
 };
 
 describe("work proxies export every method their screens use", () => {

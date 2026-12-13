@@ -1,4 +1,4 @@
-import type { WorkWeekday } from '@prisma/client';
+import type { Prisma, WorkWeekday } from '@prisma/client';
 
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import {
@@ -53,12 +53,45 @@ export type ScheduleDayRow = {
     breakMinutes: number;
     isActive: boolean;
     status: string;
+    /** Identity and zone, carried for the roster (WP-09.S3); capacity ignores them. */
+    id?: string;
+    code?: string;
+    name?: string;
+    timezone?: string;
   } | null;
 };
+
+/** A shift as the roster reads it: the template's own window, in the template's own zone. */
+export type RosterShift = {
+  id: string;
+  code: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  breakMinutes: number;
+  expectedHours: number;
+  timezone: string;
+};
+
+/**
+ * One person-day the roster has decided, overriding the schedule pattern
+ * (WP-09.S3): either a named shift or a day off the pattern would have worked.
+ */
+export type RosterDay = {
+  day: string;
+  isOff: boolean;
+  source: 'MANUAL' | 'SWAP' | 'OPEN_SHIFT';
+  shift: RosterShift | null;
+};
+
+/** Where loading facts may read from: the client itself, or inside a transaction. */
+export type DbClient = PrismaService | Prisma.TransactionClient;
 
 export type ScheduleView = {
   id: string;
   name: string;
+  /** The schedule's own IANA zone, where the loader supplied it. */
+  timezone?: string;
   isDefault: boolean;
   businessUnitId: string | null;
   organizationId: string | null;
@@ -74,6 +107,12 @@ export type ScheduleView = {
    * assignment's start, the rotation anchor when the schedule has no start of its own.
    */
   assignmentFrom?: Date | null;
+  /**
+   * Set on the copy handed back for a day the roster has decided: expectationOn
+   * prefers it to the pattern, so everything reading a person's day through the
+   * schedule (capacity, who owes a daily update, duty assignment) follows the roster.
+   */
+  rosterDay?: RosterDay;
 };
 
 /** How trustworthy one day's minutes are, weakest last. */
@@ -150,6 +189,34 @@ export function rotationWeekOn(
   return (((weeks % cycle) + cycle) % cycle) + 1;
 }
 
+/** The schedule row that applies on a day, honouring rotation weeks; undefined when none does. */
+export function scheduleRowOn(
+  schedule: ScheduleView,
+  day: string,
+  anchor: Date | null = null,
+): ScheduleDayRow | undefined {
+  const weekday = WEEKDAYS[new Date(`${day}T00:00:00.000Z`).getUTCDay()];
+  const week = rotationWeekOn(
+    day,
+    schedule.effectiveStartDate ?? anchor ?? schedule.assignmentFrom ?? null,
+    rotationCycleLength(schedule.days),
+  );
+  const sameDay = schedule.days.filter((d) => d.dayOfWeek === weekday);
+  return (
+    sameDay.find((d) => d.rotationWeek === week) ??
+    sameDay.find((d) => d.rotationWeek === null)
+  );
+}
+
+/** A roster shift's minutes: its expected hours, else its window less the break, else a standard day. */
+export function rosterShiftMinutes(shift: RosterShift): number {
+  if (shift.expectedHours > 0) return Math.round(shift.expectedHours * 60);
+  return (
+    spanMinutes(shift.startTime, shift.endTime, shift.breakMinutes) ??
+    STANDARD_DAY_MINUTES
+  );
+}
+
 /**
  * What one schedule expects of a person on one calendar day (YYYY-MM-DD).
  *
@@ -163,16 +230,22 @@ export function expectationOn(
   day: string,
   anchor: Date | null = null,
 ): DayExpectation {
+  // A day the roster decided beats the pattern (WP-09.S3): a swapped or claimed
+  // shift gives that shift's minutes, an off entry gives none even on a pattern
+  // working day. The basis stays a schedule basis - the roster is part of it.
+  if (schedule.rosterDay?.day === day) {
+    const roster = schedule.rosterDay;
+    if (roster.isOff || !roster.shift) {
+      return { working: false, minutes: 0, basis: null };
+    }
+    return {
+      working: true,
+      minutes: rosterShiftMinutes(roster.shift),
+      basis: 'SHIFT',
+    };
+  }
   const weekday = WEEKDAYS[new Date(`${day}T00:00:00.000Z`).getUTCDay()];
-  const week = rotationWeekOn(
-    day,
-    schedule.effectiveStartDate ?? anchor ?? schedule.assignmentFrom ?? null,
-    rotationCycleLength(schedule.days),
-  );
-  const sameDay = schedule.days.filter((d) => d.dayOfWeek === weekday);
-  const row =
-    sameDay.find((d) => d.rotationWeek === week) ??
-    sameDay.find((d) => d.rotationWeek === null);
+  const row = scheduleRowOn(schedule, day, anchor);
   const working = row
     ? row.isWorkingDay
     : schedule.weeklyWorkDays.includes(weekday);
@@ -216,6 +289,22 @@ export function expectationOn(
   };
 }
 
+/** What stands in for a schedule when a person has a roster entry but no schedule at all. */
+const ROSTER_ONLY_VIEW: ScheduleView = {
+  id: 'roster',
+  name: 'Roster',
+  isDefault: false,
+  businessUnitId: null,
+  organizationId: null,
+  weeklyWorkDays: [],
+  standardStartTime: '09:00',
+  standardEndTime: '17:00',
+  standardHoursPerWeek: null,
+  effectiveStartDate: null,
+  effectiveEndDate: null,
+  days: [],
+};
+
 export type PersonSchedule = {
   /** The schedule in force on each day, or null where none applies. */
   scheduleOn: (day: string) => ScheduleView | null;
@@ -249,7 +338,7 @@ function inWindow(
  * many people, never one per person per day.
  */
 export async function loadScheduleFacts(
-  prisma: PrismaService,
+  prisma: DbClient,
   tenantId: string,
   employeeIds: string[],
   from: Date,
@@ -258,7 +347,10 @@ export async function loadScheduleFacts(
   const facts: CapacityFacts = new Map();
   if (!employeeIds.length) return facts;
 
-  const [employees, assignments, schedules] = await Promise.all([
+  const fromDay = new Date(
+    Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()),
+  );
+  const [employees, assignments, schedules, rosterRows] = await Promise.all([
     prisma.employee.findMany({
       where: { tenantId, id: { in: employeeIds }, isDeleted: false },
       select: {
@@ -294,6 +386,7 @@ export async function loadScheduleFacts(
       select: {
         id: true,
         name: true,
+        timezone: true,
         isDefault: true,
         businessUnitId: true,
         organizationId: true,
@@ -314,6 +407,10 @@ export async function loadScheduleFacts(
             rotationWeek: true,
             shiftTemplate: {
               select: {
+                id: true,
+                code: true,
+                name: true,
+                timezone: true,
                 expectedHours: true,
                 startTime: true,
                 endTime: true,
@@ -328,7 +425,77 @@ export async function loadScheduleFacts(
       orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
       take: 500,
     }),
+    // What the roster decided for these people in the period (WP-09.S3).
+    prisma.rosterEntry.findMany({
+      where: {
+        tenantId,
+        employeeId: { in: employeeIds },
+        forDate: { gte: fromDay, lt: to },
+      },
+      select: {
+        employeeId: true,
+        forDate: true,
+        shiftTemplateId: true,
+        isOff: true,
+        source: true,
+      },
+      take: 50_000,
+    }),
   ]);
+
+  // Shift templates the roster names, in one more query and only when there are any.
+  const rosterShiftIds = [
+    ...new Set(
+      rosterRows.flatMap((r) => (r.shiftTemplateId ? [r.shiftTemplateId] : [])),
+    ),
+  ];
+  const rosterShifts = new Map<string, RosterShift>();
+  if (rosterShiftIds.length) {
+    const templates = await prisma.shiftTemplate.findMany({
+      where: { tenantId, id: { in: rosterShiftIds } },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        startTime: true,
+        endTime: true,
+        breakMinutes: true,
+        expectedHours: true,
+        timezone: true,
+      },
+    });
+    for (const t of templates) {
+      rosterShifts.set(t.id, {
+        id: t.id,
+        code: t.code,
+        name: t.name,
+        startTime: t.startTime,
+        endTime: t.endTime,
+        breakMinutes: t.breakMinutes,
+        expectedHours: Number(t.expectedHours),
+        timezone: t.timezone,
+      });
+    }
+  }
+  const rosterByEmployee = new Map<string, Map<string, RosterDay>>();
+  for (const row of rosterRows) {
+    const shift = row.shiftTemplateId
+      ? (rosterShifts.get(row.shiftTemplateId) ?? null)
+      : null;
+    // An entry naming a shift that no longer exists says nothing usable; the
+    // pattern applies rather than an invented day.
+    if (!row.isOff && !shift) continue;
+    const mine =
+      rosterByEmployee.get(row.employeeId) ?? new Map<string, RosterDay>();
+    const day = dayKey(row.forDate);
+    mine.set(day, {
+      day,
+      isOff: row.isOff,
+      source: row.source,
+      shift: row.isOff ? null : shift,
+    });
+    rosterByEmployee.set(row.employeeId, mine);
+  }
 
   const views = new Map<string, ScheduleView>(
     schedules.map((s) => [
@@ -336,6 +503,7 @@ export async function loadScheduleFacts(
       {
         id: s.id,
         name: s.name,
+        timezone: s.timezone,
         isDefault: s.isDefault,
         businessUnitId: s.businessUnitId,
         organizationId: s.organizationId,
@@ -359,6 +527,10 @@ export async function loadScheduleFacts(
           rotationWeek: d.rotationWeek,
           shift: d.shiftTemplate
             ? {
+                id: d.shiftTemplate.id,
+                code: d.shiftTemplate.code,
+                name: d.shiftTemplate.name,
+                timezone: d.shiftTemplate.timezone,
                 expectedHours: Number(d.shiftTemplate.expectedHours),
                 startTime: d.shiftTemplate.startTime,
                 endTime: d.shiftTemplate.endTime,
@@ -389,6 +561,7 @@ export async function loadScheduleFacts(
 
   for (const employee of employees as EmployeeRow[]) {
     const mine = assignments.filter((a) => a.employeeId === employee.id);
+    const myRoster = rosterByEmployee.get(employee.id);
     let any = false;
     const scheduleOn = (day: string): ScheduleView | null => {
       const at = new Date(`${day}T00:00:00.000Z`).getTime();
@@ -427,13 +600,21 @@ export async function loadScheduleFacts(
           })?.schedule ?? null;
         chosen.set(key, schedule);
       }
-      if (!schedule) return null;
+      const roster = myRoster?.get(day);
+      if (!schedule && !roster) return null;
       any = true;
       // Reached through an assignment: its start anchors a rotation that has no
       // start of its own. The copy is made only then, so the shared view is untouched.
-      return assignment && assignment.workScheduleId === schedule.id
-        ? { ...schedule, assignmentFrom: assignment.effectiveFrom }
-        : schedule;
+      const base: ScheduleView | null =
+        schedule && assignment && assignment.workScheduleId === schedule.id
+          ? { ...schedule, assignmentFrom: assignment.effectiveFrom }
+          : schedule;
+      // A roster day rides on a copy too: it is a fact about this person on this
+      // day, never about the schedule everyone shares. A person with no schedule but
+      // a roster entry gets the entry honoured against an empty pattern.
+      return roster
+        ? { ...(base ?? ROSTER_ONLY_VIEW), rosterDay: roster }
+        : base;
     };
     facts.set(employee.id, {
       scheduleOn,
