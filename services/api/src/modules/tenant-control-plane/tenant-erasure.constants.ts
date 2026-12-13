@@ -176,6 +176,7 @@ export const TENANT_ERASURE_SELF_REFERENCES: Array<{
   },
   { model: 'organization', fields: ['parentOrganizationId'] },
   { model: 'payrollJournalEntry', fields: ['originalJournalId'] },
+  { model: 'workDiscussionMessage', fields: ['parentId'] },
 ];
 
 /** Dependents first, parents last. See the derivation note above. */
@@ -469,6 +470,15 @@ export const TENANT_ERASURE_DELETE_ORDER: string[] = [
   'workflowRunStep',
   'workflowRun',
   'workflowVersion',
+  'workDiscussionMessage',
+  'digestRun',
+  'digestSubscription',
+  'laborRate',
+  'rosterEntry',
+  'shiftSwapRequest',
+  'openShift',
+  'projectClosure',
+  'projectTemplate',
   'decisionAction',
   'workDecision',
   'meetingAttendee',

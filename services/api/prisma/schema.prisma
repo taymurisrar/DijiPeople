@@ -2134,6 +2134,15 @@ model Tenant {
   dailyUpdatePolicy               DailyUpdatePolicy?
   dutyTemplates                   DutyTemplate[]
   dailyUpdateScopes               DailyUpdateScopePolicy[]
+  laborRates                      LaborRate[]
+  digestSubscriptions             DigestSubscription[]
+  digestRuns                      DigestRun[]
+  rosterEntries                   RosterEntry[]
+  shiftSwapRequests               ShiftSwapRequest[]
+  openShifts                      OpenShift[]
+  discussionMessages              WorkDiscussionMessage[]
+  projectTemplates                ProjectTemplate[]
+  projectClosures                 ProjectClosure[]
   meetings                        MeetingRecord[]
   workDecisions                   WorkDecision[]
   dailyUpdates                    DailyUpdate[]
@@ -5117,6 +5126,7 @@ model UserInvitation {
 
 model Employee {
   id                             String                        @id @default(uuid())
+  laborRates                     LaborRate[]
   tenantId                       String
   employeeCode                   String
   recordType                     EmployeeRecordType            @default(INTERNAL_EMPLOYEE)
@@ -6906,6 +6916,7 @@ model ProjectRole {
 
 model Project {
   id                         String                      @id @default(uuid())
+  closure                    ProjectClosure?
   tenantId                   String
   organizationId             String?
   businessUnitId             String?
@@ -16285,4 +16296,283 @@ model DailyUpdateEscalation {
 
   @@unique([tenantId, employeeId, forDate])
   @@index([tenantId, forDate])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-15.S1. Internal cost and billable rates, effective-dated.
+// Rates are confidential: read and write need their own permission, never the
+// plain employee read.
+// ---------------------------------------------------------------------------
+
+enum LaborRateKind {
+  COST
+  BILLABLE
+}
+
+model LaborRate {
+  id          String        @id @default(uuid())
+  tenantId    String
+  employeeId  String
+  kind        LaborRateKind
+  /// Per hour, in the currency below.
+  amount      Decimal       @db.Decimal(14, 4)
+  currency    String
+  effectiveFrom DateTime    @db.Date
+  effectiveTo DateTime?     @db.Date
+  createdById String?
+  createdAt   DateTime      @default(now())
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee    Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, kind, effectiveFrom])
+  @@index([tenantId, employeeId, kind])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-29.S1. Stakeholder digests: who gets what, when, and the one
+// record per period that makes delivery idempotent and visible.
+// ---------------------------------------------------------------------------
+
+enum DigestAudience {
+  EXECUTIVE
+  MANAGER
+  PROJECT
+  CUSTOMER
+}
+
+enum DigestCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+  EXCEPTION_ONLY
+}
+
+enum DigestChannel {
+  IN_APP
+  EMAIL
+}
+
+enum DigestRunStatus {
+  PENDING_APPROVAL
+  READY
+  DELIVERED
+  SUPPRESSED
+  FAILED
+}
+
+model DigestSubscription {
+  id            String         @id @default(uuid())
+  tenantId      String
+  userId        String
+  audience      DigestAudience
+  cadence       DigestCadence
+  channel       DigestChannel  @default(IN_APP)
+  /// Narrows the digest: a project, a team or a customer. Null = the subscriber's whole reach.
+  projectId     String?
+  teamId        String?
+  customerId    String?
+  /// ISO weekdays the digest may be sent on (1..7); empty = any.
+  sendWeekdays  Int[]
+  /// Minutes after local midnight in the zone below.
+  sendMinutes   Int            @default(480)
+  timezone      String         @default("UTC")
+  isActive      Boolean        @default(true)
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  runs          DigestRun[]
+
+  @@unique([tenantId, userId, audience, projectId, teamId, customerId, cadence])
+  @@index([tenantId, isActive, cadence])
+}
+
+/// One digest for one subscription and one period. Unique per period key, so a
+/// retried job or a second instance cannot send it twice; the content hash is how
+/// an unchanged digest is suppressed.
+model DigestRun {
+  id             String             @id @default(uuid())
+  tenantId       String
+  subscriptionId String
+  periodKey      String
+  periodStart    DateTime
+  periodEnd      DateTime
+  status         DigestRunStatus    @default(READY)
+  contentHash    String?
+  itemCount      Int                @default(0)
+  /// Customer-facing reports are held until someone approves the redacted content.
+  requiresApproval Boolean          @default(false)
+  approvedById   String?
+  approvedAt     DateTime?
+  deliveredAt    DateTime?
+  failureReason  String?
+  content        Json?
+  createdAt      DateTime           @default(now())
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription   DigestSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, periodKey])
+  @@index([tenantId, status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-09.S3. The roster: a person's actual shift on a date when it is
+// different from, or more specific than, their schedule pattern; open shifts
+// people can claim; swaps that exchange two entries once approved.
+// ---------------------------------------------------------------------------
+
+enum RosterEntrySource {
+  MANUAL
+  SWAP
+  OPEN_SHIFT
+}
+
+model RosterEntry {
+  id              String            @id @default(uuid())
+  tenantId        String
+  employeeId      String
+  forDate         DateTime          @db.Date
+  /// Null with isOff true = a day off the schedule would otherwise work.
+  shiftTemplateId String?
+  isOff           Boolean           @default(false)
+  source          RosterEntrySource @default(MANUAL)
+  createdById     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, forDate])
+  @@index([tenantId, forDate])
+}
+
+enum ShiftSwapStatus {
+  PENDING_COUNTERPART
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model ShiftSwapRequest {
+  id                      String          @id @default(uuid())
+  tenantId                String
+  requesterEmployeeId     String
+  counterpartEmployeeId   String
+  requesterDate           DateTime        @db.Date
+  counterpartDate         DateTime        @db.Date
+  status                  ShiftSwapStatus @default(PENDING_COUNTERPART)
+  reason                  String?
+  decidedById             String?
+  decidedAt               DateTime?
+  decisionNote            String?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  tenant                  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, requesterEmployeeId])
+  @@index([tenantId, counterpartEmployeeId])
+}
+
+enum OpenShiftStatus {
+  OPEN
+  CLAIMED
+  CANCELLED
+}
+
+model OpenShift {
+  id                  String          @id @default(uuid())
+  tenantId            String
+  forDate             DateTime        @db.Date
+  shiftTemplateId     String
+  teamId              String?
+  status              OpenShiftStatus @default(OPEN)
+  claimedByEmployeeId String?
+  claimedAt           DateTime?
+  createdById         String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, forDate])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-28.S4. Discussion threads on a decision or a meeting: replies,
+// child questions and their answers. Messages are corrected, never deleted.
+// ---------------------------------------------------------------------------
+
+enum DiscussionKind {
+  COMMENT
+  QUESTION
+  ANSWER
+}
+
+model WorkDiscussionMessage {
+  id           String         @id @default(uuid())
+  tenantId     String
+  decisionId   String?
+  meetingId    String?
+  parentId     String?
+  kind         DiscussionKind @default(COMMENT)
+  body         String
+  authorId     String
+  /// A QUESTION is resolved when answered or closed by its author or the owner.
+  resolvedAt   DateTime?
+  resolvedById String?
+  editedAt     DateTime?
+  createdAt    DateTime       @default(now())
+  tenant       Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent       WorkDiscussionMessage?  @relation("DiscussionReplies", fields: [parentId], references: [id], onDelete: Restrict)
+  replies      WorkDiscussionMessage[] @relation("DiscussionReplies")
+
+  @@index([tenantId, decisionId, createdAt])
+  @@index([tenantId, meetingId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-06.S4. Project templates (phases and starter work) and the
+// closure record of a project.
+// ---------------------------------------------------------------------------
+
+model ProjectTemplate {
+  id          String   @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  /// { phases: [{ name, tasks: [{ title, estimateMinutes?, dependsOn?: [index] }] }] }
+  definition  Json
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+enum ProjectClosureStatus {
+  IN_REVIEW
+  CLOSED
+  REOPENED
+}
+
+model ProjectClosure {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  projectId          String               @unique
+  status             ProjectClosureStatus @default(IN_REVIEW)
+  reviewNote         String?
+  /// Counted at the moment of closing so the record shows what was open then.
+  openItemsAtClose   Int                  @default(0)
+  reassignedItems    Int                  @default(0)
+  closedById         String?
+  closedAt           DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project            Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
 }

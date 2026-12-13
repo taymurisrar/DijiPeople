@@ -32,7 +32,7 @@ survives every review by being unfalsifiable.
 | Ownerless actionable records | 0 |
 | No acceptance criteria | 245 |
 | No next action | 245 |
-| Aging — 7d / 30d / 90d | 232 / 214 / 76 |
+| Aging — 7d / 30d / 90d | 245 / 216 / 146 |
 | Architecture and technical debt | 8 |
 | Security gaps | 36 |
 | Database gaps | 19 |

@@ -11,7 +11,7 @@
   "baselineDate": "2026-11-24",
   "r1": {
     "window": "2026-12-01..2026-12-07",
-    "verdict": "IN_PROGRESS",
+    "verdict": "MISSED (window 2026-12-01..2026-12-07 ended 2026-12-07 with R1 scope integrated through WP-01/03/04/05/17/26/35 slices but G4 human review not met)",
     "included": [
       "WP-01.S1",
       "WP-03.S1",
@@ -234,6 +234,13 @@
       "estimateSessions": {
         "low": 2,
         "high": 3
+      },
+      "remainingSessions": {
+        "low": 0,
+        "high": 1,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 0
       }
     },
     {
@@ -250,10 +257,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No work-item/task model: only Project, ProjectAssignment, OnboardingTask (schema.prisma).",
       "targetRelease": "R2",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 4,
+        "high": 8,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 0
       }
     },
     {
@@ -273,6 +287,13 @@
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 3,
+        "high": 9,
+        "asOf": "2026-12-13",
+        "integratedSlices": 5,
+        "openSlices": 0
       }
     },
     {
@@ -291,6 +312,13 @@
       "estimateSessions": {
         "low": 5,
         "high": 8
+      },
+      "remainingSessions": {
+        "low": 3,
+        "high": 6,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 1
       }
     },
     {
@@ -305,10 +333,17 @@
       "auditDepth": "PROBED",
       "evidence": "tenant-settings-dispositions.ts:233-265 marks ~28 recruitment settings NOT_IMPLEMENTED (defaultOnboardingPlanId, template ids, requireOfferApprovalBeforeHiring, notifyHiringManagerWhenCandidateHired ...); no readers found. tenant-modules.ts lacks projects (PROJECTS exists in tenant-features.ts).",
       "targetRelease": "R1 (S1 audit)",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 5,
         "high": 9
+      },
+      "remainingSessions": {
+        "low": 4,
+        "high": 8,
+        "asOf": "2026-12-13",
+        "integratedSlices": 1,
+        "openSlices": 0
       }
     },
     {
@@ -326,10 +361,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "Project, ProjectAssignment, ProjectRole, customers, project timesheets exist; no task/phase/milestone/dependency models.",
       "targetRelease": "R2",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 4,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 4,
+        "openSlices": 2
       }
     },
     {
@@ -349,6 +391,13 @@
       "estimateSessions": {
         "low": 10,
         "high": 16
+      },
+      "remainingSessions": {
+        "low": 10,
+        "high": 16,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -371,6 +420,13 @@
       "estimateSessions": {
         "low": 10,
         "high": 16
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 0
       }
     },
     {
@@ -388,10 +444,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "WorkSchedule, WorkScheduleDay, ShiftTemplate exist; no roster/swap/coverage model.",
       "targetRelease": "R2",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 10,
         "high": 16
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 1
       }
     },
     {
@@ -410,6 +473,13 @@
       "estimateSessions": {
         "low": 10,
         "high": 18
+      },
+      "remainingSessions": {
+        "low": 10,
+        "high": 18,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -430,6 +500,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -449,6 +526,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -469,6 +553,13 @@
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -489,6 +580,13 @@
       "estimateSessions": {
         "low": 5,
         "high": 9
+      },
+      "remainingSessions": {
+        "low": 5,
+        "high": 9,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -507,10 +605,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "WorkforceSnapshotDaily, timesheets, project capacity validation exist; no reconciled capacity/utilization model.",
       "targetRelease": "R4",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 1
       }
     },
     {
@@ -531,6 +636,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -547,10 +659,17 @@
       "auditDepth": "PROBED",
       "evidence": "DLP capture is rule-triggered, tenant-gated default off, content access needs dlp.review and is audited, retention enforced (dlp.service.ts); no keylogger. Gaps vs D16: captureActiveApp/captureWindowTitle default true, dlpConsentRequired default false, no employee-visible disclosure found in agent UI. Remediation of defaults is a material privacy policy change -> owner decision.",
       "targetRelease": "R1 (S1 assessment) / R6",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 4,
+        "high": 8,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 0
       }
     },
     {
@@ -571,10 +690,17 @@
       "auditDepth": "KEYWORD_ONLY",
       "evidence": "dashboard, reports and reporting (semantic layer, schedules) modules exist.",
       "targetRelease": "R4",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 1
       }
     },
     {
@@ -594,6 +720,13 @@
       "estimateSessions": {
         "low": 10,
         "high": 18
+      },
+      "remainingSessions": {
+        "low": 10,
+        "high": 18,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -615,6 +748,13 @@
       "estimateSessions": {
         "low": 10,
         "high": 16
+      },
+      "remainingSessions": {
+        "low": 10,
+        "high": 16,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -631,10 +771,17 @@
       "auditDepth": "PROBED",
       "evidence": "package-artifact.ts PORTABLE_COMPONENT_TYPES = environmentVariable, table, column, optionSet, lookup, form, view, widget, actionBar; workflows/templates/navigation not portable; Workflow has no logical key.",
       "targetRelease": "R7",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 7,
+        "high": 13,
+        "asOf": "2026-12-13",
+        "integratedSlices": 1,
+        "openSlices": 0
       }
     },
     {
@@ -654,6 +801,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -675,6 +829,13 @@
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -696,6 +857,13 @@
       "estimateSessions": {
         "low": 8,
         "high": 14
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 14,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -715,6 +883,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -727,10 +902,17 @@
       "auditDepth": "PROBED",
       "evidence": "docs/qa scenarios/plans/regressions/runs, qa:select, exact-SHA CI (17-21 min) exist.",
       "targetRelease": "continuous",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 0,
         "high": 0
+      },
+      "remainingSessions": {
+        "low": 0,
+        "high": 0,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 1
       }
     },
     {
@@ -749,10 +931,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No daily-update model found.",
       "targetRelease": "R4",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 5,
         "high": 8
+      },
+      "remainingSessions": {
+        "low": 2,
+        "high": 5,
+        "asOf": "2026-12-13",
+        "integratedSlices": 3,
+        "openSlices": 0
       }
     },
     {
@@ -770,10 +959,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No meeting/decision model found.",
       "targetRelease": "R4",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 5,
         "high": 8
+      },
+      "remainingSessions": {
+        "low": 2,
+        "high": 5,
+        "asOf": "2026-12-13",
+        "integratedSlices": 3,
+        "openSlices": 1
       }
     },
     {
@@ -792,10 +988,17 @@
       "auditDepth": "KEYWORD_ONLY",
       "evidence": "reporting schedules/exports exist; audience subscriptions/digests not found.",
       "targetRelease": "R4",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 5,
         "high": 9
+      },
+      "remainingSessions": {
+        "low": 5,
+        "high": 9,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 1
       }
     },
     {
@@ -811,10 +1014,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No contribution ledger found.",
       "targetRelease": "R4",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 8,
         "high": 12
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 2,
+        "openSlices": 0
       }
     },
     {
@@ -837,6 +1047,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -858,6 +1075,13 @@
       "estimateSessions": {
         "low": 8,
         "high": 12
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 12,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -879,6 +1103,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -898,6 +1129,13 @@
       "estimateSessions": {
         "low": 8,
         "high": 12
+      },
+      "remainingSessions": {
+        "low": 8,
+        "high": 12,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -913,10 +1151,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No work profile/type/unit model found.",
       "targetRelease": "R1 contract / R2",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 4,
         "high": 7
+      },
+      "remainingSessions": {
+        "low": 0,
+        "high": 3,
+        "asOf": "2026-12-13",
+        "integratedSlices": 4,
+        "openSlices": 0
       }
     },
     {
@@ -935,10 +1180,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No duty/checklist/handover model found.",
       "targetRelease": "R2",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 5,
         "high": 9
+      },
+      "remainingSessions": {
+        "low": 2,
+        "high": 6,
+        "asOf": "2026-12-13",
+        "integratedSlices": 3,
+        "openSlices": 0
       }
     },
     {
@@ -960,6 +1212,13 @@
       "estimateSessions": {
         "low": 6,
         "high": 10
+      },
+      "remainingSessions": {
+        "low": 6,
+        "high": 10,
+        "asOf": "2026-12-13",
+        "integratedSlices": 0,
+        "openSlices": 0
       }
     },
     {
@@ -977,10 +1236,17 @@
       "auditDepth": "SCHEMA_SCAN",
       "evidence": "No blocker/downtime model found.",
       "targetRelease": "R2",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "estimateSessions": {
         "low": 5,
         "high": 8
+      },
+      "remainingSessions": {
+        "low": 4,
+        "high": 7,
+        "asOf": "2026-12-13",
+        "integratedSlices": 1,
+        "openSlices": 0
       }
     }
   ],
@@ -1697,5 +1963,93 @@
     "bug": "BUG-4774",
     "backlogItem": "ITEM-0245"
   },
-  "integratedSha": "16b844a1"
+  "integratedSha": "16b844a1",
+  "reforecast": {
+    "asOf": "2026-12-13",
+    "basis": "41 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.16 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
+    "caveat": "Assumption-based. WP estimates were set before audit depth reached most WPs; R1 (window 2026-12-01..2026-12-07) was missed. Releases are sequential in this model; parallel streams are already inside the observed rate. Human G4 review, legal text (OD-DLP-POLICY-TEXT) and Render capacity are outside it.",
+    "observedSlicesPerDay": 2.16,
+    "remainingTotal": {
+      "low": 215,
+      "high": 387
+    },
+    "continuous": {
+      "low": 0,
+      "high": 0
+    },
+    "releases": {
+      "R2": {
+        "remainingSessions": {
+          "low": 34,
+          "high": 73
+        },
+        "cumulativeSessions": {
+          "low": 34,
+          "high": 73
+        },
+        "earliestAtObservedRate": "2026-12-29",
+        "latestAtObservedRate": "2027-01-16"
+      },
+      "R3": {
+        "remainingSessions": {
+          "low": 31,
+          "high": 53
+        },
+        "cumulativeSessions": {
+          "low": 65,
+          "high": 126
+        },
+        "earliestAtObservedRate": "2027-01-13",
+        "latestAtObservedRate": "2027-02-10"
+      },
+      "R4": {
+        "remainingSessions": {
+          "low": 31,
+          "high": 57
+        },
+        "cumulativeSessions": {
+          "low": 96,
+          "high": 183
+        },
+        "earliestAtObservedRate": "2027-01-27",
+        "latestAtObservedRate": "2027-03-08"
+      },
+      "R5": {
+        "remainingSessions": {
+          "low": 50,
+          "high": 82
+        },
+        "cumulativeSessions": {
+          "low": 146,
+          "high": 265
+        },
+        "earliestAtObservedRate": "2027-02-19",
+        "latestAtObservedRate": "2027-04-15"
+      },
+      "R6": {
+        "remainingSessions": {
+          "low": 24,
+          "high": 42
+        },
+        "cumulativeSessions": {
+          "low": 170,
+          "high": 307
+        },
+        "earliestAtObservedRate": "2027-03-02",
+        "latestAtObservedRate": "2027-05-05"
+      },
+      "R7": {
+        "remainingSessions": {
+          "low": 41,
+          "high": 71
+        },
+        "cumulativeSessions": {
+          "low": 211,
+          "high": 378
+        },
+        "earliestAtObservedRate": "2027-03-21",
+        "latestAtObservedRate": "2027-06-06"
+      }
+    }
+  }
 }

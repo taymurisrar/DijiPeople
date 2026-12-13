@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**372 models · 344 enums · 297 tenant-scoped · 13 with an entity note**
+**381 models · 354 enums · 306 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -419,22 +419,31 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 15 models
+## Unattributed — 24 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
 | `ClaimApproval` | yes | **none** | — |
 | `DataJobBatch` | yes | **none** | — |
 | `DataMappingProfile` | yes | **none** | — |
+| `DigestRun` | yes | **none** | — |
+| `DigestSubscription` | yes | **none** | — |
 | `EmergencyContact` | yes | **none** | — |
+| `LaborRate` | yes | **none** | — |
+| `OpenShift` | yes | **none** | — |
 | `PlatformNumberSequence` | no | **none** | — |
 | `PolicySnapshot` | yes | **none** | — |
 | `ProcessingCycle` | yes | **none** | — |
+| `ProjectClosure` | yes | **none** | — |
 | `ProjectRole` | yes | **none** | — |
+| `ProjectTemplate` | yes | **none** | — |
+| `RosterEntry` | yes | **none** | — |
 | `SalaryComponent` | yes | **none** | — |
+| `ShiftSwapRequest` | yes | **none** | — |
 | `SlaEscalationLevel` | yes | **none** | — |
 | `SlaMilestone` | yes | **none** | — |
 | `SlaPolicy` | yes | **none** | — |
 | `Subprocessor` | no | **none** | — |
 | `TenantEnvironmentGroup` | no | **none** | — |
 | `TimesheetMigrationResult` | yes | **none** | — |
+| `WorkDiscussionMessage` | yes | **none** | — |
