@@ -450,11 +450,11 @@
         "high": 16
       },
       "remainingSessions": {
-        "low": 8,
-        "high": 14,
+        "low": 7,
+        "high": 13,
         "asOf": "2026-12-13",
-        "integratedSlices": 2,
-        "openSlices": 1
+        "integratedSlices": 3,
+        "openSlices": 0
       }
     },
     {
@@ -611,11 +611,11 @@
         "high": 14
       },
       "remainingSessions": {
-        "low": 8,
-        "high": 14,
+        "low": 7,
+        "high": 13,
         "asOf": "2026-12-13",
-        "integratedSlices": 0,
-        "openSlices": 1
+        "integratedSlices": 1,
+        "openSlices": 0
       }
     },
     {
@@ -1775,8 +1775,9 @@
         "WP-06.S3"
       ],
       "workstream": "B",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-13: work-intelligence module. Utilization (GET /work-utilization + drill-through sources): capacity from the person's own schedule/roster via netCapacity, recognised time = NON-overlapping union of approved timesheet time and verified evidence, blocked time reported beside effort, missing time labelled MISSING, 0/unknown denominator -> Unavailable with reason, scope follows EMPLOYEES access level, cross-tenant 404. Labor rates (effective-dated, one open window, concurrent create -> one 201 one 409, audited) and project cost/margin priced day by day with unrated minutes reported and per-currency totals; labor-rates.read/manage new keys (HR read+manage, CEO read, admins all; 9 roles proved with roleCanReach), work-intelligence entitlement (Enterprise). 25 hand-calculated fixtures (shift worker, service worker with blocker, project worker with overlap, zero denominator, mid-period rate change, overlapping windows); work-intelligence.e2e 13 tests incl. no-rate-leak scan; mutations: double-count overlap, subtract blocked time, grant CEO manage, skip project reach. Browser Flow W 10/10 twice in one gui session on dp_master_utf8_gui (UTF8 verified): employee own-only + labor cost hidden/403, manager drill-through sums to recognised, HR mid-period rate change (cost 80.00 -> 84.00, old window kept), true CEO read-only, Starter/Growth/Enterprise toggling, cross-tenant 404, 390/768/1280, axe, keyboard. NOT done: overtime, retainers, forecasts, skill-aware capacity, billable minutes where the schema has no billable flag on time; HR cannot read project cost (ITEM-0251, owner decision)."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-13: work-intelligence module. Utilization (GET /work-utilization + drill-through sources): capacity from the person's own schedule/roster via netCapacity, recognised time = NON-overlapping union of approved timesheet time and verified evidence, blocked time reported beside effort, missing time labelled MISSING, 0/unknown denominator -> Unavailable with reason, scope follows EMPLOYEES access level, cross-tenant 404. Labor rates (effective-dated, one open window, concurrent create -> one 201 one 409, audited) and project cost/margin priced day by day with unrated minutes reported and per-currency totals; labor-rates.read/manage new keys (HR read+manage, CEO read, admins all; 9 roles proved with roleCanReach), work-intelligence entitlement (Enterprise). 25 hand-calculated fixtures (shift worker, service worker with blocker, project worker with overlap, zero denominator, mid-period rate change, overlapping windows); work-intelligence.e2e 13 tests incl. no-rate-leak scan; mutations: double-count overlap, subtract blocked time, grant CEO manage, skip project reach. Browser Flow W 10/10 twice in one gui session on dp_master_utf8_gui (UTF8 verified): employee own-only + labor cost hidden/403, manager drill-through sums to recognised, HR mid-period rate change (cost 80.00 -> 84.00, old window kept), true CEO read-only, Starter/Growth/Enterprise toggling, cross-tenant 404, 390/768/1280, axe, keyboard. NOT done: overtime, retainers, forecasts, skill-aware capacity, billable minutes where the schema has no billable flag on time; HR cannot read project cost (ITEM-0251, owner decision).",
+      "integratedSha": "d05e4218"
     },
     {
       "id": "WP-18.S1",
@@ -1793,7 +1794,7 @@
     {
       "id": "WP-06.S4",
       "wp": "WP-06",
-      "title": "Project completion: timesheet-entry UI choosing a work item, project templates/phases/WBS, review and closure",
+      "title": "Project templates/phases/WBS, review and closure (timesheet work-item picker shipped as WP-06.S5; timesheet read locking is WP-06.S6)",
       "release": "R3",
       "deps": [
         "WP-06.S3"
@@ -1850,8 +1851,9 @@
         "WP-09.S2"
       ],
       "workstream": "A",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-13: roster calendar, open shifts and swaps. RosterEntry overrides the schedule pattern in capacity (shift minutes, off = 0), daily-update PER_SHIFT obligation follows the roster; overlap incl. overnight read in the shift template zone, leave conflict refused unless HR gives an audited reason (roster.exception); open-shift claim race-safe (exactly one wins); swap request -> counterpart accepts -> approver (not a party) approves with revalidation at approval inside one transaction (invalid -> rejected with reason, nothing changes), concurrent approve/approve and approve/cancel -> one outcome; roster.read/manage/exception keys proved with roleCanReach for 9 roles. work-roster.e2e 26 tests; capacity moves by exactly +-240 min on a swap; mutations: ignore rosterDay, overlap always false, drop claim status guard, drop exception-reason check. Browser Flow X 12/12 twice in a row (dp_master_utf8_gui): swap end to end with capacity deltas, invalidated swap, two simultaneous claims, manager overlap/clear, leave exception, Starter/Growth, cross-tenant 404, 3 viewports, axe/keyboard. Defects fixed: HR (ORGANIZATION reach) could not open a team-less open shift; stale responses overwrote newer ones when paging quickly. NOT done: swaps need named shift templates and a free receiving day; past dates not refused; WORKING_DAYS daily-update cadence ignores the roster by design; no API e2e for the ORGANIZATION-level team-less rule (browser covers it)."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-13: roster calendar, open shifts and swaps. RosterEntry overrides the schedule pattern in capacity (shift minutes, off = 0), daily-update PER_SHIFT obligation follows the roster; overlap incl. overnight read in the shift template zone, leave conflict refused unless HR gives an audited reason (roster.exception); open-shift claim race-safe (exactly one wins); swap request -> counterpart accepts -> approver (not a party) approves with revalidation at approval inside one transaction (invalid -> rejected with reason, nothing changes), concurrent approve/approve and approve/cancel -> one outcome; roster.read/manage/exception keys proved with roleCanReach for 9 roles. work-roster.e2e 26 tests; capacity moves by exactly +-240 min on a swap; mutations: ignore rosterDay, overlap always false, drop claim status guard, drop exception-reason check. Browser Flow X 12/12 twice in a row (dp_master_utf8_gui): swap end to end with capacity deltas, invalidated swap, two simultaneous claims, manager overlap/clear, leave exception, Starter/Growth, cross-tenant 404, 3 viewports, axe/keyboard. Defects fixed: HR (ORGANIZATION reach) could not open a team-less open shift; stale responses overwrote newer ones when paging quickly. NOT done: swaps need named shift templates and a free receiving day; past dates not refused; WORKING_DAYS daily-update cadence ignores the roster by design; no API e2e for the ORGANIZATION-level team-less rule (browser covers it).",
+      "integratedSha": "d05e4218"
     },
     {
       "id": "WP-06.S5",
@@ -1965,15 +1967,15 @@
     "bug": "BUG-4774",
     "backlogItem": "ITEM-0245"
   },
-  "integratedSha": "16b844a1",
+  "integratedSha": "d05e4218",
   "reforecast": {
     "asOf": "2026-12-13",
-    "basis": "41 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.16 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
+    "basis": "43 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.26 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
     "caveat": "Assumption-based. WP estimates were set before audit depth reached most WPs; R1 (window 2026-12-01..2026-12-07) was missed. Releases are sequential in this model; parallel streams are already inside the observed rate. Human G4 review, legal text (OD-DLP-POLICY-TEXT) and Render capacity are outside it.",
-    "observedSlicesPerDay": 2.16,
+    "observedSlicesPerDay": 2.26,
     "remainingTotal": {
-      "low": 215,
-      "high": 387
+      "low": 213,
+      "high": 385
     },
     "continuous": {
       "low": 0,
@@ -1982,15 +1984,15 @@
     "releases": {
       "R2": {
         "remainingSessions": {
-          "low": 34,
-          "high": 73
+          "low": 33,
+          "high": 72
         },
         "cumulativeSessions": {
-          "low": 34,
-          "high": 73
+          "low": 33,
+          "high": 72
         },
-        "earliestAtObservedRate": "2026-12-29",
-        "latestAtObservedRate": "2027-01-16"
+        "earliestAtObservedRate": "2026-12-28",
+        "latestAtObservedRate": "2027-01-14"
       },
       "R3": {
         "remainingSessions": {
@@ -1998,23 +2000,23 @@
           "high": 53
         },
         "cumulativeSessions": {
-          "low": 65,
-          "high": 126
+          "low": 64,
+          "high": 125
         },
-        "earliestAtObservedRate": "2027-01-13",
-        "latestAtObservedRate": "2027-02-10"
+        "earliestAtObservedRate": "2027-01-11",
+        "latestAtObservedRate": "2027-02-07"
       },
       "R4": {
         "remainingSessions": {
-          "low": 31,
-          "high": 57
+          "low": 30,
+          "high": 56
         },
         "cumulativeSessions": {
-          "low": 96,
-          "high": 183
+          "low": 94,
+          "high": 181
         },
-        "earliestAtObservedRate": "2027-01-27",
-        "latestAtObservedRate": "2027-03-08"
+        "earliestAtObservedRate": "2027-01-24",
+        "latestAtObservedRate": "2027-03-04"
       },
       "R5": {
         "remainingSessions": {
@@ -2022,11 +2024,11 @@
           "high": 82
         },
         "cumulativeSessions": {
-          "low": 146,
-          "high": 265
+          "low": 144,
+          "high": 263
         },
-        "earliestAtObservedRate": "2027-02-19",
-        "latestAtObservedRate": "2027-04-15"
+        "earliestAtObservedRate": "2027-02-15",
+        "latestAtObservedRate": "2027-04-09"
       },
       "R6": {
         "remainingSessions": {
@@ -2034,11 +2036,11 @@
           "high": 42
         },
         "cumulativeSessions": {
-          "low": 170,
-          "high": 307
+          "low": 168,
+          "high": 305
         },
-        "earliestAtObservedRate": "2027-03-02",
-        "latestAtObservedRate": "2027-05-05"
+        "earliestAtObservedRate": "2027-02-26",
+        "latestAtObservedRate": "2027-04-27"
       },
       "R7": {
         "remainingSessions": {
@@ -2046,11 +2048,11 @@
           "high": 71
         },
         "cumulativeSessions": {
-          "low": 211,
-          "high": 378
+          "low": 209,
+          "high": 376
         },
-        "earliestAtObservedRate": "2027-03-21",
-        "latestAtObservedRate": "2027-06-06"
+        "earliestAtObservedRate": "2027-03-16",
+        "latestAtObservedRate": "2027-05-29"
       }
     }
   }
