@@ -367,11 +367,11 @@
         "high": 14
       },
       "remainingSessions": {
-        "low": 4,
-        "high": 10,
+        "low": 2,
+        "high": 8,
         "asOf": "2026-12-13",
-        "integratedSlices": 4,
-        "openSlices": 2
+        "integratedSlices": 6,
+        "openSlices": 0
       }
     },
     {
@@ -994,11 +994,11 @@
         "high": 9
       },
       "remainingSessions": {
-        "low": 5,
-        "high": 9,
+        "low": 4,
+        "high": 8,
         "asOf": "2026-12-13",
-        "integratedSlices": 0,
-        "openSlices": 1
+        "integratedSlices": 1,
+        "openSlices": 0
       }
     },
     {
@@ -1694,8 +1694,9 @@
         "WP-03.S4"
       ],
       "workstream": "B",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-15: work-digests module. Subscriptions per audience (EXECUTIVE, MANAGER, PROJECT, CUSTOMER) with per-audience entitlement checks; digest content is computed UNDER THE SUBSCRIBER'S OWN SCOPE (a manager's digest holds only their reach) with a leak test (no employee evidence text, rates, daily-update bodies or private meeting notes); customer reports are aggregate-only and redacted, created as PENDING_APPROVAL and never delivered until a project-manage approver approves the exact content (a content change invalidates approval); one DigestRun per (subscription, periodKey) so concurrent ticks cannot duplicate; suppression (identical content hash, exception-only with no exceptions); delivery through the notifications module (work.digest.ready + WORK_DIGEST_READY template), failures visible with retry that never double-delivers; scheduler off unless WORK_DIGEST_ENABLED=true with per-tenant advisory lock, failure isolation and a 50-run fan-out cap per tick. work-digests.e2e 30 tests; mutations: skip subscriber scope (2 fail), drop idempotency (1), deliver customer run without approval (5). Browser Flow Y 12/12 twice on dp_master_utf8_gui (UTF8 verified): employee/manager/real read-only CEO (restrictUserToRole), customer approval journey as manager, Starter/Growth, cross-tenant, 3 viewports, axe/keyboard. Defects fixed: WorkBlockersService.list returned nothing to tenant-wide readers (empty relation filter in an OR), CEO (work-items.read only) was refused own-subscription routes, customer picker empty without customers.read. NOT done: roster coverage gaps in the manager digest; HR cannot hold executive/customer audiences with the shipped matrix (by design: needs tenant-wide employee read / project manage reach)."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-15: work-digests module. Subscriptions per audience (EXECUTIVE, MANAGER, PROJECT, CUSTOMER) with per-audience entitlement checks; digest content is computed UNDER THE SUBSCRIBER'S OWN SCOPE (a manager's digest holds only their reach) with a leak test (no employee evidence text, rates, daily-update bodies or private meeting notes); customer reports are aggregate-only and redacted, created as PENDING_APPROVAL and never delivered until a project-manage approver approves the exact content (a content change invalidates approval); one DigestRun per (subscription, periodKey) so concurrent ticks cannot duplicate; suppression (identical content hash, exception-only with no exceptions); delivery through the notifications module (work.digest.ready + WORK_DIGEST_READY template), failures visible with retry that never double-delivers; scheduler off unless WORK_DIGEST_ENABLED=true with per-tenant advisory lock, failure isolation and a 50-run fan-out cap per tick. work-digests.e2e 30 tests; mutations: skip subscriber scope (2 fail), drop idempotency (1), deliver customer run without approval (5). Browser Flow Y 12/12 twice on dp_master_utf8_gui (UTF8 verified): employee/manager/real read-only CEO (restrictUserToRole), customer approval journey as manager, Starter/Growth, cross-tenant, 3 viewports, axe/keyboard. Defects fixed: WorkBlockersService.list returned nothing to tenant-wide readers (empty relation filter in an OR), CEO (work-items.read only) was refused own-subscription routes, customer picker empty without customers.read. NOT done: roster coverage gaps in the manager digest; HR cannot hold executive/customer audiences with the shipped matrix (by design: needs tenant-wide employee read / project manage reach).",
+      "integratedSha": "f69028bb"
     },
     {
       "id": "WP-03.S5",
@@ -1801,8 +1802,9 @@
         "WP-06.S3"
       ],
       "workstream": "A",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-15: project templates (CRUD, structured phase/task editor, cycle/size validation), apply-template in one transaction with per-run advisory lock + project row lock and a run key (6 concurrent applies -> exactly one set of items, repeat -> 409), WBS (phases -> tasks -> subtasks, blocked-by names, rollups hand-calculated, items the caller cannot see counted as hidden), closure lifecycle (start review -> close with explicit reassign/cancel of open items -> reopen; compare-and-set under a row lock so concurrent closes give one winner; open timesheet entries reported as warnings; closed project refuses new items and mutations; status changes into/out of CLOSED through PATCH/create are refused with PROJECT_STATUS_VIA_CLOSURE). project-lifecycle.e2e 24 tests; mutations: idempotency removed (9 fail), open-items guard skipped (5), cycle validation skipped (1), status-bypass guard disabled (2). Browser Flow Z 13/13 twice on dp_master_utf8_gui (UTF8 verified): template editor + apply, WBS with dependencies, employee sees only own items, closure refused then reassign/cancel then read-only then reopen, S6 read journey, Starter/Growth, cross-tenant 404, 3 viewports, axe/keyboard. NOT done: managers/HR cannot manage templates or close projects and System Admin holds no work-items keys (ITEM-0254, owner decision); retainers/budgets/sprints/kanban-calendar-timeline views remain in WP-06 scope for later slices."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-15: project templates (CRUD, structured phase/task editor, cycle/size validation), apply-template in one transaction with per-run advisory lock + project row lock and a run key (6 concurrent applies -> exactly one set of items, repeat -> 409), WBS (phases -> tasks -> subtasks, blocked-by names, rollups hand-calculated, items the caller cannot see counted as hidden), closure lifecycle (start review -> close with explicit reassign/cancel of open items -> reopen; compare-and-set under a row lock so concurrent closes give one winner; open timesheet entries reported as warnings; closed project refuses new items and mutations; status changes into/out of CLOSED through PATCH/create are refused with PROJECT_STATUS_VIA_CLOSURE). project-lifecycle.e2e 24 tests; mutations: idempotency removed (9 fail), open-items guard skipped (5), cycle validation skipped (1), status-bypass guard disabled (2). Browser Flow Z 13/13 twice on dp_master_utf8_gui (UTF8 verified): template editor + apply, WBS with dependencies, employee sees only own items, closure refused then reassign/cancel then read-only then reopen, S6 read journey, Starter/Growth, cross-tenant 404, 3 viewports, axe/keyboard. NOT done: managers/HR cannot manage templates or close projects and System Admin holds no work-items keys (ITEM-0254, owner decision); retainers/budgets/sprints/kanban-calendar-timeline views remain in WP-06 scope for later slices.",
+      "integratedSha": "f69028bb"
     },
     {
       "id": "WP-09.S2",
@@ -1940,8 +1942,9 @@
         "WP-06.S5"
       ],
       "workstream": "A",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-15: TimesheetCalculationService.recalculate bumped day/week/timesheet versions on every call, including read-path repair; it now bumps only when stored values differ (real edits still hit the optimistic lock). timesheet-calculation.version.spec 3; project-lifecycle.e2e covers read-read-save for a second editor and a real concurrent edit still 409; mutation: reintroducing the bump fails the read test. Known: the first read of a brand-new sheet still bumps once when generation changes stored values."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-15: TimesheetCalculationService.recalculate bumped day/week/timesheet versions on every call, including read-path repair; it now bumps only when stored values differ (real edits still hit the optimistic lock). timesheet-calculation.version.spec 3; project-lifecycle.e2e covers read-read-save for a second editor and a real concurrent edit still 409; mutation: reintroducing the bump fails the read test. Known: the first read of a brand-new sheet still bumps once when generation changes stored values.",
+      "integratedSha": "f69028bb"
     }
   ],
   "nextExecutable": [
@@ -1970,15 +1973,15 @@
     "bug": "BUG-4774",
     "backlogItem": "ITEM-0245"
   },
-  "integratedSha": "d05e4218",
+  "integratedSha": "f69028bb",
   "reforecast": {
     "asOf": "2026-12-13",
-    "basis": "43 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.26 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
+    "basis": "46 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.42 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
     "caveat": "Assumption-based. WP estimates were set before audit depth reached most WPs; R1 (window 2026-12-01..2026-12-07) was missed. Releases are sequential in this model; parallel streams are already inside the observed rate. Human G4 review, legal text (OD-DLP-POLICY-TEXT) and Render capacity are outside it.",
-    "observedSlicesPerDay": 2.26,
+    "observedSlicesPerDay": 2.42,
     "remainingTotal": {
-      "low": 213,
-      "high": 385
+      "low": 210,
+      "high": 382
     },
     "continuous": {
       "low": 0,
@@ -1987,15 +1990,15 @@
     "releases": {
       "R2": {
         "remainingSessions": {
-          "low": 33,
-          "high": 72
+          "low": 31,
+          "high": 70
         },
         "cumulativeSessions": {
-          "low": 33,
-          "high": 72
+          "low": 31,
+          "high": 70
         },
-        "earliestAtObservedRate": "2026-12-28",
-        "latestAtObservedRate": "2027-01-14"
+        "earliestAtObservedRate": "2026-12-26",
+        "latestAtObservedRate": "2027-01-11"
       },
       "R3": {
         "remainingSessions": {
@@ -2003,23 +2006,23 @@
           "high": 53
         },
         "cumulativeSessions": {
-          "low": 64,
-          "high": 125
+          "low": 62,
+          "high": 123
         },
-        "earliestAtObservedRate": "2027-01-11",
-        "latestAtObservedRate": "2027-02-07"
+        "earliestAtObservedRate": "2027-01-08",
+        "latestAtObservedRate": "2027-02-02"
       },
       "R4": {
         "remainingSessions": {
-          "low": 30,
-          "high": 56
+          "low": 29,
+          "high": 55
         },
         "cumulativeSessions": {
-          "low": 94,
-          "high": 181
+          "low": 91,
+          "high": 178
         },
-        "earliestAtObservedRate": "2027-01-24",
-        "latestAtObservedRate": "2027-03-04"
+        "earliestAtObservedRate": "2027-01-20",
+        "latestAtObservedRate": "2027-02-25"
       },
       "R5": {
         "remainingSessions": {
@@ -2027,11 +2030,11 @@
           "high": 82
         },
         "cumulativeSessions": {
-          "low": 144,
-          "high": 263
+          "low": 141,
+          "high": 260
         },
-        "earliestAtObservedRate": "2027-02-15",
-        "latestAtObservedRate": "2027-04-09"
+        "earliestAtObservedRate": "2027-02-10",
+        "latestAtObservedRate": "2027-03-31"
       },
       "R6": {
         "remainingSessions": {
@@ -2039,11 +2042,11 @@
           "high": 42
         },
         "cumulativeSessions": {
-          "low": 168,
-          "high": 305
+          "low": 165,
+          "high": 302
         },
-        "earliestAtObservedRate": "2027-02-26",
-        "latestAtObservedRate": "2027-04-27"
+        "earliestAtObservedRate": "2027-02-20",
+        "latestAtObservedRate": "2027-04-17"
       },
       "R7": {
         "remainingSessions": {
@@ -2051,11 +2054,11 @@
           "high": 71
         },
         "cumulativeSessions": {
-          "low": 209,
-          "high": 376
+          "low": 206,
+          "high": 373
         },
-        "earliestAtObservedRate": "2027-03-16",
-        "latestAtObservedRate": "2027-05-29"
+        "earliestAtObservedRate": "2027-03-09",
+        "latestAtObservedRate": "2027-05-17"
       }
     }
   }
