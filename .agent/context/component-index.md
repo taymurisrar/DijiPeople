@@ -1,7 +1,7 @@
 # Component Index
 
-> **Last verified:** 2026-12-14
-> **Verified against commit:** e7b4ded5
+> **Last verified:** 2026-12-15
+> **Verified against commit:** 97084d32
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -288,6 +288,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `readMfaError` | function | 2 | `apps/web/app/components/security/mfa-panels.tsx`:309 | Reads `message` from a JSON error body, whatever shape the proxy used. |
 | `resolvableLookupTarget` | function | 2 | `apps/web/lib/runtime/custom-lookup-options.ts`:65 | The lookup target this module resolves for a field: always for a custom field, and for any lookup when the page's own adapter has no resolver (a custom module's fields). |
 | `supportedCustomFields` | function | 2 | `apps/web/lib/runtime/custom-fields.ts`:48 | A lookup whose target has no list source here would render a dropdown that can never fill; it is left off rather than shown empty. |
+| `validateDraft` | function | 2 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:206 | Checks a draft before it is sent. |
 | `activeAnalyticsFilterCount` | function | 1 | `apps/web/app/components/filters/analytics-search-params.ts`:196 | How many scope filters are narrowing the data. |
 | `buildCreateClaimPayload` | function | 1 | `apps/web/lib/runtime/modules/claim-editor.ts`:51 | `CreateClaimRequestDto` never accepts an empty optional string — omit it. |
 | `buildLineItemPayload` | function | 1 | `apps/web/lib/runtime/modules/claim-editor.ts`:180 | `claimCurrencyCode` is always the claim request's own currency — every line must match it (`buildLineItemData` throws `BadRequestException` otherwise), so the form never lets the user pick a different one. |
@@ -337,7 +338,6 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `summarizeChartShape` | function | 1 | `apps/web/app/components/charts/chart-format.ts`:256 | A one-line summary of what a chart contains, for the caption beneath it. |
 | `timestampFieldFor` | function | 1 | `apps/web/lib/runtime/related-subgrid-rows.ts`:40 | ITEM-0184 (C4) — a column with no field metadata printed its raw value, so the Assign Roles tab's "Assigned On" read `2026-09-12T22:36:04.512Z`. |
 | `toLocalDateTimeInput` | function | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:399 | An ISO instant as a `datetime-local` input value, in the viewer's own zone. |
-| `validateDraft` | function | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:206 | Checks a draft before it is sent. |
 | `validateLineItemDraft` | function | 1 | `apps/web/lib/runtime/modules/claim-editor.ts`:147 | Mirrors the server checks a line-item save will make (`buildLineItemData` in `claims.service.ts`) so the user sees the same rejection before a round trip rather than after one. |
 | `visibleRowActions` | function | 1 | `apps/web/lib/runtime/related-subgrid-rows.ts`:19 | ITEM-0179 — the declared row actions this viewer may run on this row. |
 | `withCustomFields` | function | 1 | `apps/web/lib/runtime/custom-fields.ts`:222 | Entity and forms of a runtime bundle, with the custom fields merged in. |

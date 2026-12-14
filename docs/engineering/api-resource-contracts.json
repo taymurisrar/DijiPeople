@@ -1205,6 +1205,33 @@
         "delete": "A roster entry is cleared to return the day to the schedule pattern, an open shift is withdrawn, and a swap is cancelled or decided: each stays in history and audit, nothing is erased (WP-09.S3)."
       },
       "classifiedBy": "DP-MASTER WP-09.S3"
+    },
+    {
+      "controller": "services/api/src/modules/work-digests/work-digests.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A digest run is a delivery record (delivered, suppressed or failed) and is never erased; a subscription is the subscriber's own preference, which the delete route removes (WP-29.S1)."
+      },
+      "classifiedBy": "DP-MASTER WP-29.S1"
+    },
+    {
+      "controller": "services/api/src/modules/work-items/project-lifecycle.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A project is closed and reopened through its closure record, never deleted, and applying a template creates work items that stay in history (WP-06.S4)."
+      },
+      "classifiedBy": "DP-MASTER WP-06.S4"
+    },
+    {
+      "controller": "services/api/src/modules/work-items/project-templates.controller.ts",
+      "type": "standard-mutable",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A project template is deactivated (isActive false) instead of deleted, because projects created from it keep their provenance (WP-06.S4)."
+      },
+      "classifiedBy": "DP-MASTER WP-06.S4"
     }
   ],
   "baseline": {
