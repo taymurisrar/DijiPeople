@@ -209,6 +209,8 @@ export class ProjectsService {
   }
 
   async create(currentUser: AuthenticatedUser, dto: CreateProjectDto) {
+    if (dto.status === 'CLOSED')
+      throw new AppError('PROJECT_STATUS_VIA_CLOSURE');
     validateProjectDates(dto.startDate, dto.endDate);
 
     try {
@@ -293,6 +295,15 @@ export class ProjectsService {
 
     if (!existing) {
       throw new NotFoundException('Project was not found for this tenant.');
+    }
+
+    // WP-06.S4: closing and reopening go through the closure endpoints only.
+    if (
+      dto.status !== undefined &&
+      dto.status !== existing.status &&
+      (dto.status === 'CLOSED' || existing.status === 'CLOSED')
+    ) {
+      throw new AppError('PROJECT_STATUS_VIA_CLOSURE');
     }
 
     validateProjectDates(

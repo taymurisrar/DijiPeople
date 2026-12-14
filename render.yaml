@@ -247,6 +247,11 @@ services:
       # set (WP-27.S3); the same pass exists as POST /daily-updates/escalations/run.
       - key: WORK_DAILY_UPDATE_ESCALATION_ENABLED
         value: "false"
+      # Sends due stakeholder digests (executive, manager, project, customer) on a
+      # timer. OFF unless set (WP-29.S1); a person generates their own with
+      # POST /work-digests/generate-now.
+      - key: WORK_DIGEST_ENABLED
+        value: "false"
       # Reports & Analytics (TASK-0028). Both workers are OFF unless set here,
       # so a deploy that omits them changes nothing rather than quietly starting
       # background work. The scheduler is what sends scheduled reports by email;

@@ -1694,7 +1694,8 @@
         "WP-03.S4"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-15: work-digests module. Subscriptions per audience (EXECUTIVE, MANAGER, PROJECT, CUSTOMER) with per-audience entitlement checks; digest content is computed UNDER THE SUBSCRIBER'S OWN SCOPE (a manager's digest holds only their reach) with a leak test (no employee evidence text, rates, daily-update bodies or private meeting notes); customer reports are aggregate-only and redacted, created as PENDING_APPROVAL and never delivered until a project-manage approver approves the exact content (a content change invalidates approval); one DigestRun per (subscription, periodKey) so concurrent ticks cannot duplicate; suppression (identical content hash, exception-only with no exceptions); delivery through the notifications module (work.digest.ready + WORK_DIGEST_READY template), failures visible with retry that never double-delivers; scheduler off unless WORK_DIGEST_ENABLED=true with per-tenant advisory lock, failure isolation and a 50-run fan-out cap per tick. work-digests.e2e 30 tests; mutations: skip subscriber scope (2 fail), drop idempotency (1), deliver customer run without approval (5). Browser Flow Y 12/12 twice on dp_master_utf8_gui (UTF8 verified): employee/manager/real read-only CEO (restrictUserToRole), customer approval journey as manager, Starter/Growth, cross-tenant, 3 viewports, axe/keyboard. Defects fixed: WorkBlockersService.list returned nothing to tenant-wide readers (empty relation filter in an OR), CEO (work-items.read only) was refused own-subscription routes, customer picker empty without customers.read. NOT done: roster coverage gaps in the manager digest; HR cannot hold executive/customer audiences with the shipped matrix (by design: needs tenant-wide employee read / project manage reach)."
     },
     {
       "id": "WP-03.S5",
@@ -1800,7 +1801,8 @@
         "WP-06.S3"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-15: project templates (CRUD, structured phase/task editor, cycle/size validation), apply-template in one transaction with per-run advisory lock + project row lock and a run key (6 concurrent applies -> exactly one set of items, repeat -> 409), WBS (phases -> tasks -> subtasks, blocked-by names, rollups hand-calculated, items the caller cannot see counted as hidden), closure lifecycle (start review -> close with explicit reassign/cancel of open items -> reopen; compare-and-set under a row lock so concurrent closes give one winner; open timesheet entries reported as warnings; closed project refuses new items and mutations; status changes into/out of CLOSED through PATCH/create are refused with PROJECT_STATUS_VIA_CLOSURE). project-lifecycle.e2e 24 tests; mutations: idempotency removed (9 fail), open-items guard skipped (5), cycle validation skipped (1), status-bypass guard disabled (2). Browser Flow Z 13/13 twice on dp_master_utf8_gui (UTF8 verified): template editor + apply, WBS with dependencies, employee sees only own items, closure refused then reassign/cancel then read-only then reopen, S6 read journey, Starter/Growth, cross-tenant 404, 3 viewports, axe/keyboard. NOT done: managers/HR cannot manage templates or close projects and System Admin holds no work-items keys (ITEM-0254, owner decision); retainers/budgets/sprints/kanban-calendar-timeline views remain in WP-06 scope for later slices."
     },
     {
       "id": "WP-09.S2",
@@ -1921,7 +1923,7 @@
     {
       "id": "WP-28.S4",
       "wp": "WP-28",
-      "title": "Linked discussion threads and child questions on decisions and meetings (needs a thread/comment entity: schema slice), meeting links to work items/blockers in the UI",
+      "title": "Linked discussion threads and child questions on decisions and meetings (WorkDiscussionMessage table now exists: API + UI + journeys remain), meeting links to work items/blockers in the UI",
       "release": "R4",
       "deps": [
         "WP-28.S3"
@@ -1938,7 +1940,8 @@
         "WP-06.S5"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-15: TimesheetCalculationService.recalculate bumped day/week/timesheet versions on every call, including read-path repair; it now bumps only when stored values differ (real edits still hit the optimistic lock). timesheet-calculation.version.spec 3; project-lifecycle.e2e covers read-read-save for a second editor and a real concurrent edit still 409; mutation: reintroducing the bump fails the read test. Known: the first read of a brand-new sheet still bumps once when generation changes stored values."
     }
   ],
   "nextExecutable": [

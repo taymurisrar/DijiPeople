@@ -9,9 +9,9 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 247 |
+| Open total | 248 |
 | Blocked | 4 |
-| Awaiting a product decision | 17 |
+| Awaiting a product decision | 18 |
 | Deferred | 128 |
 | Completed | 448 |
 | Awaiting Architect triage | 3 |
@@ -94,6 +94,7 @@
 | [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] | No multi-factor authentication exists anywhere, including for platform super admins | SECURITY | HIGH | PRODUCT_DECISION | api:auth | PRODUCT_DECISION |
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
 | [[ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi|ITEM-0251]] | HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404 | PRODUCT_DECISION | MEDIUM | PRODUCT_DECISION | — | PRODUCT_DECISION |
+| [[ITEM-0254-project-templates-closure-and-wbs-are-held-only-by-global-ad|ITEM-0254]] | Project templates, closure and WBS are held only by global-admin and system-admin: managers and HR cannot manage them; System Admin holds no work-items keys | PRODUCT_DECISION | MEDIUM | PRODUCT_DECISION | — | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
 | [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] | Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint | FOLLOW_UP | — | PRODUCT_DECISION | platform-monitoring | PRODUCT_DECISION |
@@ -863,6 +864,7 @@
 | [[BUG-4034-runtime-lists-rendered-the-definition-s-default-columns-then|BUG-4034]] | Runtime lists rendered the definition's default columns, then swapped to the saved view's columns (column flash on load) | UX | LOW | FIXED | app:admin | FIX_NOW |
 | [[BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th|BUG-4439]] | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | FIXED | apps/admin | FIX_NOW |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
+| [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
 | [[ITEM-0225-re-verify-historical-frontend-dto-contract-drift-400s-agains|ITEM-0225]] | Re-verify historical frontend/DTO contract-drift 400s against current DTOs before resolving them | FOLLOW_UP | — | READY | error-logs | PLAN_REQUIRED |
 | [[ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr|ITEM-0230]] | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | IN_PROGRESS | contracts | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
@@ -912,7 +914,7 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 591 |
-| Backlog items | 253 |
+| Backlog items | 255 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |

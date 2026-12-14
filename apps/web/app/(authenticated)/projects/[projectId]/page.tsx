@@ -60,12 +60,17 @@ export default async function ProjectDetailPage({
       />
       {canReadWork ? (
         <ProjectWorkArea
+          canManage={
+            hasPermission(permissionKeys, PERMISSION_KEYS.PROJECTS_UPDATE) &&
+            hasPermission(permissionKeys, PERMISSION_KEYS.WORK_ITEMS_WRITE)
+          }
           canWrite={hasPermission(
             permissionKeys,
             PERMISSION_KEYS.WORK_ITEMS_WRITE,
           )}
           people={people}
           projectId={project.id}
+          projectStatus={project.status}
         />
       ) : null}
     </div>

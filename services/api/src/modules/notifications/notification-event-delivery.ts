@@ -75,6 +75,8 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   JOURNAL_POSTED: DIRECT_IN_APP,
   // Dispatched straight to the reporting manager by the daily-updates escalation.
   'work.daily-update.missed': DIRECT_IN_APP,
+  // Dispatched to the subscriber by the work-digests delivery, in the app or by mail.
+  'work.digest.ready': { inApp: { via: 'DIRECT' }, email: true },
   JOURNAL_REVERSED: DIRECT_IN_APP,
 
   'leave.request.submitted.approver': viaRule('leave'),

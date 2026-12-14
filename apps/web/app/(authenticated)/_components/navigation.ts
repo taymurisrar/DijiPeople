@@ -134,6 +134,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.ROSTER_READ],
   },
+  /* WP-29.S1 - stakeholder digests reuse the work-items permissions - plan-gated by `work-management`. */
+  {
+    href: "/work/digests",
+    label: "Digests",
+    description: "Subscribe to digests, read them, and approve customer reports.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
   /* WP-28.S3 - meetings and the decision register reuse the work-items permissions - plan-gated by `work-management`. */
   {
     href: "/work/meetings",

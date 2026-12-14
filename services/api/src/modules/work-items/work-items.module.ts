@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
+import { ProjectsModule } from '../projects/projects.module';
+import { ProjectLifecycleController } from './project-lifecycle.controller';
+import { ProjectTemplatesController } from './project-templates.controller';
+import { ProjectLifecycleService } from './project-lifecycle.service';
+import { ProjectTemplatesService } from './project-templates.service';
 import { WorkBlockersController } from './work-blockers.controller';
 import { WorkBlockersService } from './work-blockers.service';
 import { WorkDecisionsController } from './work-decisions.controller';
@@ -20,9 +25,11 @@ import {
 import { WorkRosterService } from './work-roster.service';
 
 @Module({
-  imports: [AuditModule, PrismaModule],
+  imports: [AuditModule, PrismaModule, ProjectsModule],
   controllers: [
     WorkItemsController,
+    ProjectTemplatesController,
+    ProjectLifecycleController,
     WorkQueuesController,
     WorkBlockersController,
     WorkDutiesController,
@@ -33,6 +40,8 @@ import { WorkRosterService } from './work-roster.service';
   ],
   providers: [
     WorkItemsService,
+    ProjectTemplatesService,
+    ProjectLifecycleService,
     WorkQueuesService,
     WorkBlockersService,
     WorkDutiesService,

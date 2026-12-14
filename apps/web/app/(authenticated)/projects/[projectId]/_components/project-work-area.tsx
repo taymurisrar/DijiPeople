@@ -5,7 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/app/components/ui/button";
 import { Dialog } from "@/app/components/ui/dialog";
 import { EmptyState } from "@/app/components/ui/empty-state";
-import { DateField, SelectField, TextField } from "@/app/components/ui/form-control";
+import {
+  DateField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@/app/components/ui/form-control";
+import { StatusPill } from "@/app/components/ui/status-pill";
 import { SectionCard } from "@/app/components/ui/section-card";
 import { SegmentedControl } from "@/app/components/ui/segmented-control";
 import { SummaryTile } from "../../../work/_components/summary-tile";
@@ -32,17 +38,23 @@ import {
   type WorkItemPage,
   type WorkItemStatus,
 } from "../../../work/_lib/work-items";
+import { isProjectClosed } from "../../_lib/project-lifecycle";
+import { lifecycleRequest, projectLifecycleUrl } from "../../_lib/lifecycle-client";
+import { ApplyTemplateDialog } from "./apply-template-dialog";
+import { ClosureDialog } from "./closure-dialog";
 import { MilestonesPanel } from "./milestones-panel";
 import { WorkBoard } from "./work-board";
 import { WorkItemDetailDialog } from "./work-item-detail-dialog";
+import { WbsPanel } from "./wbs-panel";
 import { WorkloadPanel } from "./workload-panel";
 
-type View = "board" | "list" | "milestones" | "workload";
+type View = "board" | "list" | "milestones" | "workload" | "wbs";
 
 const VIEW_OPTIONS: { label: string; value: View }[] = [
   { label: "Board", value: "board" },
   { label: "List", value: "list" },
   { label: "Milestones", value: "milestones" },
+  { label: "Breakdown", value: "wbs" },
   { label: "Workload", value: "workload" },
 ];
 
@@ -55,14 +67,27 @@ const EMPTY_QUEUES: ReadonlyMap<string, string> = new Map();
  * the viewer may see and change, and its refusal is shown as it arrives.
  */
 export function ProjectWorkArea({
-  canWrite,
+  canManage,
+  canWrite: canWriteWork,
   people,
   projectId,
+  projectStatus,
 }: {
+  /** Holds the project manage permissions: templates and closure. */
+  canManage: boolean;
   canWrite: boolean;
   people: PersonOption[];
   projectId: string;
+  projectStatus: string;
 }) {
+  // A closed project takes no new work and its work is read-only until reopened.
+  const [status, setStatus] = useState(projectStatus);
+  const closed = isProjectClosed(status);
+  const canWrite = canWriteWork && !closed;
+  const [dialog, setDialog] = useState<"template" | "close" | "reopen" | null>(
+    null,
+  );
+  const [refreshKey, setRefreshKey] = useState(0);
   const [items, setItems] = useState<WorkItem[]>([]);
   const [progress, setProgress] = useState<ProjectProgress | null>(null);
   const [view, setView] = useState<View>("board");
@@ -229,6 +254,24 @@ export function ProjectWorkArea({
                 options={VIEW_OPTIONS}
                 value={view}
               />
+              <div className="flex flex-wrap gap-2">
+                {closed ? <StatusPill tone="muted">Closed</StatusPill> : null}
+                {canManage && !closed ? (
+                  <>
+                    <Button onClick={() => setDialog("template")} variant="secondary">
+                      Create from template
+                    </Button>
+                    <Button onClick={() => setDialog("close")} variant="secondary">
+                      Close project
+                    </Button>
+                  </>
+                ) : null}
+                {canManage && closed ? (
+                  <Button onClick={() => setDialog("reopen")} variant="secondary">
+                    Reopen project
+                  </Button>
+                ) : null}
+              </div>
               {canWrite ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -342,9 +385,54 @@ export function ProjectWorkArea({
             ) : null}
 
             {view === "workload" ? <WorkloadPanel projectId={projectId} /> : null}
+
+            {view === "wbs" ? (
+              <WbsPanel projectId={projectId} refreshKey={refreshKey} />
+            ) : null}
           </>
         ) : null}
       </div>
+
+      {dialog === "template" ? (
+        <ApplyTemplateDialog
+          onApplied={() => {
+            setDialog(null);
+            setView("wbs");
+            setRefreshKey((k) => k + 1);
+            void load();
+          }}
+          onClose={() => setDialog(null)}
+          people={people}
+          projectId={projectId}
+        />
+      ) : null}
+
+      {dialog === "close" ? (
+        <ClosureDialog
+          onClose={() => setDialog(null)}
+          onClosed={() => {
+            setDialog(null);
+            setStatus("CLOSED");
+            setRefreshKey((k) => k + 1);
+            void load();
+          }}
+          people={people}
+          projectId={projectId}
+        />
+      ) : null}
+
+      {dialog === "reopen" ? (
+        <ReopenDialog
+          onClose={() => setDialog(null)}
+          onReopened={() => {
+            setDialog(null);
+            setStatus("ACTIVE");
+            setRefreshKey((k) => k + 1);
+            void load();
+          }}
+          projectId={projectId}
+        />
+      ) : null}
 
       {creating ? (
         <CreateWorkDialog
@@ -463,6 +551,65 @@ function CreateWorkDialog({
             value={milestoneId}
           />
         )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** Reopening a closed project, with an optional reason that goes to the audit trail. */
+function ReopenDialog({
+  onClose,
+  onReopened,
+  projectId,
+}: {
+  onClose: () => void;
+  onReopened: () => void;
+  projectId: string;
+}) {
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const reopen = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await lifecycleRequest(projectLifecycleUrl(projectId, "closure/reopen"), {
+        method: "POST",
+        body: reason.trim() ? { reason: reason.trim() } : {},
+      });
+      onReopened();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The request failed.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog
+      busy={saving}
+      footer={
+        <>
+          <Button onClick={onClose} variant="secondary">
+            Cancel
+          </Button>
+          <Button loading={saving} onClick={() => void reopen()}>
+            Reopen project
+          </Button>
+        </>
+      }
+      onClose={onClose}
+      open
+      title="Reopen project"
+    >
+      <div className="grid gap-4">
+        {error ? (
+          <p className="text-sm text-danger" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <TextAreaField label="Reason" onChange={setReason} value={reason} />
       </div>
     </Dialog>
   );

@@ -44,6 +44,7 @@ import { EmployeeLevelsModule } from './modules/employee-levels/employee-levels.
 import { EmploymentTypesModule } from './modules/employment-types/employment-types.module';
 import { ContributionsModule } from './modules/contributions/contributions.module';
 import { DailyUpdatesModule } from './modules/daily-updates/daily-updates.module';
+import { WorkDigestsModule } from './modules/work-digests/work-digests.module';
 import { WorkItemsModule } from './modules/work-items/work-items.module';
 import { WorkIntelligenceModule } from './modules/work-intelligence/work-intelligence.module';
 import { WorkProfilesModule } from './modules/work-profiles/work-profiles.module';
@@ -127,6 +128,7 @@ import { SupportCasesModule } from './modules/support-cases/support-cases.module
     WorkProfilesModule,
     WorkItemsModule,
     WorkIntelligenceModule,
+    WorkDigestsModule,
     ContributionsModule,
     DailyUpdatesModule,
     EmployeesModule,

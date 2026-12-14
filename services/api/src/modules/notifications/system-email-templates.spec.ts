@@ -29,7 +29,7 @@ describe('system email templates', () => {
     expect(SYSTEM_EMAIL_TEMPLATES.map((seed) => seed.eventCode).sort()).toEqual(
       named.map((event) => event.code).sort(),
     );
-    expect(SYSTEM_EMAIL_TEMPLATES).toHaveLength(11);
+    expect(SYSTEM_EMAIL_TEMPLATES).toHaveLength(12);
     expect(SYSTEM_EMAIL_TEMPLATE_PLACEHOLDERS).toBe(SYSTEM_EMAIL_TEMPLATES);
   });
 
@@ -89,6 +89,7 @@ describe('system email templates', () => {
       PAYSLIP_AVAILABLE: EmailTemplateStatus.ACTIVE,
       REPORT_SCHEDULE_DELIVERY: EmailTemplateStatus.ACTIVE,
       SUPPORT_CASE_UPDATE: EmailTemplateStatus.ACTIVE,
+      'work.digest.ready': EmailTemplateStatus.ACTIVE,
       AUTH_OTP: EmailTemplateStatus.DRAFT,
       LEAVE_APPROVAL_REQUEST: EmailTemplateStatus.DRAFT,
       LEAVE_APPROVED: EmailTemplateStatus.DRAFT,

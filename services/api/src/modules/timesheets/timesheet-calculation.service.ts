@@ -162,9 +162,28 @@ export class TimesheetCalculationService {
           );
     const payrollStatus = resolvePayrollStatus(settings, weeks);
 
+    // WP-06.S6: a recalculation that lands on the values already stored must
+    // not move the optimistic-lock version. Reads trigger this path (lazy
+    // generation/repair), and a bump there made every other open editor stale
+    // on its next save (409). The version moves only for a row whose stored
+    // values actually differ; the policy snapshot is written without it.
+    const storedWeeks = new Map(timesheet.weeks.map((week) => [week.id, week]));
+    const storedDays = new Map(
+      timesheet.weeks.flatMap((week) =>
+        week.days.map((day) => [day.id, day] as const),
+      ),
+    );
     await this.prisma.$transaction(async (tx) => {
       for (const week of weeks) {
         for (const day of week.days) {
+          const stored = storedDays.get(day.id);
+          const changed =
+            !stored ||
+            !sameDecimal(stored.enteredHours, decimal(day.enteredHours)) ||
+            stored.completionStatus !== day.completionStatus ||
+            stored.varianceMinutes !== day.varianceMinutes ||
+            stored.varianceStatus !== day.varianceStatus;
+          if (!changed) continue;
           await tx.timesheetDay.update({
             where: { id: day.id },
             data: {
@@ -176,6 +195,26 @@ export class TimesheetCalculationService {
             },
           });
         }
+        const storedWeek = storedWeeks.get(week.id);
+        const eligibility =
+          week.status === TimesheetWeekStatus.APPROVED ||
+          week.status === TimesheetWeekStatus.PAYROLL_READY;
+        const weekChanged =
+          !storedWeek ||
+          storedWeek.status !== week.status ||
+          storedWeek.payrollEligibility !== eligibility ||
+          !sameDecimal(storedWeek.requiredHours, decimal(week.requiredHours)) ||
+          !sameDecimal(storedWeek.enteredHours, decimal(week.enteredHours)) ||
+          !sameDecimal(storedWeek.leaveHours, decimal(week.leaveHours)) ||
+          !sameDecimal(storedWeek.holidayHours, decimal(week.holidayHours)) ||
+          !sameDecimal(storedWeek.weekendHours, decimal(week.weekendHours)) ||
+          !sameDecimal(storedWeek.billableHours, decimal(week.billableHours)) ||
+          !sameDecimal(
+            storedWeek.nonBillableHours,
+            decimal(week.nonBillableHours),
+          ) ||
+          !sameDecimal(storedWeek.overtimeHours, decimal(week.overtimeHours));
+        if (!weekChanged) continue;
         await tx.timesheetWeek.update({
           where: { id: week.id },
           data: {
@@ -188,13 +227,31 @@ export class TimesheetCalculationService {
             billableHours: decimal(week.billableHours),
             nonBillableHours: decimal(week.nonBillableHours),
             overtimeHours: decimal(week.overtimeHours),
-            payrollEligibility:
-              week.status === TimesheetWeekStatus.APPROVED ||
-              week.status === TimesheetWeekStatus.PAYROLL_READY,
+            payrollEligibility: eligibility,
             version: { increment: 1 },
           },
         });
       }
+      const totalsChanged =
+        !sameDecimal(
+          timesheet.completionPercentage,
+          decimal(completionPercentage),
+        ) ||
+        timesheet.payrollStatus !== payrollStatus ||
+        !sameDecimal(timesheet.requiredHours, decimal(totals.requiredHours)) ||
+        !sameDecimal(timesheet.enteredHours, decimal(totals.enteredHours)) ||
+        !sameDecimal(
+          timesheet.approvedLeaveHours,
+          decimal(totals.approvedLeaveHours),
+        ) ||
+        !sameDecimal(timesheet.holidayHours, decimal(totals.holidayHours)) ||
+        !sameDecimal(timesheet.weekendHours, decimal(totals.weekendHours)) ||
+        !sameDecimal(timesheet.billableHours, decimal(totals.billableHours)) ||
+        !sameDecimal(
+          timesheet.nonBillableHours,
+          decimal(totals.nonBillableHours),
+        ) ||
+        !sameDecimal(timesheet.overtimeHours, decimal(totals.overtimeHours));
       await tx.timesheet.update({
         where: { id: timesheet.id },
         data: {
@@ -211,7 +268,7 @@ export class TimesheetCalculationService {
             effectivePolicy: policy.effectivePolicy,
             appliedPolicyIds: policy.appliedPolicies.map((item) => item.id),
           },
-          version: { increment: 1 },
+          ...(totalsChanged ? { version: { increment: 1 } } : {}),
         },
       });
     });
@@ -374,6 +431,12 @@ function resolveVarianceStatus(
     : 'OUTSIDE_TOLERANCE';
 }
 
+function sameDecimal(
+  stored: Prisma.Decimal | null | undefined,
+  next: Prisma.Decimal,
+) {
+  return stored !== null && stored !== undefined && stored.equals(next);
+}
 function decimal(value: number) {
   return new Prisma.Decimal(roundHours(value));
 }

@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**385 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**387 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-277 screens, 35 runtime-driven.
+279 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -144,6 +144,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/projects/[projectId]` | `apps/web/app/(authenticated)/projects/[projectId]/page.tsx` | `/api/projects` | `project` |
 | `/projects/[projectId]/edit` | `apps/web/app/(authenticated)/projects/[projectId]/edit/page.tsx` | `/api/projects` | `project` |
 | `/projects/new` | `apps/web/app/(authenticated)/projects/new/page.tsx` | `/api/projects` | `project` |
+| `/projects/templates` | `apps/web/app/(authenticated)/projects/templates/page.tsx` | `/api/projects` | `project` |
 | `/recruitment` | `apps/web/app/(authenticated)/recruitment/page.tsx` | _bespoke_ | — |
 | `/recruitment/applications` | `apps/web/app/(authenticated)/recruitment/applications/page.tsx` | _bespoke_ | — |
 | `/recruitment/applications/[applicationId]` | `apps/web/app/(authenticated)/recruitment/applications/[applicationId]/page.tsx` | _bespoke_ | — |
@@ -289,6 +290,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/work/daily-update` | `apps/web/app/(authenticated)/work/daily-update/page.tsx` | _bespoke_ | — |
 | `/work/daily-updates` | `apps/web/app/(authenticated)/work/daily-updates/page.tsx` | _bespoke_ | — |
 | `/work/decisions` | `apps/web/app/(authenticated)/work/decisions/page.tsx` | _bespoke_ | — |
+| `/work/digests` | `apps/web/app/(authenticated)/work/digests/page.tsx` | _bespoke_ | — |
 | `/work/duties` | `apps/web/app/(authenticated)/work/duties/page.tsx` | _bespoke_ | — |
 | `/work/labor-cost` | `apps/web/app/(authenticated)/work/labor-cost/page.tsx` | _bespoke_ | — |
 | `/work/meetings` | `apps/web/app/(authenticated)/work/meetings/page.tsx` | _bespoke_ | — |

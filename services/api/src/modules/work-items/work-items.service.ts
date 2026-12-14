@@ -12,6 +12,7 @@ import {
   WorkItemStatus,
 } from '@prisma/client';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
+import { AppError } from '../../common/errors/app-error';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { employeeScopeWhere } from '../../common/security/employee-scope';
 import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
@@ -832,6 +833,9 @@ export class WorkItemsService {
       });
       if (!project) problem('WORK_ITEM_PROJECT_INVALID', 'Project not found.');
     }
+    // WP-06.S4: a closed project takes no new work, whether the project came
+    // from the request or from the milestone the item rolls up into.
+    if (projectId) await this.assertProjectOpen(tenantId, projectId);
     if (dto.workProfileVersionId) {
       const version = await this.prisma.workProfileVersion.findFirst({
         where: {
@@ -1441,10 +1445,16 @@ export class WorkItemsService {
   }
 
   /** Is this employee someone the caller may assign work to or change work for? */
-  private async assertInWriteScope(
-    user: AuthenticatedUser,
-    employeeId: string,
-  ) {
+  /** WP-06.S4: closed projects are read-only until reopened. */
+  async assertProjectOpen(tenantId: string, projectId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, tenantId },
+      select: { status: true },
+    });
+    if (project?.status === 'CLOSED') throw new AppError('PROJECT_CLOSED');
+  }
+
+  async assertInWriteScope(user: AuthenticatedUser, employeeId: string) {
     const scope = employeeScopeWhere(user, SecurityPrivilege.WRITE);
     if (scope === null) denied();
     const reachable = await this.prisma.employee.count({
@@ -1459,19 +1469,32 @@ export class WorkItemsService {
    * themselves; or they created it. Otherwise it does not exist for them.
    */
   async assertWrite(user: AuthenticatedUser, id: string) {
+    const closed = await this.assertWriteReach(user, id);
+    if (closed) throw new AppError('PROJECT_CLOSED');
+  }
+
+  /** Reach check; true when the item sits in a closed project. */
+  private async assertWriteReach(
+    user: AuthenticatedUser,
+    id: string,
+  ): Promise<boolean> {
     const item = await this.prisma.workItem.findFirst({
       where: { id, tenantId: user.tenantId },
       select: {
         ownerEmployeeId: true,
         createdById: true,
         contributors: { select: { employeeId: true } },
+        project: { select: { status: true } },
       },
     });
     if (!item) throw new NotFoundException('Work item not found.');
     const scope = employeeScopeWhere(user, SecurityPrivilege.WRITE);
     if (scope === null) throw new NotFoundException('Work item not found.');
-    if (Object.keys(scope).length === 0) return;
-    if (item.createdById === user.userId) return;
+    // WP-06.S4: checked after the item is known to be the caller's to touch,
+    // so a closed project never confirms work the caller could not reach.
+    const closed = item.project?.status === 'CLOSED';
+    if (Object.keys(scope).length === 0) return closed;
+    if (item.createdById === user.userId) return closed;
     const people = [
       ...(item.ownerEmployeeId ? [item.ownerEmployeeId] : []),
       ...item.contributors.map((c) => c.employeeId),
@@ -1480,12 +1503,13 @@ export class WorkItemsService {
       if (this.writesOnlyOwn(user)) {
         throw new NotFoundException('Work item not found.');
       }
-      return;
+      return closed;
     }
     const reachable = await this.prisma.employee.count({
       where: { AND: [{ tenantId: user.tenantId, id: { in: people } }, scope] },
     });
     if (reachable === 0) throw new NotFoundException('Work item not found.');
+    return closed;
   }
 
   /** Row-locks the item inside the tenant and returns it; 404 if it is not the tenant's. */

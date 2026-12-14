@@ -386,6 +386,58 @@ export const ERROR_CATALOG = {
     'project',
     'Delete or reassign the projects linked to this customer before deleting it.',
   ),
+  /*
+   * WP-06.S4 - project templates and closure. A closed project accepts no new
+   * work and its work is read-only until it is reopened.
+   */
+  PROJECT_CLOSED: entry(
+    409,
+    'Project is closed',
+    'This project is closed. Its work cannot be added to or changed until the project is reopened.',
+    'warning',
+    'project',
+    'Reopen the project first if the work needs to change.',
+  ),
+  PROJECT_CLOSE_OPEN_ITEMS: entry(
+    409,
+    'Project still has open work',
+    'This project has work that is not finished. Reassign it to a person or cancel it as part of closing the project.',
+    'warning',
+    'project',
+    'Choose to reassign or cancel the open work when closing the project.',
+  ),
+  PROJECT_STATUS_VIA_CLOSURE: entry(
+    409,
+    'Use project closure',
+    'A project is closed and reopened through its closure review, not by changing its status.',
+    'warning',
+    'project',
+    'Use Close project or Reopen project on the project.',
+  ),
+  PROJECT_CLOSURE_STATE: entry(
+    409,
+    'Project closure is not in that state',
+    'The project closure cannot make that move from its current state.',
+    'warning',
+    'project',
+    'Reload the project and check its closure state.',
+  ),
+  PROJECT_TEMPLATE_INVALID: entry(
+    400,
+    'Project template is not valid',
+    'The template definition has problems and cannot be saved or applied.',
+    'warning',
+    'project',
+    'Fix the listed problems in the template and try again.',
+  ),
+  PROJECT_TEMPLATE_APPLIED: entry(
+    409,
+    'Template already applied',
+    'This template was already applied to the project with the same run key.',
+    'warning',
+    'project',
+    'Nothing more to do: the work from this run already exists.',
+  ),
   VALIDATION_FAILED: entry(
     400,
     'Validation failed',

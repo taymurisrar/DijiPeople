@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 44 models
+## People — 48 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -46,6 +46,8 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DecisionAction` | yes | `work-items` | — |
 | `Department` | yes | `organization` | — |
 | `Designation` | yes | `organization` | — |
+| `DigestRun` | yes | `work-digests` | — |
+| `DigestSubscription` | yes | `work-digests` | — |
 | `DocumentVersion` | yes | `employees` | — |
 | `DutyChecklistItem` | yes | `work-items` | — |
 | `DutyHandover` | yes | `work-items` | — |
@@ -65,6 +67,8 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `MeetingRecord` | yes | `work-items` | — |
 | `OpenShift` | yes | `work-items` | — |
 | `Organization` | yes | `organization` | — |
+| `ProjectClosure` | yes | `work-items` | — |
+| `ProjectTemplate` | yes | `work-items` | — |
 | `RosterEntry` | yes | `work-items` | — |
 | `ShiftSwapRequest` | yes | `work-items` | — |
 | `Team` | yes | `teams` | — |
@@ -423,22 +427,18 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 20 models
+## Unattributed — 16 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
 | `ClaimApproval` | yes | **none** | — |
 | `DataJobBatch` | yes | **none** | — |
 | `DataMappingProfile` | yes | **none** | — |
-| `DigestRun` | yes | **none** | — |
-| `DigestSubscription` | yes | **none** | — |
 | `EmergencyContact` | yes | **none** | — |
 | `PlatformNumberSequence` | no | **none** | — |
 | `PolicySnapshot` | yes | **none** | — |
 | `ProcessingCycle` | yes | **none** | — |
-| `ProjectClosure` | yes | **none** | — |
 | `ProjectRole` | yes | **none** | — |
-| `ProjectTemplate` | yes | **none** | — |
 | `SalaryComponent` | yes | **none** | — |
 | `SlaEscalationLevel` | yes | **none** | — |
 | `SlaMilestone` | yes | **none** | — |

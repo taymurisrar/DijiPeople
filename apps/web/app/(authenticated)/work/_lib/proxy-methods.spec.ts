@@ -25,6 +25,8 @@ const NEEDED: Record<string, string[]> = {
   "daily-updates": ["GET", "POST", "PUT", "DELETE"],
   // GET, POST create/hold/cancel/attendance, PATCH edit.
   "work-meetings": ["GET", "POST", "PATCH"],
+  // GET lists and reads, POST subscribe/approve/retry/generate, PATCH edit, DELETE a subscription.
+  "work-digests": ["GET", "POST", "PATCH", "DELETE"],
   // GET, POST create/decide/supersede/reverse/actions.
   "work-decisions": ["GET", "POST"],
   // GET the grid, PUT assign a day, DELETE clear it back to the pattern.

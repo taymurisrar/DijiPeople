@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**844 records** — 591 bugs under [`docs/bugs/`](../bugs/), 253 non-bug items under [`items/`](items/).
+**846 records** — 591 bugs under [`docs/bugs/`](../bugs/), 255 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,10 +13,10 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 247 |
+| Open (active work) | 248 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 17 |
+| Awaiting a product decision | 18 |
 | Completed / closed | 448 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **50** |
@@ -29,7 +29,7 @@ see [`README.md`](README.md) for why.
 | CRITICAL | 5 |
 | HIGH | 50 |
 | MEDIUM | 157 |
-| LOW | 31 |
+| LOW | 32 |
 
 ## Open by type
 
@@ -48,7 +48,7 @@ see [`README.md`](README.md) for why.
 | PRODUCT_DECISION | 3 |
 | SECURITY | 21 |
 | STATE_MACHINE | 4 |
-| TECH_DEBT | 9 |
+| TECH_DEBT | 10 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 11 |
 | UX | 62 |
@@ -61,13 +61,13 @@ see [`README.md`](README.md) for why.
 | IN_PROGRESS | 2 |
 | BLOCKED | 4 |
 | DEFERRED | 128 |
-| PRODUCT_DECISION | 17 |
+| PRODUCT_DECISION | 18 |
 | FIXED | 175 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 3 |
-| READY | 35 |
+| READY | 36 |
 | DONE | 126 |
 
 ## All records
@@ -755,6 +755,7 @@ see [`README.md`](README.md) for why.
 | [ITEM-0243](../../docs/backlog/items/ITEM-0243-db-backed-e2e-for-the-nine-platform-admin-runtime-lists-and-.md) | DB-backed e2e for the nine platform-admin runtime lists and removal of the in-memory fallback path (BUG-3175 follow-up) | TECH_DEBT | MEDIUM | P2 | DEFERRED | api:platform-runtime | DEFER |
 | [ITEM-0250](../../docs/backlog/items/ITEM-0250-work-routes-have-no-plan-entitlement-gate-no-work-management.md) | Work routes have no plan entitlement gate; no work-management feature key exists | PRODUCT_DECISION | MEDIUM | P2 | DONE | — | DONE |
 | [ITEM-0251](../../docs/backlog/items/ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi.md) | HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404 | PRODUCT_DECISION | MEDIUM | P2 | PRODUCT_DECISION | — | PRODUCT_DECISION |
+| [ITEM-0254](../../docs/backlog/items/ITEM-0254-project-templates-closure-and-wbs-are-held-only-by-global-ad.md) | Project templates, closure and WBS are held only by global-admin and system-admin: managers and HR cannot manage them; System Admin holds no work-items keys | PRODUCT_DECISION | MEDIUM | P2 | PRODUCT_DECISION | — | PRODUCT_DECISION |
 | [ITEM-0021](../../docs/backlog/items/ITEM-0021-mechanical-guard-against-country-and-currency-literals-in-fr.md) | Mechanical guard against country and currency literals in frontends | TEST_GAP | LOW | P2 | DONE | scripts, apps/landing, apps/web, apps/admin | DONE |
 | [ITEM-0023](../../docs/backlog/items/ITEM-0023-tenant-dataregion-populated-from-market-at-provisioning.md) | Tenant.dataRegion populated from market at provisioning | FOLLOW_UP | LOW | P2 | READY | services/api/prisma, api:tenant-control-plane | PLAN_REQUIRED |
 | [ITEM-0024](../../docs/backlog/items/ITEM-0024-landing-depends-on-lucide-react-without-declaring-it.md) | Landing depends on lucide-react without declaring it | TECH_DEBT | LOW | P2 | DONE | apps/landing | DONE |
@@ -874,6 +875,7 @@ see [`README.md`](README.md) for why.
 | [ITEM-0213](../../docs/backlog/items/ITEM-0213-mid-period-seat-increases-on-a-safepay-subscription-are-not-.md) | Mid-period seat increases on a Safepay subscription are not charged until renewal | FOLLOW_UP | LOW | P3 | DEFERRED | api:billing | DEFER |
 | [ITEM-0214](../../docs/backlog/items/ITEM-0214-flipping-safepay-enabled-while-a-pkr-stripe-checkout-is-open.md) | Flipping SAFEPAY_ENABLED while a PKR Stripe checkout is open can let one order be paid twice | FOLLOW_UP | LOW | P3 | DEFERRED | api:billing | DEFER |
 | [ITEM-0215](../../docs/backlog/items/ITEM-0215-scripts-verify-database-mjs-cannot-run-on-windows-and-seed-d.md) | scripts/verify-database.mjs cannot run on Windows and seed:demo runs out of memory at the default heap | INFRA | LOW | P3 | DONE | scripts, services/api | DONE |
+| [ITEM-0255](../../docs/backlog/items/ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica.md) | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | P3 | READY | — | FIX_NOW |
 | [ITEM-0126](../../docs/backlog/items/ITEM-0126-decide-which-of-the-41-always-visible-settings-pages-should-.md) | Decide which of the 41 always-visible settings pages should be sold | PRODUCT_DECISION | — | P1 | DONE | apps/web | DONE |
 | [ITEM-0129](../../docs/backlog/items/ITEM-0129-tenants-should-inherit-the-platform-email-provider-by-defaul.md) | Tenants should inherit the platform email provider by default, and may override it | ARCHITECTURE | — | P1 | DONE | services/api, apps/web | DONE |
 | [ITEM-0130](../../docs/backlog/items/ITEM-0130-review-process-missed-four-defects-on-screens-adjacent-to-th.md) | Review process missed four defects on screens adjacent to the change | TEST_GAP | — | P1 | DONE | apps/web, .agent | DONE |

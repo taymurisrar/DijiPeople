@@ -234,11 +234,17 @@ export class WorkBlockersService {
     if (query.mine && !own) return { items: [], total: 0 };
     const where: Prisma.WorkItemBlockerWhereInput = {
       tenantId: user.tenantId,
-      // Blockers on work I can see, or ones that wait on me.
-      OR: [
-        ...(visible === null ? [] : [{ workItem: visible }]),
-        { owner: { userId: user.userId } },
-      ],
+      // Blockers on work I can see, or ones that wait on me. Tenant-wide reach
+      // (an empty filter) restricts nothing: an empty relation filter inside an OR
+      // matched no row at all, so a tenant-wide reader was shown no blockers.
+      ...(visible !== null && Object.keys(visible).length === 0
+        ? {}
+        : {
+            OR: [
+              ...(visible === null ? [] : [{ workItem: visible }]),
+              { owner: { userId: user.userId } },
+            ],
+          }),
       ...(query.status ? { status: query.status as WorkBlockerStatus } : {}),
       ...(query.mine ? { ownerEmployeeId: own?.id } : {}),
       ...(query.overdue

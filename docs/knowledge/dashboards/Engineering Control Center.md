@@ -17,7 +17,7 @@
 | Open CRITICAL | **5** |
 | Open HIGH | 50 |
 | Awaiting Architect triage | 3 |
-| Owner decisions pending | 17 |
+| Owner decisions pending | 18 |
 | QA coverage gaps | 167 |
 | Scenarios blocked by infrastructure | 0 |
 
@@ -30,10 +30,10 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 247 |
-| No next action | 247 |
+| No acceptance criteria | 248 |
+| No next action | 248 |
 | Aging — 7d / 30d / 90d | 245 / 216 / 146 |
-| Architecture and technical debt | 10 |
+| Architecture and technical debt | 11 |
 | Security gaps | 36 |
 | Database gaps | 19 |
 
@@ -126,6 +126,7 @@ Questions where the engineering is understood and the **product answer is**
 - [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] — **No multi-factor authentication exists anywhere, including for platform super admins**
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing**
 - [[ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi|ITEM-0251]] — **HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404**
+- [[ITEM-0254-project-templates-closure-and-wbs-are-held-only-by-global-ad|ITEM-0254]] — **Project templates, closure and WBS are held only by global-admin and system-admin: managers and HR cannot manage them; System Admin holds no work-items keys**
 - [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers**
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events**
 - [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] — **Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint**
@@ -314,10 +315,10 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 247 |
+| Open total | 248 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 17 |
+| Awaiting a product decision | 18 |
 | Awaiting Architect triage | 3 |
 
 **A record nobody has triaged is work nobody has decided about.** No ordinary record may stay `TRIAGE_REQUIRED` at the end of a task.

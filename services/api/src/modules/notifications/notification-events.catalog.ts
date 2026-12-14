@@ -288,6 +288,16 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     availability: 'NOT_YET_AVAILABLE',
   },
   {
+    code: 'work.digest.ready',
+    name: 'Work digest ready',
+    description:
+      'Sent to a person who subscribed to a stakeholder digest when a run of it is delivered, in the app or by email.',
+    category: NotificationEventCategory.TASKS,
+    defaultChannels: [NotificationChannel.IN_APP, NotificationChannel.EMAIL],
+    enabledByDefault: true,
+    systemTemplateKey: 'WORK_DIGEST_READY',
+  },
+  {
     code: 'work.daily-update.missed',
     name: 'Daily update missed',
     description:

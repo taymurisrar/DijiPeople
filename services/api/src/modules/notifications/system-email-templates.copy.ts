@@ -137,6 +137,49 @@ const expiresIn = variable('expiresIn', 'Link expiry', '24 hours');
 
 const COPY: SystemEmailTemplateCopy[] = [
   {
+    eventCode: 'work.digest.ready',
+    templateKey: 'WORK_DIGEST_READY',
+    name: 'Work digest email',
+    description:
+      'Sent to a subscriber when a stakeholder digest they subscribed to is ready.',
+    subjectTemplate: '{{digestTitle}} - {{tenantName}}',
+    htmlTemplate: emailHtml({
+      heading: '{{digestTitle}}',
+      paragraphs: [
+        'Hello {{recipientName}},',
+        'Your digest for {{periodLabel}} is ready.',
+      ],
+      details: [
+        ['Period', '{{periodLabel}}'],
+        ['Summary', '{{summaryLine}}'],
+        ['Items', '{{itemCount}}'],
+      ],
+      notes: [
+        'Open Digests under Work in {{tenantName}} to read it in full. You receive this because you subscribed to it; switch the subscription off there to stop.',
+      ],
+    }),
+    textTemplate: [
+      'Hello {{recipientName}},',
+      '',
+      'Your digest "{{digestTitle}}" for {{periodLabel}} is ready.',
+      '',
+      'Summary: {{summaryLine}}',
+      'Items: {{itemCount}}',
+      '',
+      'Open Digests under Work in {{tenantName}} to read it in full. You receive this because you subscribed to it; switch the subscription off there to stop.',
+    ].join('\n'),
+    variables: [
+      tenantName,
+      recipientName,
+      variable('digestTitle', 'Digest title', 'Team digest'),
+      variable('periodLabel', 'Period', '2026-12-07 to 2026-12-13'),
+      variable('summaryLine', 'Summary', 'Open blockers: 2 | Overdue items: 3'),
+      variable('itemCount', 'Item count', '5'),
+    ],
+    sendsEmail: true,
+    featureKey: 'work-management',
+  },
+  {
     eventCode: 'AUTH_ACCOUNT_ACTIVATION',
     templateKey: 'AUTH_ACCOUNT_ACTIVATION',
     name: 'Account activation email',

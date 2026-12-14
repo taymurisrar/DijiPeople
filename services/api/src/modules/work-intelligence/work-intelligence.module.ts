@@ -22,5 +22,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     WorkLaborCostController,
   ],
   providers: [WorkUtilizationService, LaborRatesService, WorkLaborCostService],
+  // Digests read the aggregate headline (WP-29.S1).
+  exports: [WorkUtilizationService],
 })
 export class WorkIntelligenceModule {}
