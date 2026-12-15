@@ -615,7 +615,7 @@
         "high": 13,
         "asOf": "2026-12-13",
         "integratedSlices": 1,
-        "openSlices": 0
+        "openSlices": 1
       }
     },
     {
@@ -696,10 +696,10 @@
         "high": 14
       },
       "remainingSessions": {
-        "low": 8,
-        "high": 14,
+        "low": 7,
+        "high": 13,
         "asOf": "2026-12-13",
-        "integratedSlices": 0,
+        "integratedSlices": 1,
         "openSlices": 1
       }
     },
@@ -965,11 +965,11 @@
         "high": 8
       },
       "remainingSessions": {
-        "low": 2,
-        "high": 5,
+        "low": 1,
+        "high": 4,
         "asOf": "2026-12-13",
-        "integratedSlices": 3,
-        "openSlices": 1
+        "integratedSlices": 4,
+        "openSlices": 0
       }
     },
     {
@@ -1791,8 +1791,9 @@
         "WP-29.S1"
       ],
       "workstream": "B",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-16: role dashboards. GET /work-dashboards/me?role=EXECUTIVE|MANAGER|EMPLOYEE (default = highest view the caller's reach allows; unauthorised view -> 403 WORK_DASHBOARD_ROLE_FORBIDDEN); every tile is the TOTAL of the list service the list page uses (no second formula) computed under the caller's scope, carries scope, as-of, state OK|UNAVAILABLE|STALE|PARTIAL with a reason (missing evidence labelled, never zero) and a drill that opens the same list with the same filter; aggregates only (no names outside reach, rates or evidence text). work-dashboards.e2e 18 tests incl. 80+ reconciliation checks tile==list==API, scope per role, cross-tenant, leak scan, Starter refused/Growth served; mutations: tile outside scope (6 fail), broken drill filter (2), hidden STALE (1 e2e + 2 unit), removed roster write-reach guard (2). Browser Flow V2 11/11 twice on dp_master_utf8_gui (UTF8 verified): employee, manager role switch, real read-only CEO, HR (gets Manager view by design), drill-through numbers equal the list and the API, cross-tenant, Starter/Growth, 3 viewports, axe, keyboard. NOT done: employee timeline, forecast, workforce-health alerts, process-bottleneck and manager-accountability views (WP-18 scope for later slices); roster_coverage and my_handovers drills do not carry the tile period; overdue decision actions has no drill of its own; aged escalations covered by a past-due blockers tile."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-16: role dashboards. GET /work-dashboards/me?role=EXECUTIVE|MANAGER|EMPLOYEE (default = highest view the caller's reach allows; unauthorised view -> 403 WORK_DASHBOARD_ROLE_FORBIDDEN); every tile is the TOTAL of the list service the list page uses (no second formula) computed under the caller's scope, carries scope, as-of, state OK|UNAVAILABLE|STALE|PARTIAL with a reason (missing evidence labelled, never zero) and a drill that opens the same list with the same filter; aggregates only (no names outside reach, rates or evidence text). work-dashboards.e2e 18 tests incl. 80+ reconciliation checks tile==list==API, scope per role, cross-tenant, leak scan, Starter refused/Growth served; mutations: tile outside scope (6 fail), broken drill filter (2), hidden STALE (1 e2e + 2 unit), removed roster write-reach guard (2). Browser Flow V2 11/11 twice on dp_master_utf8_gui (UTF8 verified): employee, manager role switch, real read-only CEO, HR (gets Manager view by design), drill-through numbers equal the list and the API, cross-tenant, Starter/Growth, 3 viewports, axe, keyboard. NOT done: employee timeline, forecast, workforce-health alerts, process-bottleneck and manager-accountability views (WP-18 scope for later slices); roster_coverage and my_handovers drills do not carry the tile period; overdue decision actions has no drill of its own; aged escalations covered by a past-due blockers tile.",
+      "integratedSha": "4a2358b1"
     },
     {
       "id": "WP-06.S4",
@@ -1932,8 +1933,9 @@
         "WP-28.S3"
       ],
       "workstream": "B",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-16: discussion threads and child questions on decisions and meetings. COMMENT/QUESTION/ANSWER with parent integrity, ANSWER only under a QUESTION, depth cap 6, edit by author only with the old text kept in audit before/after (corrected, never deleted: no DELETE route), resolve/reopen compare-and-set (5-way race -> one 201 + four 409), visibility reuses the decision/meeting read path (404 for anyone who cannot see the record incl. cross-tenant; no private meeting notes in a thread), superseded decision keeps its thread, openQuestions count on the decision list/detail. work-discussions.e2e 9 + work-decisions.e2e 12; mutations: skip visibility on create (2 fail), edit by non-author (1), drop resolve compare-and-set (1). Meeting form picks a work item and blocker through scoped lookups (forged link 404). Browser Flow V3 18/18 twice on dp_master_utf8_gui (UTF8 verified): employee/manager/HR, attendee answer closes the question, non-attendee 404, private item excluded from the picker, Starter/Growth, cross-tenant, 6-deep thread at 3 viewports, axe, keyboard-only ask/reply/post with focus trap. NOT done: meeting links are set at creation only (update DTO has none); blocker picker lists the first 100 open blockers."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-16: discussion threads and child questions on decisions and meetings. COMMENT/QUESTION/ANSWER with parent integrity, ANSWER only under a QUESTION, depth cap 6, edit by author only with the old text kept in audit before/after (corrected, never deleted: no DELETE route), resolve/reopen compare-and-set (5-way race -> one 201 + four 409), visibility reuses the decision/meeting read path (404 for anyone who cannot see the record incl. cross-tenant; no private meeting notes in a thread), superseded decision keeps its thread, openQuestions count on the decision list/detail. work-discussions.e2e 9 + work-decisions.e2e 12; mutations: skip visibility on create (2 fail), edit by non-author (1), drop resolve compare-and-set (1). Meeting form picks a work item and blocker through scoped lookups (forged link 404). Browser Flow V3 18/18 twice on dp_master_utf8_gui (UTF8 verified): employee/manager/HR, attendee answer closes the question, non-attendee 404, private item excluded from the picker, Starter/Growth, cross-tenant, 6-deep thread at 3 viewports, axe, keyboard-only ask/reply/post with focus trap. NOT done: meeting links are set at creation only (update DTO has none); blocker picker lists the first 100 open blockers.",
+      "integratedSha": "4a2358b1"
     },
     {
       "id": "WP-06.S6",
@@ -2000,15 +2002,15 @@
     "bug": "BUG-4774",
     "backlogItem": "ITEM-0245"
   },
-  "integratedSha": "f69028bb",
+  "integratedSha": "4a2358b1",
   "reforecast": {
     "asOf": "2026-12-13",
-    "basis": "46 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.42 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
+    "basis": "48 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.53 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
     "caveat": "Assumption-based. WP estimates were set before audit depth reached most WPs; R1 (window 2026-12-01..2026-12-07) was missed. Releases are sequential in this model; parallel streams are already inside the observed rate. Human G4 review, legal text (OD-DLP-POLICY-TEXT) and Render capacity are outside it.",
-    "observedSlicesPerDay": 2.42,
+    "observedSlicesPerDay": 2.53,
     "remainingTotal": {
-      "low": 210,
-      "high": 382
+      "low": 208,
+      "high": 380
     },
     "continuous": {
       "low": 0,
@@ -2025,7 +2027,7 @@
           "high": 70
         },
         "earliestAtObservedRate": "2026-12-26",
-        "latestAtObservedRate": "2027-01-11"
+        "latestAtObservedRate": "2027-01-10"
       },
       "R3": {
         "remainingSessions": {
@@ -2036,20 +2038,20 @@
           "low": 62,
           "high": 123
         },
-        "earliestAtObservedRate": "2027-01-08",
-        "latestAtObservedRate": "2027-02-02"
+        "earliestAtObservedRate": "2027-01-07",
+        "latestAtObservedRate": "2027-01-31"
       },
       "R4": {
         "remainingSessions": {
-          "low": 29,
-          "high": 55
+          "low": 27,
+          "high": 53
         },
         "cumulativeSessions": {
-          "low": 91,
-          "high": 178
+          "low": 89,
+          "high": 176
         },
-        "earliestAtObservedRate": "2027-01-20",
-        "latestAtObservedRate": "2027-02-25"
+        "earliestAtObservedRate": "2027-01-18",
+        "latestAtObservedRate": "2027-02-21"
       },
       "R5": {
         "remainingSessions": {
@@ -2057,11 +2059,11 @@
           "high": 82
         },
         "cumulativeSessions": {
-          "low": 141,
-          "high": 260
+          "low": 139,
+          "high": 258
         },
-        "earliestAtObservedRate": "2027-02-10",
-        "latestAtObservedRate": "2027-03-31"
+        "earliestAtObservedRate": "2027-02-06",
+        "latestAtObservedRate": "2027-03-25"
       },
       "R6": {
         "remainingSessions": {
@@ -2069,11 +2071,11 @@
           "high": 42
         },
         "cumulativeSessions": {
-          "low": 165,
-          "high": 302
+          "low": 163,
+          "high": 300
         },
-        "earliestAtObservedRate": "2027-02-20",
-        "latestAtObservedRate": "2027-04-17"
+        "earliestAtObservedRate": "2027-02-16",
+        "latestAtObservedRate": "2027-04-11"
       },
       "R7": {
         "remainingSessions": {
@@ -2081,11 +2083,11 @@
           "high": 71
         },
         "cumulativeSessions": {
-          "low": 206,
-          "high": 373
+          "low": 204,
+          "high": 371
         },
-        "earliestAtObservedRate": "2027-03-09",
-        "latestAtObservedRate": "2027-05-17"
+        "earliestAtObservedRate": "2027-03-04",
+        "latestAtObservedRate": "2027-05-09"
       }
     }
   }
