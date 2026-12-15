@@ -21,6 +21,10 @@ import {
   validateTemplateDefinition,
   type TemplateDefinition,
 } from './project-lifecycle';
+import {
+  assertCanEditTemplate,
+  assertCanManageProject,
+} from './project-lifecycle-scope';
 import { WorkItemsService } from './work-items.service';
 
 /*
@@ -152,9 +156,12 @@ export class ProjectTemplatesService {
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.projectTemplate.findFirst({
         where: { id, tenantId: user.tenantId },
-        select: SELECT,
+        select: { ...SELECT, createdById: true },
       });
       if (!before) throw new NotFoundException('Template not found.');
+      // A template is shared by every project that can apply it: a project-scoped
+      // holder edits only their own (ADR-0034).
+      assertCanEditTemplate(user, before);
       const updated = await tx.projectTemplate.update({
         where: { id },
         data: {
@@ -206,7 +213,11 @@ export class ProjectTemplatesService {
       user,
       'POST /projects/:projectId/apply-template',
     );
-    await this.projects.findByIdForUser(user, projectId);
+    await assertCanManageProject(
+      this.prisma,
+      user,
+      await this.projects.findByIdForUser(user, projectId),
+    );
     const tenantId = user.tenantId;
     const template = await this.prisma.projectTemplate.findFirst({
       where: { id: dto.templateId, tenantId },

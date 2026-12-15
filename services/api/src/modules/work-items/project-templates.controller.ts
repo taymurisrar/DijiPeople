@@ -32,8 +32,10 @@ import { ProjectTemplatesService } from './project-templates.service';
  * WP-06.S4. Project templates, the WBS and project closure. The module is sold
  * as work management (the entitlement here); the services also require the
  * projects entitlement, because templates and closure are project features.
- * Permissions mirror Projects: reading needs projects.read (and work-items.read
- * for the WBS), managing needs the projects create/update keys.
+ * Reading needs projects.read (and work-items.read for the WBS). Managing needs
+ * project-lifecycle.manage (ITEM-0254, ADR-0034), which is project-scoped below the
+ * tenant-wide level: the service narrows it to projects the caller manages and
+ * templates the caller created.
  */
 @Controller('project-templates')
 @UseGuards(JwtAuthGuard, PermissionsGuard, EntitlementGuard)
@@ -62,8 +64,8 @@ export class ProjectTemplatesController {
   }
 
   @Post()
-  @Permissions('projects.create')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'create')
+  @Permissions('project-lifecycle.manage')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateProjectTemplateDto,
@@ -72,8 +74,8 @@ export class ProjectTemplatesController {
   }
 
   @Patch(':id')
-  @Permissions('projects.update')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('project-lifecycle.manage')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,

@@ -5,8 +5,13 @@ import {
   SecurityAccessLevel,
   SecurityPrivilege,
 } from '@prisma/client';
-import { FOUNDATION_PERMISSION_DEFINITIONS } from '../../common/constants/permissions';
 import {
+  FOUNDATION_PERMISSION_DEFINITIONS,
+  PERMISSION_KEYS,
+} from '../../common/constants/permissions';
+import {
+  ENTITY_KEYS,
+  PROJECT_LIFECYCLE_BACKFILL_SOURCE_KEYS,
   SYSTEM_ROLE_DEFINITIONS,
   SYSTEM_ROLE_MISC_PERMISSIONS,
   SYSTEM_ROLE_PRIVILEGES,
@@ -301,6 +306,47 @@ export class PermissionBootstrapService {
     if (customRolePrivilegeAssignments.length > 0) {
       await db.rolePrivilege.createMany({
         data: customRolePrivilegeAssignments,
+        skipDuplicates: true,
+      });
+    }
+
+    // ITEM-0254 (ADR-0034): templates, apply-template and closure moved from
+    // projects.update/create to project-lifecycle.manage. A custom role that held the
+    // old keys keeps the routes, at its own access level; additive only.
+    const lifecyclePermission = permissionByKey.get(
+      PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE,
+    );
+    const lifecycleRoles = lifecyclePermission
+      ? customRoles.filter((role) =>
+          role.rolePermissions.some((item) =>
+            (
+              PROJECT_LIFECYCLE_BACKFILL_SOURCE_KEYS as readonly string[]
+            ).includes(item.permission.key),
+          ),
+        )
+      : [];
+    if (lifecyclePermission && lifecycleRoles.length > 0) {
+      await db.rolePermission.createMany({
+        data: lifecycleRoles.map((role) => ({
+          tenantId,
+          roleId: role.id,
+          permissionId: lifecyclePermission.id,
+          createdById: actorUserId,
+        })),
+        skipDuplicates: true,
+      });
+      await db.rolePrivilege.createMany({
+        data: lifecycleRoles.map((role) => ({
+          tenantId,
+          roleId: role.id,
+          entityKey: ENTITY_KEYS.PROJECT_LIFECYCLE,
+          privilege: SecurityPrivilege.MANAGE,
+          accessLevel: legacyRoleAccessLevelToSecurityAccessLevel(
+            role.accessLevel,
+          ),
+          createdById: actorUserId,
+          updatedById: actorUserId,
+        })),
         skipDuplicates: true,
       });
     }

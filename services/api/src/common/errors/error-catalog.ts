@@ -450,6 +450,18 @@ export const ERROR_CATALOG = {
     'project',
     'Nothing more to do: the work from this run already exists.',
   ),
+  /*
+   * ITEM-0254 (ADR-0034) - project-lifecycle.manage is project-scoped for a role
+   * that does not hold it tenant-wide.
+   */
+  PROJECT_LIFECYCLE_OUT_OF_SCOPE: entry(
+    403,
+    'Not your project to manage',
+    'Your role may manage templates and closure only for projects you manage, and for templates you created.',
+    'warning',
+    'project',
+    'Ask the project manager or an administrator to make this change.',
+  ),
   VALIDATION_FAILED: entry(
     400,
     'Validation failed',

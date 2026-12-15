@@ -74,6 +74,10 @@ export const ENTITY_KEYS = {
   PAY_COMPONENTS: 'pay-components',
   COMPENSATION: 'compensation',
   LABOR_RATES: 'labor-rates',
+  // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
+  PROJECT_COSTS: 'project-costs',
+  // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
+  PROJECT_LIFECYCLE: 'project-lifecycle',
   POLICIES: 'policies',
   DOCUMENTS: 'documents',
   PROJECTS: 'projects',
@@ -307,6 +311,16 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
     key: ENTITY_KEYS.LABOR_RATES,
     label: 'Labor Rates',
     category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.PROJECT_COSTS,
+    label: 'Project Costs',
+    category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.PROJECT_LIFECYCLE,
+    label: 'Project Lifecycle',
+    category: 'Operations',
   },
   { key: ENTITY_KEYS.POLICIES, label: 'Policies', category: 'Administration' },
   { key: ENTITY_KEYS.DOCUMENTS, label: 'Documents', category: 'Operations' },
@@ -719,6 +733,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-15.S1: the CEO reads confidential labor rates and project margin; managing
     // them stays with HR and the administrators.
     'labor-rates:READ': SecurityAccessLevel.TENANT,
+    // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
+    'project-costs:READ': SecurityAccessLevel.TENANT,
   }),
   /**
    * A manager owns the operational data of their reporting line: they may
@@ -764,6 +780,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'projects:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'projects:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'projects:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // ITEM-0254 (ADR-0034): templates, apply-template and closure on projects the
+    // manager runs. Below TENANT, so the service narrows it to projects they manage.
+    'project-lifecycle:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // Read only. A manager reaches no settings mutation route — it holds none
     // of the `settings.update` / `approval-matrices.*` legacy keys those routes
     // also demand — so CREATE/WRITE/DELETE here would have been privilege the
@@ -1091,6 +1110,12 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     ...MISC_PERMISSION_DEFINITIONS.map((permission) => permission.key).filter(
       (key) => key !== MISC_PERMISSION_KEYS.SUPPORT_IMPERSONATE,
     ),
+    // ITEM-0254 (ADR-0034): the administrator held none of the work keys, so the
+    // routes that demand them (apply-template, closure) worked only through the
+    // elevated-role bypass. Held explicitly now, so the role editor and any
+    // check that does not apply the bypass tell the truth.
+    'work-items.read',
+    'work-items.write',
     'roster.read',
     'roster.manage',
     'roster.exception',
@@ -1626,6 +1651,17 @@ export function matrixPrivilegeToPermissionKey(
     `${entityKey}.${normalizedPrivilege}`
   );
 }
+
+/**
+ * ITEM-0254 (ADR-0034): a custom role that held either of these legacy keys could
+ * apply a template, edit one and close a project. Provisioning gives such a role
+ * project-lifecycle.manage too, at the role own access level, so introducing the
+ * narrower privilege revokes nothing from it.
+ */
+export const PROJECT_LIFECYCLE_BACKFILL_SOURCE_KEYS = [
+  'projects.update',
+  'projects.create',
+] as const;
 
 export type MatrixPrivilegeRequirement = {
   entityKey: string;

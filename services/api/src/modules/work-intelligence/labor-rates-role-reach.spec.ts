@@ -26,7 +26,13 @@ const ALL_ROLES = Object.values(ROLE_KEYS);
 
 const READ_ROUTES: Array<[string, { prototype: object }, string]> = [
   ['list rates', LaborRatesController, 'list'],
-  ['project cost', WorkLaborCostController, 'project'],
+];
+// ITEM-0251 (ADR-0033): a project's cost is its own privilege. HR holds the rates but
+// NOT project cost; the CEO and the administrators hold both.
+const PROJECT_COST_READ = [
+  ROLE_KEYS.GLOBAL_ADMIN,
+  ROLE_KEYS.SYSTEM_ADMIN,
+  ROLE_KEYS.CEO,
 ];
 const MANAGE_ROUTES: Array<[string, { prototype: object }, string]> = [
   ['create rate', LaborRatesController, 'create'],
@@ -54,6 +60,22 @@ describe('who reaches the confidential labor-rate routes', () => {
       }
     },
   );
+
+  it('project cost: project-costs.read holders only, and HR is not one', () => {
+    for (const role of ALL_ROLES) {
+      expect({
+        role,
+        reaches: roleCanReach(role, WorkLaborCostController, 'project'),
+      }).toEqual({ role, reaches: PROJECT_COST_READ.includes(role) });
+    }
+    expect(roleCanReach(ROLE_KEYS.HR, LaborRatesController, 'list')).toBe(true);
+    expect(roleCanReach(ROLE_KEYS.HR, LaborRatesController, 'create')).toBe(
+      true,
+    );
+    expect(roleCanReach(ROLE_KEYS.HR, WorkLaborCostController, 'project')).toBe(
+      false,
+    );
+  });
 
   it('gives the CEO read but not manage, and employee, manager and customizer nothing', () => {
     expect(roleCanReach(ROLE_KEYS.CEO, LaborRatesController, 'list')).toBe(

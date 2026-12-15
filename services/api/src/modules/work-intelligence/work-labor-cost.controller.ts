@@ -23,8 +23,9 @@ import { WorkLaborCostService } from './work-labor-cost.service';
 
 /*
  * Project labor cost and margin (WP-15.S1, ADR-0032: work-intelligence). The caller
- * must hold labor-rates.read AND reach the project: the service resolves the project
- * through the projects module's own read scope, which answers 404 otherwise.
+ * must hold project-costs.read (ITEM-0251, ADR-0033: the CEO and the administrators;
+ * HR holds the rates but not a project's cost). Held tenant-wide it reaches any project
+ * of the tenant; a narrower grant is held to the projects read scope, which answers 404.
  */
 @Controller('work-labor-cost')
 @UseGuards(JwtAuthGuard, PermissionsGuard, EntitlementGuard)
@@ -33,8 +34,8 @@ export class WorkLaborCostController {
   constructor(private readonly service: WorkLaborCostService) {}
 
   @Get('projects/:projectId')
-  @Permissions('labor-rates.read')
-  @RequirePermission(ENTITY_KEYS.LABOR_RATES, 'read')
+  @Permissions('project-costs.read')
+  @RequirePermission(ENTITY_KEYS.PROJECT_COSTS, 'read')
   project(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,

@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
+import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
 import { ProjectsService } from '../projects/projects.service';
 import type { LaborCostQueryDto } from './dto/work-intelligence.dto';
 import { costOf, marginOf, type RateWindow } from './labor-rate-math';
@@ -33,14 +36,36 @@ export class WorkLaborCostService {
     private readonly projects: ProjectsService,
   ) {}
 
+  /**
+   * project-costs.read held tenant-wide (the CEO and the administrators) reaches any
+   * project of the tenant, so the role needs no separate projects privilege to read a
+   * project's cost (ADR-0033). A narrower grant is still held to the caller's own
+   * reach on projects: 404 for a project outside it. A cross-tenant id is 404 either way.
+   */
+  private async resolveProject(user: AuthenticatedUser, projectId: string) {
+    const level = resolveEffectiveAccessLevel(
+      user,
+      ENTITY_KEYS.PROJECT_COSTS,
+      SecurityPrivilege.READ,
+    );
+    if (level !== SecurityAccessLevel.TENANT) {
+      return this.projects.findByIdForUser(user, projectId);
+    }
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, tenantId: user.tenantId },
+      select: { name: true },
+    });
+    if (!project) throw new NotFoundException('Project was not found.');
+    return project;
+  }
+
   async project(
     user: AuthenticatedUser,
     projectId: string,
     query: LaborCostQueryDto,
   ) {
     const period = parsePeriod(query.from, query.to, MAX_PERIOD_DAYS);
-    // 404 unless the caller's own reach on projects includes this one.
-    const project = await this.projects.findByIdForUser(user, projectId);
+    const project = await this.resolveProject(user, projectId);
     const tenantId = user.tenantId;
 
     const dayStart = new Date(

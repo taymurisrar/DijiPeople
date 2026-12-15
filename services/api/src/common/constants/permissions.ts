@@ -200,6 +200,13 @@ export const PERMISSION_KEYS = {
   // DP-MASTER WP-15.S1: internal cost and billable rates of people. Confidential.
   LABOR_RATES_READ: 'labor-rates.read',
   LABOR_RATES_MANAGE: 'labor-rates.manage',
+  // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
+  // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
+  // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
+  PROJECT_COSTS_READ: 'project-costs.read',
+  PROJECT_COSTS_MANAGE: 'project-costs.manage',
+  // ITEM-0254 (ADR-0034): templates, apply-template and closure, project-scoped.
+  PROJECT_LIFECYCLE_MANAGE: 'project-lifecycle.manage',
   POLICIES_READ: 'policies.read',
   POLICIES_MANAGE: 'policies.manage',
   RECRUITMENT_READ: 'recruitment.read',
@@ -1963,6 +1970,24 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage labor rates',
     description:
       'Create effective-dated internal cost and billable rates and end-date them.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_COSTS_READ,
+    name: 'Read project costs',
+    description:
+      'View project labor cost and margin. Does not reveal the underlying rates.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_COSTS_MANAGE,
+    name: 'Manage project costs',
+    description:
+      'Manage project budgets, retainers and billable-rate assumptions.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE,
+    name: 'Manage project lifecycle',
+    description:
+      'Create and edit project templates, apply a template, and start, close or reopen project closure. Project-scoped unless granted tenant-wide.',
   },
   {
     key: PERMISSION_KEYS.POLICIES_READ,

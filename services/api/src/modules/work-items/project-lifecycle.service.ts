@@ -19,6 +19,7 @@ import {
   closureChoice,
   type WbsItemInput,
 } from './project-lifecycle';
+import { assertCanManageProject } from './project-lifecycle-scope';
 import { TERMINAL_STATUSES } from './work-item-lifecycle';
 import { WorkItemsService } from './work-items.service';
 
@@ -255,7 +256,11 @@ export class ProjectLifecycleService {
       user,
       'POST /projects/:projectId/closure/start',
     );
-    await this.projects.findByIdForUser(user, projectId);
+    await assertCanManageProject(
+      this.prisma,
+      user,
+      await this.projects.findByIdForUser(user, projectId),
+    );
     const tenantId = user.tenantId;
     return this.prisma.$transaction(async (tx) => {
       const status = await this.lockProject(tx, tenantId, projectId);
@@ -314,7 +319,11 @@ export class ProjectLifecycleService {
       user,
       'POST /projects/:projectId/closure/close',
     );
-    await this.projects.findByIdForUser(user, projectId);
+    await assertCanManageProject(
+      this.prisma,
+      user,
+      await this.projects.findByIdForUser(user, projectId),
+    );
     const tenantId = user.tenantId;
     const choice = closureChoice(dto);
     if (choice === 'CONFLICT') {
@@ -488,7 +497,11 @@ export class ProjectLifecycleService {
       user,
       'POST /projects/:projectId/closure/reopen',
     );
-    await this.projects.findByIdForUser(user, projectId);
+    await assertCanManageProject(
+      this.prisma,
+      user,
+      await this.projects.findByIdForUser(user, projectId),
+    );
     const tenantId = user.tenantId;
     return this.prisma.$transaction(async (tx) => {
       const projectStatus = await this.lockProject(tx, tenantId, projectId);

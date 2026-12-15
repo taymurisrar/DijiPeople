@@ -32,8 +32,9 @@ import { ProjectTemplatesService } from './project-templates.service';
  * WP-06.S4. Project templates, the WBS and project closure. The module is sold
  * as work management (the entitlement here); the services also require the
  * projects entitlement, because templates and closure are project features.
- * Permissions mirror Projects: reading needs projects.read (and work-items.read
- * for the WBS), managing needs the projects create/update keys.
+ * Reading needs projects.read (and work-items.read for the WBS). Managing needs
+ * project-lifecycle.manage (ITEM-0254, ADR-0034), narrowed in the service to
+ * projects the caller manages unless they hold it tenant-wide.
  */
 @Controller('projects/:projectId')
 @UseGuards(JwtAuthGuard, PermissionsGuard, EntitlementGuard)
@@ -45,8 +46,8 @@ export class ProjectLifecycleController {
   ) {}
 
   @Post('apply-template')
-  @Permissions('projects.update', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('project-lifecycle.manage', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
   apply(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -76,8 +77,8 @@ export class ProjectLifecycleController {
   }
 
   @Post('closure/start')
-  @Permissions('projects.update', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('project-lifecycle.manage', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
   start(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -87,8 +88,8 @@ export class ProjectLifecycleController {
   }
 
   @Post('closure/close')
-  @Permissions('projects.update', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('project-lifecycle.manage', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
   close(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -98,8 +99,8 @@ export class ProjectLifecycleController {
   }
 
   @Post('closure/reopen')
-  @Permissions('projects.update', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('project-lifecycle.manage', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
   reopen(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
