@@ -1,7 +1,7 @@
 # Component Index
 
 > **Last verified:** 2026-12-15
-> **Verified against commit:** 3a2845a4
+> **Verified against commit:** 21882abb
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -92,7 +92,7 @@ re-derived on each run.
 | `TenantTimelinePanel` | component | 1 | `apps/admin/app/_components/tenants/tenant-timeline-panel.tsx`:54 | Timeline — readable operational history, not the compliance audit log. |
 | `TenantControlPlaneError` | component | 0 | `apps/admin/app/_components/tenants/tenant-control-plane.client.ts`:512 | An API failure with the context needed to chase it. |
 | `useTenantResource` | function | 10 | `apps/admin/app/_components/tenants/tenant-control-plane.client.ts`:606 | Load one tab's data. Every tab owns its own request and is only fired when that tab is opened, so arriving on Overview does not pull Commercial, Apps and Operations with it. |
-| `relativeTime` | function | 5 | `apps/admin/app/_components/tenants/tenant-panel-ui.tsx`:439 | Relative time for heartbeat and last-seen columns. |
+| `relativeTime` | function | 6 | `apps/admin/app/_components/tenants/tenant-panel-ui.tsx`:439 | Relative time for heartbeat and last-seen columns. |
 | `humanizeLabel` | function | 4 | `apps/admin/lib/runtime/humanize-label.ts`:89 | Display text for a stored enum value, lookup key or similar. |
 | `runStandardRecordCommand` | function | 4 | `apps/admin/lib/runtime/standard-record-commands.ts`:23 | Back, New and Refresh for the record pages that are **not** the runtime. |
 | `useReasonPrompt` | function | 4 | `apps/admin/app/_components/runtime/use-reason-prompt.tsx`:62 | Collects a governed reason through the design system instead of `window.prompt` (BUG-0020). |
@@ -248,7 +248,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `useFormattingContext` | function | 26 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
 | `withRouteCustomFields` | function | 21 | `apps/web/lib/runtime/custom-fields-server.ts`:63 | A generic record page's runtime, with its tenant's custom fields merged in. |
 | `useDialogBehavior` | function | 16 | `apps/web/app/components/ui/dialog.tsx`:130 | The behaviour half of {@link Dialog}, on its own. |
-| `useSideToast` | function | 11 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |
+| `useSideToast` | function | 12 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |
 | `formatChartValue` | function | 10 | `apps/web/app/components/charts/chart-format.ts`:47 | Render one measured number the way the tenant has asked for numbers to be rendered. |
 | `hasChartData` | function | 8 | `apps/web/app/components/charts/chart-types.ts`:97 | `true` when there is nothing to draw: no series, or every series empty. |
 | `toClaimRuntimeRecord` | function | 7 | `apps/web/lib/runtime/modules/claims-runtime-specs.ts`:528 | The claim API nests the employee and each line's type and subtype; the list columns, the record header and the line-item subgrid all read flat names. |

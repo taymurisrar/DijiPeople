@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
@@ -103,10 +105,53 @@ export class CloseBlockerDto {
   resolution!: string;
 }
 
+/**
+ * Resolving can name the decision that resolved the blocker (WP-38.S2). Without one
+ * the call behaves exactly as it always has.
+ */
+export class ResolveBlockerDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  resolution!: string;
+
+  @IsOptional()
+  @IsUUID()
+  resolvedByDecisionId?: string;
+}
+
 export class ListBlockersDto {
   @IsOptional()
   @IsIn(['OPEN', 'RESOLVED', 'CANCELLED'])
   status?: 'OPEN' | 'RESOLVED' | 'CANCELLED';
+
+  /** Raised inside [raisedFrom, raisedTo): the same cohort the trends count. */
+  @IsOptional()
+  @IsDateString()
+  raisedFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  raisedTo?: string;
+
+  /** Resolved inside [resolvedFrom, resolvedTo). */
+  @IsOptional()
+  @IsDateString()
+  resolvedFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  resolvedTo?: string;
+
+  /** Drill-through from the trends: exactly these blockers, still within the caller's reach. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').filter(Boolean) : value,
+  )
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  ids?: string[];
 
   /** Blockers that wait on me. */
   @IsOptional()
@@ -139,6 +184,25 @@ export class ListBlockersDto {
   @IsInt()
   @Min(0)
   skip?: number;
+}
+
+export class BlockerTrendsDto {
+  @IsDateString()
+  from!: string;
+
+  @IsDateString()
+  to!: string;
+
+  @IsIn(['WEEK', 'MONTH'])
+  bucket!: 'WEEK' | 'MONTH';
+
+  /** Offset of the reporting calendar from UTC, in minutes. Defaults to UTC. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-840)
+  @Max(840)
+  utcOffsetMinutes?: number;
 }
 
 export class BlockerSummaryDto {

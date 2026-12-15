@@ -97,3 +97,44 @@ export const sendTestTemplate = (id: string, body: unknown) =>
     `/email-templates/${encodeURIComponent(id)}/test-send`,
     body,
   );
+
+/* WP-04.S3. Revision history of one template. */
+export type TemplateRevisionSummary = {
+  id: string;
+  revision: number;
+  createdAt: string;
+  createdById: string | null;
+  createdByName: string | null;
+  checksum: string;
+  equalsCurrent: boolean;
+  pinnedByRuns: number;
+};
+
+export type TemplateRevisionDetail = TemplateRevisionSummary & {
+  subjectTemplate: string;
+  htmlTemplate: string;
+  textTemplate: string | null;
+};
+
+export type TemplateRevisionPage = {
+  items: TemplateRevisionSummary[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export const listTemplateRevisions = (id: string, page: number, pageSize = 20) =>
+  requestJson<TemplateRevisionPage>(
+    `/email-templates/${encodeURIComponent(id)}/revisions?page=${page}&pageSize=${pageSize}`,
+  );
+
+export const getTemplateRevision = (id: string, revisionId: string) =>
+  requestJson<TemplateRevisionDetail>(
+    `/email-templates/${encodeURIComponent(id)}/revisions/${encodeURIComponent(revisionId)}`,
+  );
+
+export const restoreTemplateRevision = (id: string, revisionId: string) =>
+  post<ListedEmailTemplate>(
+    `/email-templates/${encodeURIComponent(id)}/revisions/${encodeURIComponent(revisionId)}/restore`,
+    {},
+  );

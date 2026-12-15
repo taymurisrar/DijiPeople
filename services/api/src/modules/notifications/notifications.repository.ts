@@ -36,6 +36,25 @@ import type { EmailDeliveryLogQueryDto } from './dto/email-delivery-log-query.dt
 
 type PrismaDb = PrismaService | Prisma.TransactionClient;
 
+/** sha256 of exactly what a revision stores, so identical content is recognisable. */
+export function emailTemplateContentChecksum(template: {
+  subjectTemplate: string;
+  htmlTemplate: string;
+  textTemplate: string | null;
+  availableVariables: Prisma.JsonValue;
+}) {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        template.subjectTemplate,
+        template.htmlTemplate,
+        template.textTemplate ?? null,
+        template.availableVariables,
+      ]),
+    )
+    .digest('hex');
+}
+
 /*
  * ITEM-0182. What a tenant delivery log may show about an in-app notification:
  * that it reached a person, when, and whether it was read. Declared once so the
@@ -403,56 +422,47 @@ export class NotificationsRepository {
       availableVariables: Prisma.JsonValue;
     },
     actorUserId?: string | null,
-  ) {
-    const checksum = createHash('sha256')
-      .update(
-        JSON.stringify([
-          template.subjectTemplate,
-          template.htmlTemplate,
-          template.textTemplate ?? null,
-          template.availableVariables,
-        ]),
-      )
-      .digest('hex');
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const existing = await this.prisma.emailTemplateRevision.findFirst({
-        where: { templateId: template.id, checksum },
-        select: { id: true },
-      });
-      if (existing) return existing;
-      const last = await this.prisma.emailTemplateRevision.findFirst({
-        where: { templateId: template.id },
-        orderBy: { version: 'desc' },
-        select: { version: true },
-      });
-      try {
-        return await this.prisma.emailTemplateRevision.create({
-          data: {
-            tenantId: template.tenantId,
-            templateId: template.id,
-            version: (last?.version ?? 0) + 1,
-            subjectTemplate: template.subjectTemplate,
-            htmlTemplate: template.htmlTemplate,
-            textTemplate: template.textTemplate,
-            availableVariables:
-              template.availableVariables as Prisma.InputJsonValue,
-            checksum,
-            createdById: actorUserId ?? null,
-          },
-          select: { id: true },
-        });
-      } catch (error) {
-        // Two writers took the same next number: look again, the winner's row
-        // (or ours, with a fresh number) is there on the next pass.
-        if (
-          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-          error.code !== 'P2002'
-        ) {
-          throw error;
-        }
-      }
+    db: PrismaDb = this.prisma,
+  ): Promise<{ id: string; version: number }> {
+    /*
+     * WP-04.S3. Every writer, a workflow pin or an authoring save, takes the
+     * same per-template advisory lock inside a transaction, so two of them
+     * cannot pick the same next number. A unique-violation inside a caller's
+     * transaction would abort that transaction (an authoring save), which the
+     * old retry loop could not survive; serialising makes it unreachable.
+     */
+    if (db === this.prisma) {
+      return this.prisma.$transaction((tx) =>
+        this.ensureTemplateRevision(template, actorUserId, tx),
+      );
     }
-    throw new Error('Could not record the template revision.');
+    const checksum = emailTemplateContentChecksum(template);
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`email-template-revision:${template.id}`}))`;
+    const existing = await db.emailTemplateRevision.findFirst({
+      where: { templateId: template.id, checksum },
+      select: { id: true, version: true },
+    });
+    if (existing) return existing;
+    const last = await db.emailTemplateRevision.findFirst({
+      where: { templateId: template.id },
+      orderBy: { version: 'desc' },
+      select: { version: true },
+    });
+    return db.emailTemplateRevision.create({
+      data: {
+        tenantId: template.tenantId,
+        templateId: template.id,
+        version: (last?.version ?? 0) + 1,
+        subjectTemplate: template.subjectTemplate,
+        htmlTemplate: template.htmlTemplate,
+        textTemplate: template.textTemplate,
+        availableVariables:
+          template.availableVariables as Prisma.InputJsonValue,
+        checksum,
+        createdById: actorUserId ?? null,
+      },
+      select: { id: true, version: true },
+    });
   }
 
   /** A revision a tenant may render: its own, or a platform template's. */
@@ -463,6 +473,79 @@ export class NotificationsRepository {
         OR: [{ tenantId }, { tenantId: null }],
       },
     });
+  }
+
+  /*
+   * WP-04.S3. One page of a template's history, newest first. The caller has
+   * already established that the template is visible to the tenant; the tenant
+   * filter here is the second, independent check (a tenant's own revisions, or a
+   * platform template's, which carry no tenant).
+   */
+  async listTemplateRevisions(
+    tenantId: string,
+    templateId: string,
+    page: number,
+    pageSize: number,
+  ) {
+    const where = {
+      templateId,
+      OR: [{ tenantId }, { tenantId: null }],
+    };
+    const [total, items] = await Promise.all([
+      this.prisma.emailTemplateRevision.count({ where }),
+      this.prisma.emailTemplateRevision.findMany({
+        where,
+        orderBy: { version: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+    return { total, items };
+  }
+
+  findTemplateRevision(
+    tenantId: string,
+    templateId: string,
+    revisionId: string,
+  ) {
+    return this.prisma.emailTemplateRevision.findFirst({
+      where: {
+        id: revisionId,
+        templateId,
+        OR: [{ tenantId }, { tenantId: null }],
+      },
+    });
+  }
+
+  /** How many workflow steps in this tenant rendered each revision. */
+  async countRunsPinningRevisions(tenantId: string, revisionIds: string[]) {
+    if (revisionIds.length === 0) return new Map<string, number>();
+    const groups = await this.prisma.workflowRunStep.groupBy({
+      by: ['templateRevisionId'],
+      where: { tenantId, templateRevisionId: { in: revisionIds } },
+      _count: { _all: true },
+    });
+    return new Map(
+      groups.map((group) => [
+        group.templateRevisionId as string,
+        group._count._all,
+      ]),
+    );
+  }
+
+  /** Display names for revision authors, from this tenant's users only. */
+  async findUserDisplayNames(tenantId: string, userIds: string[]) {
+    if (userIds.length === 0) return new Map<string, string>();
+    const users = await this.prisma.user.findMany({
+      where: { tenantId, id: { in: userIds } },
+      select: { id: true, firstName: true, lastName: true },
+    });
+    return new Map(
+      users.map((user) => [
+        user.id,
+        `${user.firstName} ${user.lastName}`.trim(),
+      ]),
+    );
   }
 
   findTenantTemplateById(
@@ -521,7 +604,7 @@ export class NotificationsRepository {
         );
       }
 
-      return tx.emailTemplate.create({
+      const created = await tx.emailTemplate.create({
         data: {
           tenantId: input.tenantId,
           scopeKey,
@@ -541,6 +624,9 @@ export class NotificationsRepository {
           updatedBy: input.actorUserId,
         },
       });
+      // WP-04.S3: the first revision exists from the moment the template does.
+      await this.ensureTemplateRevision(created, input.actorUserId, tx);
+      return created;
     });
   }
 
@@ -556,16 +642,25 @@ export class NotificationsRepository {
     data: Prisma.EmailTemplateUpdateManyMutationInput,
     actorUserId: string,
   ) {
-    const result = await this.prisma.emailTemplate.updateMany({
-      where: { id: templateId, ...this.tenantOwnedTemplateWhere(tenantId) },
-      data: {
-        ...data,
-        version: { increment: 1 },
-        updatedBy: actorUserId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.emailTemplate.updateMany({
+        where: { id: templateId, ...this.tenantOwnedTemplateWhere(tenantId) },
+        data: {
+          ...data,
+          version: { increment: 1 },
+          updatedBy: actorUserId,
+        },
+      });
+      if (result.count === 0) return null;
+      const updated = await this.findTenantTemplateById(
+        tenantId,
+        templateId,
+        tx,
+      );
+      // WP-04.S3: same transaction, so a save and its revision stand or fall together.
+      if (updated) await this.ensureTemplateRevision(updated, actorUserId, tx);
+      return updated;
     });
-    if (result.count === 0) return null;
-    return this.findTenantTemplateById(tenantId, templateId);
   }
 
   async activateTenantTemplate(tenantId: string, templateId: string) {

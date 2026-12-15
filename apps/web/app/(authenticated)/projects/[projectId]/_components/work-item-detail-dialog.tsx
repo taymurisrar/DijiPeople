@@ -708,6 +708,7 @@ export function WorkItemDetailDialog({
       </div>
     </Dialog>
     <BlockerDialogs
+      canWrite={canWrite}
       onCauseRefused={(id) =>
         setCauseRefused((current) => new Set(current).add(id))
       }

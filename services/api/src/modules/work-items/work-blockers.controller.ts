@@ -23,10 +23,12 @@ import { TENANT_FEATURE_KEYS } from '../../common/constants/tenant-features';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import {
   BlockerSummaryDto,
+  BlockerTrendsDto,
   CloseBlockerDto,
   EscalateDto,
   ListBlockersDto,
   RaiseBlockerDto,
+  ResolveBlockerDto,
   SetCauseDto,
   UpdateBlockerDto,
 } from './dto/work-blocker.dto';
@@ -62,6 +64,26 @@ export class WorkBlockersController {
     @Query() query: BlockerSummaryDto,
   ) {
     return this.service.summary(user, query);
+  }
+
+  @Get('work-blockers/trends')
+  @Permissions('work-items.read')
+  @RequirePermission(ENTITY_KEYS.EMPLOYEES, 'read')
+  trends(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: BlockerTrendsDto,
+  ) {
+    return this.service.trends(user, query);
+  }
+
+  @Get('work-blockers/:id/links')
+  @Permissions('work-items.read')
+  @RequirePermission(ENTITY_KEYS.EMPLOYEES, 'read')
+  links(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.links(user, id);
   }
 
   @Get('work-items/:id/blockers')
@@ -124,9 +146,14 @@ export class WorkBlockersController {
   resolve(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: CloseBlockerDto,
+    @Body() dto: ResolveBlockerDto,
   ) {
-    return this.service.resolve(user, id, dto.resolution);
+    return this.service.resolve(
+      user,
+      id,
+      dto.resolution,
+      dto.resolvedByDecisionId,
+    );
   }
 
   @Post('work-blockers/:id/cancel')

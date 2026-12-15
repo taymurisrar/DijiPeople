@@ -28,11 +28,24 @@ export function BlockerRowActions({
   disabled?: boolean;
   onAction: (pending: BlockerPending) => void;
 }) {
-  if (!canWrite || !isOpenBlocker(blocker)) return null;
   const name = blockerName(blocker);
+  const links = (
+    <Button
+      aria-label={`Linked decisions and actions: ${name}`}
+      disabled={disabled}
+      onClick={() => onAction({ kind: "links", blocker })}
+      size="xs"
+      variant="outline"
+    >
+      Decisions and actions
+    </Button>
+  );
+  // A closed blocker keeps its history, and so keeps its linked decisions.
+  if (!canWrite || !isOpenBlocker(blocker)) return links;
 
   return (
     <>
+      {links}
       <Button
         aria-label={`Assign owner: ${name}`}
         disabled={disabled}

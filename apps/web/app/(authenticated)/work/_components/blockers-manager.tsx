@@ -10,6 +10,7 @@ import {
   DateField,
   SelectField,
 } from "@/app/components/ui/form-control";
+import { SegmentedControl } from "@/app/components/ui/segmented-control";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import { formatDate } from "@/lib/formatting-context";
 import {
@@ -36,6 +37,7 @@ import { workRequest } from "../_lib/work-client";
 import { BlockerBadges } from "./blocker-badges";
 import { BlockerDialogs, type BlockerPending } from "./blocker-dialogs";
 import { BlockerRowActions } from "./blocker-row-actions";
+import { BlockerTrendsPanel } from "./blocker-trends";
 import { SummaryTile } from "./summary-tile";
 
 const STATUS_OPTIONS = [
@@ -46,7 +48,20 @@ const STATUS_OPTIONS = [
   })),
 ];
 
-type Filters = { status: BlockerStatus | ""; mine: boolean; overdue: boolean };
+type Filters = {
+  status: BlockerStatus | "";
+  mine: boolean;
+  overdue: boolean;
+  /** Set by the trends' drill-through: exactly these blockers. */
+  ids?: string[];
+};
+
+type View = "BLOCKERS" | "TRENDS";
+
+const VIEW_OPTIONS = [
+  { value: "BLOCKERS" as const, label: "Blockers" },
+  { value: "TRENDS" as const, label: "Trends" },
+];
 
 /**
  * Blockers across the work the viewer can see. The API decides what is in reach
@@ -74,6 +89,7 @@ export function BlockersManager({
   const [total, setTotal] = useState(initialPage.total ?? 0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<View>("BLOCKERS");
   const [pending, setPending] = useState<BlockerPending | null>(null);
   const [causeRefused, setCauseRefused] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -135,8 +151,17 @@ export function BlockersManager({
   }, [loadSummary]);
 
   const change = (patch: Partial<Filters>) => {
-    const next = { ...filters, ...patch };
+    // Choosing a filter leaves a drill-through from the trends.
+    const next = { ...filters, ids: undefined, ...patch };
     setFilters(next);
+    void fetchPage(next, 0);
+  };
+
+  /** From a trend figure to the list: the same blockers, opened one by one. */
+  const drill = (ids: string[]) => {
+    const next: Filters = { status: "", mine: false, overdue: false, ids };
+    setFilters(next);
+    setView("BLOCKERS");
     void fetchPage(next, 0);
   };
 
@@ -215,6 +240,16 @@ export function BlockersManager({
 
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+      <SegmentedControl
+        label="View"
+        onChange={setView}
+        options={VIEW_OPTIONS}
+        value={view}
+      />
+      {view === "TRENDS" ? (
+        <BlockerTrendsPanel onDrill={drill} />
+      ) : (
+        <>
       <section aria-label="Blocked time summary" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         <div className="flex flex-wrap items-end gap-4">
           <DateField
@@ -340,6 +375,18 @@ export function BlockersManager({
               Show all projects
             </Button>
           ) : null}
+          {filters.ids?.length ? (
+            <>
+              <StatusPill tone="info">{`Repeat blockers: ${filters.ids.length}`}</StatusPill>
+              <Button
+                onClick={() => change({ status: "OPEN" })}
+                size="xs"
+                variant="outline"
+              >
+                Show open blockers
+              </Button>
+            </>
+          ) : null}
         </div>
 
         {error ? (
@@ -385,8 +432,11 @@ export function BlockersManager({
           ) : null}
         </div>
       </section>
+        </>
+      )}
 
       <BlockerDialogs
+        canWrite={canWrite}
         onCauseRefused={(id) =>
           setCauseRefused((current) => new Set(current).add(id))
         }

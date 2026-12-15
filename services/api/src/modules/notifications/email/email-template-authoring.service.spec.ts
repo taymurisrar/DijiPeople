@@ -69,6 +69,7 @@ function buildService(input: {
   noCustomization?: boolean;
   occupant?: EmailTemplate | null;
   keyTaken?: boolean;
+  revision?: Record<string, unknown> | null;
 }) {
   const rows = input.rows ?? [];
   const repository = {
@@ -102,6 +103,10 @@ function buildService(input: {
     ),
     activateTenantTemplate: jest.fn(),
     archiveTenantTemplate: jest.fn(),
+    findTemplateRevision: jest.fn(async () => input.revision ?? null),
+    listTemplateRevisions: jest.fn(async () => ({ total: 0, items: [] })),
+    findUserDisplayNames: jest.fn(async () => new Map()),
+    countRunsPinningRevisions: jest.fn(async () => new Map()),
     listScopeTargets: jest.fn(async () => ({
       organizations: [],
       businessUnits: [],
@@ -408,5 +413,117 @@ describe('email template customization entitlement', () => {
 
     const { items } = await service.listTemplates(USER);
     expect(items.every((item) => item.customizable === false)).toBe(true);
+  });
+});
+
+describe('EmailTemplateAuthoringService.restoreRevision', () => {
+  const revision = {
+    id: 'rev-1',
+    version: 1,
+    templateId: 'tenant-template-1',
+    subjectTemplate: 'Earlier {{payslipNumber}}',
+    htmlTemplate: '<p>Earlier wording</p>',
+    textTemplate: null,
+    checksum: 'abc',
+    createdById: null,
+    createdAt: new Date(),
+  };
+
+  it('writes the revision back through the ordinary update, audited as a restore', async () => {
+    const { service, repository, auditService } = buildService({
+      rows: [tenantRow()],
+      revision,
+    });
+
+    await service.restoreRevision(USER, 'tenant-template-1', 'rev-1');
+
+    expect(repository.findTemplateRevision).toHaveBeenCalledWith(
+      TENANT,
+      'tenant-template-1',
+      'rev-1',
+    );
+    expect(repository.updateTenantTemplate).toHaveBeenCalledWith(
+      TENANT,
+      'tenant-template-1',
+      expect.objectContaining({
+        subjectTemplate: 'Earlier {{payslipNumber}}',
+        htmlTemplate: '<p>Earlier wording</p>',
+      }),
+      'user-1',
+    );
+    expect(auditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'EMAIL_TEMPLATE_RESTORED',
+        afterSnapshot: expect.objectContaining({
+          restoredRevisionId: 'rev-1',
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('refuses without the customization entitlement, for an archived template, a system template, an unknown revision and unsafe markup', async () => {
+    const entitled = buildService({
+      rows: [tenantRow()],
+      noCustomization: true,
+      revision,
+    });
+    await expect(
+      entitled.service.restoreRevision(USER, 'tenant-template-1', 'rev-1'),
+    ).rejects.toThrow();
+
+    const archived = buildService({
+      rows: [tenantRow({ status: EmailTemplateStatus.ARCHIVED })],
+      revision,
+    });
+    await expect(
+      archived.service.restoreRevision(USER, 'tenant-template-1', 'rev-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    const system = buildService({
+      rows: [systemRow('AUTH_PASSWORD_RESET')],
+      revision,
+    });
+    await expect(
+      system.service.restoreRevision(
+        USER,
+        'system-AUTH_PASSWORD_RESET',
+        'rev-1',
+      ),
+    ).rejects.toThrow();
+
+    const missing = buildService({ rows: [tenantRow()], revision: null });
+    await expect(
+      missing.service.restoreRevision(USER, 'tenant-template-1', 'rev-1'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    const unsafe = buildService({
+      rows: [tenantRow()],
+      revision: { ...revision, htmlTemplate: '<p>x</p><script>1</script>' },
+    });
+    await expect(
+      unsafe.service.restoreRevision(USER, 'tenant-template-1', 'rev-1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    for (const built of [entitled, archived, system, missing, unsafe]) {
+      expect(built.repository.updateTenantTemplate).not.toHaveBeenCalled();
+    }
+  });
+
+  it('reads history for a tenant template and not for another tenant', async () => {
+    const { service } = buildService({
+      rows: [
+        tenantRow(),
+        tenantRow({
+          id: 'other',
+          tenantId: 'tenant-2',
+          scopeKey: 'TENANT:tenant-2',
+        }),
+      ],
+    });
+    await expect(
+      service.listRevisions(USER, 'tenant-template-1', {}),
+    ).resolves.toMatchObject({ total: 0, page: 1, pageSize: 20 });
+    await expect(
+      service.listRevisions(USER, 'other', {}),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

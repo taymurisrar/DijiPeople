@@ -331,10 +331,13 @@ export function buildBlockersQuery(input: {
   overdue?: boolean;
   workItemId?: string;
   projectId?: string;
+  /** Drill-through from the trends: exactly these blockers. */
+  ids?: readonly string[];
   take?: number;
   skip?: number;
 }): string {
   const params = new URLSearchParams();
+  if (input.ids?.length) params.set("ids", input.ids.join(","));
   if (input.status) params.set("status", input.status);
   if (input.mine) params.set("mine", "true");
   if (input.overdue) params.set("overdue", "true");

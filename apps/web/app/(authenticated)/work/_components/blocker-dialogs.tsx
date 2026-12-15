@@ -25,12 +25,13 @@ import {
 } from "../_lib/blockers";
 import { personSelectOptions, type PersonOption } from "../_lib/people";
 import { WorkRequestError, workRequest } from "../_lib/work-client";
+import { BlockerLinksDialog } from "./blocker-links-dialog";
 
 /** The dialog a blocker action opens, with the blocker it acts on. */
 export type BlockerPending =
   | { kind: "raise"; workItemId: string; workItemTitle?: string }
   | {
-      kind: "resolve" | "cancel" | "cause" | "escalate" | "assign";
+      kind: "resolve" | "cancel" | "cause" | "escalate" | "assign" | "links";
       blocker: WorkBlocker;
     };
 
@@ -132,12 +133,14 @@ async function send(
  * caller stops offering it for that blocker.
  */
 export function BlockerDialogs({
+  canWrite = false,
   onCauseRefused,
   onClose,
   onDone,
   pending,
   people,
 }: {
+  canWrite?: boolean;
   onCauseRefused?: (blockerId: string) => void;
   onClose: () => void;
   onDone: () => void;
@@ -167,6 +170,15 @@ export function BlockerDialogs({
         <CloseDialog
           blocker={pending.blocker}
           kind={pending.kind}
+          onClose={onClose}
+          onDone={done}
+        />
+      );
+    case "links":
+      return (
+        <BlockerLinksDialog
+          blocker={pending.blocker}
+          canWrite={canWrite}
           onClose={onClose}
           onDone={done}
         />

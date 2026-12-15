@@ -774,3 +774,55 @@ export async function seedForeignLaborRate(foreignTenantId: string): Promise<For
       }).then(() => undefined),
   };
 }
+
+/* ------------------------------------- a foreign e-mail template (WP-04.S3) */
+
+export type ForeignEmailTemplate = {
+  tenantId: string;
+  templateId: string;
+  revisionId: string;
+  cleanup: () => Promise<void>;
+};
+
+/**
+ * A second, real tenant holding one tenant-owned e-mail template and its first
+ * revision, so a journey can prove the history routes answer 404 for ids the
+ * caller's tenant does not own. `cleanup` removes the tenant and everything it made.
+ */
+export async function seedForeignEmailTemplate(tag: string): Promise<ForeignEmailTemplate> {
+  const slug = `e2e-xt-${tag}`.toLowerCase();
+  const ids = await withGuiDb(async (db) => {
+    const customer = await db.query(`select id from "CustomerAccount" limit 1`);
+    const tenant = await db.query(
+      `insert into "Tenant" (id, "customerAccountId", name, slug, "updatedAt") values (gen_random_uuid()::text, $1, $2, $3, now()) returning id`,
+      [customer.rows[0]?.id, `E2E XT ${tag}`, slug],
+    );
+    const tenantId = tenant.rows[0].id as string;
+    const template = await db.query(
+      `insert into "EmailTemplate"
+         (id, "tenantId", "scopeKey", "eventCode", "templateKey", name, "subjectTemplate", "htmlTemplate", "availableVariables", status, version, "isSystem", "updatedAt")
+       values (gen_random_uuid()::text, $1, $2, 'PAYSLIP_AVAILABLE', $3, 'Foreign template', 'Foreign subject', '<p>Foreign</p>', '[]'::jsonb, 'DRAFT', 1, false, now())
+       returning id`,
+      [tenantId, `TENANT:${tenantId}`, `foreign-${tag}`.toLowerCase()],
+    );
+    const revision = await db.query(
+      `insert into "EmailTemplateRevision" (id, "tenantId", "templateId", version, "subjectTemplate", "htmlTemplate", "availableVariables", checksum)
+       values (gen_random_uuid()::text, $1, $2, 1, 'Foreign subject', '<p>Foreign</p>', '[]'::jsonb, $3) returning id`,
+      [tenantId, template.rows[0].id, `foreign-${tag}`],
+    );
+    return {
+      tenantId,
+      templateId: template.rows[0].id as string,
+      revisionId: revision.rows[0].id as string,
+    };
+  });
+  return {
+    ...ids,
+    cleanup: () =>
+      withGuiDb(async (db) => {
+        await db.query(`delete from "EmailTemplateRevision" where "tenantId" = $1`, [ids.tenantId]);
+        await db.query(`delete from "EmailTemplate" where "tenantId" = $1`, [ids.tenantId]);
+        await db.query(`delete from "Tenant" where id = $1`, [ids.tenantId]);
+      }).then(() => undefined),
+  };
+}

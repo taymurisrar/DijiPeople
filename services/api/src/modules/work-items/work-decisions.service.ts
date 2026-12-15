@@ -1476,4 +1476,174 @@ export class WorkDecisionsService {
       total,
     };
   }
+
+  /**
+   * WP-38.S2. The decisions recorded against one blocker, with the actions that came
+   * out of them, filtered by the read path above: a decision the caller may not read
+   * is counted and never named, and so is an action whose work item they cannot see.
+   * The caller has already proved they may see the blocker itself.
+   */
+  async linkedToBlocker(user: AuthenticatedUser, blockerId: string) {
+    const visible = await this.decisionWhere(user, { readOnly: true });
+    const all = await this.prisma.workDecision.findMany({
+      where: { tenantId: user.tenantId, blockerId },
+      select: { id: true },
+      take: 500,
+    });
+    const shownRows = visible
+      ? await this.prisma.workDecision.findMany({
+          where: { AND: [{ tenantId: user.tenantId, blockerId }, visible] },
+          select: {
+            id: true,
+            title: true,
+            decision: true,
+            status: true,
+            decidedAt: true,
+            ownerEmployeeId: true,
+          },
+          orderBy: [{ decidedAt: 'desc' }, { id: 'asc' }],
+          take: 100,
+        })
+      : [];
+    const links = shownRows.length
+      ? await this.prisma.decisionAction.findMany({
+          where: {
+            tenantId: user.tenantId,
+            decisionId: { in: shownRows.map((d) => d.id) },
+          },
+          select: { decisionId: true, workItemId: true },
+          orderBy: { createdAt: 'asc' },
+        })
+      : [];
+    const work = links.length
+      ? await this.prisma.workItem.findMany({
+          where: {
+            tenantId: user.tenantId,
+            id: { in: links.map((l) => l.workItemId) },
+          },
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            dueAt: true,
+            ownerEmployeeId: true,
+          },
+        })
+      : [];
+    const seeable = new Set(
+      (
+        await Promise.all(
+          work.map(
+            async (w) => [w.id, await this.canSeeWorkItem(user, w.id)] as const,
+          ),
+        )
+      )
+        .filter(([, ok]) => ok)
+        .map(([id]) => id),
+    );
+    const workById = new Map(
+      work.filter((w) => seeable.has(w.id)).map((w) => [w.id, w]),
+    );
+    const peopleIds = [
+      ...new Set(
+        [
+          ...shownRows.map((d) => d.ownerEmployeeId),
+          ...[...workById.values()].map((w) => w.ownerEmployeeId),
+        ].filter((id): id is string => !!id),
+      ),
+    ];
+    const people = peopleIds.length
+      ? await this.prisma.employee.findMany({
+          where: { tenantId: user.tenantId, id: { in: peopleIds } },
+          select: { id: true, firstName: true, lastName: true },
+        })
+      : [];
+    const nameOf = (id: string | null) => {
+      const p = id ? people.find((x) => x.id === id) : undefined;
+      return p ? `${p.firstName} ${p.lastName}`.trim() : null;
+    };
+    const now = new Date();
+    const counted = await this.withCounts(user.tenantId, shownRows);
+    const openBy = new Map(counted.map((c) => [c.id, c.openActionCount]));
+    let hiddenActions = 0;
+    const decisions = shownRows.map((d) => {
+      const mine = links.filter((l) => l.decisionId === d.id);
+      const actions = mine.flatMap((l) => {
+        const w = workById.get(l.workItemId);
+        return w
+          ? [
+              {
+                workItemId: w.id,
+                title: w.title,
+                status: w.status,
+                dueAt: w.dueAt,
+                ownerEmployeeId: w.ownerEmployeeId,
+                ownerName: nameOf(w.ownerEmployeeId),
+                open: !CLOSED_ITEM.includes(w.status),
+                overdue:
+                  !CLOSED_ITEM.includes(w.status) &&
+                  w.dueAt !== null &&
+                  w.dueAt < now,
+              },
+            ]
+          : [];
+      });
+      hiddenActions += mine.length - actions.length;
+      return {
+        id: d.id,
+        title: d.title,
+        decision: d.decision,
+        status: d.status,
+        decidedAt: d.decidedAt,
+        ownerEmployeeId: d.ownerEmployeeId,
+        ownerName: nameOf(d.ownerEmployeeId),
+        actions,
+        // A count over every action of the decision, visible or not, so a hidden
+        // open action still holds a resolution back.
+        openActionCount: openBy.get(d.id) ?? 0,
+      };
+    });
+    return {
+      decisions,
+      hiddenDecisions: all.length - shownRows.length,
+      hiddenActions,
+    };
+  }
+
+  /**
+   * WP-38.S2. May this decision be named as the one that resolved the blocker? It has
+   * to be readable by the caller, recorded against THIS blocker, DECIDED, and every
+   * action that came out of it - including ones the caller cannot see - finished.
+   */
+  async assertResolvesBlocker(
+    user: AuthenticatedUser,
+    blockerId: string,
+    decisionId: string,
+  ) {
+    const decision = await this.visibleDecision(user, decisionId);
+    if (decision.blockerId !== blockerId) {
+      problem(
+        'WORK_BLOCKER_DECISION_NOT_LINKED',
+        'That decision is not recorded against this blocker.',
+      );
+    }
+    if (decision.status !== DecisionStatus.DECIDED) {
+      conflict(
+        'WORK_BLOCKER_DECISION_NOT_DECIDED',
+        'Only a decided decision can resolve a blocker.',
+      );
+    }
+    const [counted] = await this.withCounts(user.tenantId, [decision]);
+    if (counted.openActionCount > 0) {
+      conflict(
+        'WORK_BLOCKER_ACTIONS_OPEN',
+        `${counted.openActionCount} action${
+          counted.openActionCount === 1 ? '' : 's'
+        } from this decision ${
+          counted.openActionCount === 1 ? 'is' : 'are'
+        } still open.`,
+      );
+    }
+    return decision;
+  }
 }

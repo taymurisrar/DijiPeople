@@ -15,11 +15,20 @@ import type { AuthenticatedUser } from '../../common/interfaces/authenticated-re
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type {
+  BlockerTrendsDto,
   ListBlockersDto,
   RaiseBlockerDto,
   UpdateBlockerDto,
 } from './dto/work-blocker.dto';
+import {
+  buildTrends,
+  MAX_TREND_DAYS,
+  REPEAT_WINDOW_DAYS,
+} from './work-blocker-trends';
+import { WorkDecisionsService } from './work-decisions.service';
 import { WorkItemsService } from './work-items.service';
+
+const TREND_ROW_LIMIT = 20_000;
 
 /*
  * DP-MASTER WP-38.S1. Blockers: why work cannot move, who must act and by when.
@@ -95,6 +104,7 @@ export class WorkBlockersService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly items: WorkItemsService,
+    private readonly decisions: WorkDecisionsService,
   ) {}
 
   private async visibleBlocker(user: AuthenticatedUser, id: string) {
@@ -223,8 +233,27 @@ export class WorkBlockersService {
     return rows.map((row) => present(row));
   }
 
-  async list(user: AuthenticatedUser, query: ListBlockersDto) {
+  /**
+   * Blockers on work I can see, or ones that wait on me. Tenant-wide reach (an empty
+   * filter) restricts nothing: an empty relation filter inside an OR matched no row at
+   * all, so a tenant-wide reader was shown no blockers. The list and the trends share
+   * this one clause, which is what makes their figures reconcile.
+   */
+  private async accessWhere(
+    user: AuthenticatedUser,
+  ): Promise<Prisma.WorkItemBlockerWhereInput> {
     const visible = await this.items.visibilityFilter(user);
+    if (visible !== null && Object.keys(visible).length === 0) return {};
+    return {
+      OR: [
+        ...(visible === null ? [] : [{ workItem: visible }]),
+        { owner: { userId: user.userId } },
+      ],
+    };
+  }
+
+  async list(user: AuthenticatedUser, query: ListBlockersDto) {
+    const access = await this.accessWhere(user);
     const own = query.mine
       ? await this.prisma.employee.findFirst({
           where: { tenantId: user.tenantId, userId: user.userId },
@@ -234,17 +263,26 @@ export class WorkBlockersService {
     if (query.mine && !own) return { items: [], total: 0 };
     const where: Prisma.WorkItemBlockerWhereInput = {
       tenantId: user.tenantId,
-      // Blockers on work I can see, or ones that wait on me. Tenant-wide reach
-      // (an empty filter) restricts nothing: an empty relation filter inside an OR
-      // matched no row at all, so a tenant-wide reader was shown no blockers.
-      ...(visible !== null && Object.keys(visible).length === 0
-        ? {}
-        : {
-            OR: [
-              ...(visible === null ? [] : [{ workItem: visible }]),
-              { owner: { userId: user.userId } },
-            ],
-          }),
+      ...access,
+      ...(query.raisedFrom || query.raisedTo
+        ? {
+            raisedAt: {
+              ...(query.raisedFrom ? { gte: new Date(query.raisedFrom) } : {}),
+              ...(query.raisedTo ? { lt: new Date(query.raisedTo) } : {}),
+            },
+          }
+        : {}),
+      ...(query.resolvedFrom || query.resolvedTo
+        ? {
+            resolvedAt: {
+              ...(query.resolvedFrom
+                ? { gte: new Date(query.resolvedFrom) }
+                : {}),
+              ...(query.resolvedTo ? { lt: new Date(query.resolvedTo) } : {}),
+            },
+          }
+        : {}),
+      ...(query.ids?.length ? { id: { in: query.ids } } : {}),
       ...(query.status ? { status: query.status as WorkBlockerStatus } : {}),
       ...(query.mine ? { ownerEmployeeId: own?.id } : {}),
       ...(query.overdue
@@ -436,12 +474,124 @@ export class WorkBlockersService {
     });
   }
 
-  async resolve(user: AuthenticatedUser, id: string, resolution: string) {
-    return this.close(user, id, WorkBlockerStatus.RESOLVED, resolution);
+  /**
+   * Resolving WITHOUT a decision is unchanged. Naming one claims "this was resolved by
+   * a decision", and that claim is refused while any action the decision set in motion
+   * is still open (WP-38.S2): a corrective action nobody has done is not a resolution.
+   */
+  async resolve(
+    user: AuthenticatedUser,
+    id: string,
+    resolution: string,
+    resolvedByDecisionId?: string,
+  ) {
+    if (resolvedByDecisionId) {
+      const before = await this.visibleBlocker(user, id);
+      if (!(await this.canAct(user, before)))
+        throw new NotFoundException('Blocker was not found.');
+      await this.decisions.assertResolvesBlocker(
+        user,
+        id,
+        resolvedByDecisionId,
+      );
+    }
+    return this.close(
+      user,
+      id,
+      WorkBlockerStatus.RESOLVED,
+      resolution,
+      resolvedByDecisionId,
+    );
   }
 
   async cancel(user: AuthenticatedUser, id: string, reason: string) {
     return this.close(user, id, WorkBlockerStatus.CANCELLED, reason);
+  }
+
+  /** The decisions and actions recorded against one blocker, as far as the caller may see. */
+  async links(user: AuthenticatedUser, id: string) {
+    await this.visibleBlocker(user, id);
+    return {
+      blockerId: id,
+      ...(await this.decisions.linkedToBlocker(user, id)),
+    };
+  }
+
+  /**
+   * WP-38.S2. Counts and times by bucket, cause and category over exactly the blockers
+   * the list shows this caller. The cause of a delay is whatever a reviewer recorded -
+   * UNDETERMINED is reported as its own bucket and never reallocated - and blocked
+   * minutes sit beside effort, never netted out of it. No figure names a person.
+   */
+  async trends(user: AuthenticatedUser, query: BlockerTrendsDto) {
+    const from = new Date(query.from);
+    const to = new Date(query.to);
+    if (!(to > from))
+      problem('WORK_BLOCKER_PERIOD_INVALID', 'The period is empty.');
+    if (to.getTime() - from.getTime() > MAX_TREND_DAYS * 86_400_000) {
+      problem(
+        'WORK_BLOCKER_PERIOD_INVALID',
+        `Trends cover at most ${MAX_TREND_DAYS} days.`,
+      );
+    }
+    const access = await this.accessWhere(user);
+    const history = new Date(from.getTime() - REPEAT_WINDOW_DAYS * 86_400_000);
+    const rows = await this.prisma.workItemBlocker.findMany({
+      where: {
+        AND: [
+          { tenantId: user.tenantId },
+          access,
+          {
+            raisedAt: { lt: to },
+            OR: [
+              { raisedAt: { gte: history } },
+              { resolvedAt: null },
+              { resolvedAt: { gte: from } },
+            ],
+          },
+        ],
+      },
+      select: {
+        id: true,
+        workItemId: true,
+        category: true,
+        cause: true,
+        status: true,
+        raisedAt: true,
+        resolvedAt: true,
+        escalationLevel: true,
+        workItem: { select: { teamId: true } },
+      },
+      orderBy: [{ raisedAt: 'asc' }, { id: 'asc' }],
+      take: TREND_ROW_LIMIT,
+    });
+    const built = buildTrends({
+      rows: rows.map(({ workItem, ...row }) => ({
+        ...row,
+        teamId: workItem.teamId,
+      })),
+      from,
+      to,
+      bucket: query.bucket,
+      utcOffsetMinutes: query.utcOffsetMinutes,
+      now: new Date(),
+    });
+    return {
+      period: { from: from.toISOString(), to: to.toISOString() },
+      bucket: query.bucket,
+      utcOffsetMinutes: query.utcOffsetMinutes ?? 0,
+      definition: {
+        cause:
+          'RECORDED_BY_A_REVIEWER_NEVER_INFERRED_UNDETERMINED_IS_ITS_OWN_BUCKET',
+        blockedMinutes: 'BESIDE_EFFORT_NEVER_SUBTRACTED_FROM_IT',
+        blockedMinutesBasis:
+          'SUM_OF_EACH_BLOCKER_INTERVAL_CLIPPED_TO_THE_PERIOD',
+        raised: 'BLOCKERS_RAISED_IN_THE_PERIOD_EXCLUDING_CANCELLED',
+        repeat: `SAME_WORK_ITEM_OR_SAME_CATEGORY_ON_THE_SAME_TEAM_WITHIN_${REPEAT_WINDOW_DAYS}_DAYS`,
+      },
+      ...built,
+      truncated: rows.length === TREND_ROW_LIMIT,
+    };
   }
 
   private async close(
@@ -449,6 +599,7 @@ export class WorkBlockersService {
     id: string,
     status: 'RESOLVED' | 'CANCELLED',
     text: string,
+    resolvedByDecisionId?: string,
   ) {
     const before = await this.visibleBlocker(user, id);
     if (!(await this.canAct(user, before)))
@@ -504,7 +655,11 @@ export class WorkBlockersService {
           entityType: 'WorkItemBlocker',
           entityId: id,
           beforeSnapshot: { status: before.status },
-          afterSnapshot: { status: after.status, resolution: after.resolution },
+          afterSnapshot: {
+            status: after.status,
+            resolution: after.resolution,
+            ...(resolvedByDecisionId ? { resolvedByDecisionId } : {}),
+          },
         },
         tx,
       );
