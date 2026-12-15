@@ -1,4 +1,4 @@
-import { SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
+import { Prisma, SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import { AppError } from '../../common/errors/app-error';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
@@ -40,7 +40,7 @@ function outOfScope(): never {
  * the caller cannot see answers 404 there), so this only narrows further.
  */
 export async function assertCanManageProject(
-  prisma: PrismaService,
+  prisma: PrismaService | Prisma.TransactionClient,
   user: AuthenticatedUser,
   project: { projectManagerEmployeeId?: string | null },
 ): Promise<void> {
@@ -65,12 +65,17 @@ export async function assertCanManageProject(
  * Applying never mutates anything shared: apply copies the template into work items
  * on the project, so an edit reaches future applications only.
  */
+export function canEditTemplate(
+  user: AuthenticatedUser,
+  template: { createdById: string | null },
+): boolean {
+  if (holdsTenantWideLifecycle(user)) return true;
+  return !!template.createdById && template.createdById === user.userId;
+}
+
 export function assertCanEditTemplate(
   user: AuthenticatedUser,
   template: { createdById: string | null },
 ): void {
-  if (holdsTenantWideLifecycle(user)) return;
-  if (!template.createdById || template.createdById !== user.userId) {
-    outOfScope();
-  }
+  if (!canEditTemplate(user, template)) outOfScope();
 }

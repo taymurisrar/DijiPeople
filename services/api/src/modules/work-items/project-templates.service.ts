@@ -24,6 +24,7 @@ import {
 import {
   assertCanEditTemplate,
   assertCanManageProject,
+  canEditTemplate,
 } from './project-lifecycle-scope';
 import { WorkItemsService } from './work-items.service';
 
@@ -85,21 +86,29 @@ export class ProjectTemplatesService {
         tenantId: user.tenantId,
         ...(includeInactive ? {} : { isActive: true }),
       },
-      select: SELECT,
+      select: { ...SELECT, createdById: true },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: 500,
     });
-    return { items };
+    // canEdit is the server's own answer, so the UI never offers an edit the API
+    // would refuse (ADR-0034); createdById itself is not returned.
+    return {
+      items: items.map(({ createdById, ...item }) => ({
+        ...item,
+        canEdit: canEditTemplate(user, { createdById }),
+      })),
+    };
   }
 
   async findOne(user: AuthenticatedUser, id: string) {
     await this.assertProjectsEntitled(user, 'GET /project-templates/:id');
     const template = await this.prisma.projectTemplate.findFirst({
       where: { id, tenantId: user.tenantId },
-      select: SELECT,
+      select: { ...SELECT, createdById: true },
     });
     if (!template) throw new NotFoundException('Template not found.');
-    return template;
+    const { createdById, ...rest } = template;
+    return { ...rest, canEdit: canEditTemplate(user, { createdById }) };
   }
 
   async create(user: AuthenticatedUser, dto: CreateProjectTemplateDto) {
@@ -250,11 +259,16 @@ export class ProjectTemplatesService {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`project-template-run:${prefix}`}))`;
         // The project is re-read under the run lock: closing it and applying a
         // template cannot both win.
-        const locked = await tx.$queryRaw<{ status: string }[]>`
-          SELECT "status"::text AS "status" FROM "Project"
+        const locked = await tx.$queryRaw<
+          { status: string; projectManagerEmployeeId: string | null }[]
+        >`
+          SELECT "status"::text AS "status", "projectManagerEmployeeId"
+          FROM "Project"
           WHERE "id" = ${projectId} AND "tenantId" = ${tenantId}
           FOR UPDATE`;
-        if (!locked.length) throw new NotFoundException('Project not found.');
+        if (!locked[0]) throw new NotFoundException('Project not found.');
+        // The manager may have changed since the early check (ADR-0034).
+        await assertCanManageProject(tx, user, locked[0]);
         if (locked[0]?.status === 'CLOSED')
           throw new AppError('PROJECT_CLOSED');
 

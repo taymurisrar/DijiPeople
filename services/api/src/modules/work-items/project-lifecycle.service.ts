@@ -263,7 +263,7 @@ export class ProjectLifecycleService {
     );
     const tenantId = user.tenantId;
     return this.prisma.$transaction(async (tx) => {
-      const status = await this.lockProject(tx, tenantId, projectId);
+      const status = await this.lockProject(tx, user, projectId);
       const before = await tx.projectClosure.findFirst({
         where: { projectId, tenantId },
       });
@@ -346,7 +346,7 @@ export class ProjectLifecycleService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        const projectStatus = await this.lockProject(tx, tenantId, projectId);
+        const projectStatus = await this.lockProject(tx, user, projectId);
         const before = await tx.projectClosure.findFirst({
           where: { projectId, tenantId },
         });
@@ -504,7 +504,7 @@ export class ProjectLifecycleService {
     );
     const tenantId = user.tenantId;
     return this.prisma.$transaction(async (tx) => {
-      const projectStatus = await this.lockProject(tx, tenantId, projectId);
+      const projectStatus = await this.lockProject(tx, user, projectId);
       const before = await tx.projectClosure.findFirst({
         where: { projectId, tenantId },
       });
@@ -557,18 +557,28 @@ export class ProjectLifecycleService {
     };
   }
 
-  /** Row-locks the project inside the tenant; returns its status. */
+  /**
+   * Row-locks the project inside the tenant and returns its status. The caller's
+   * right to run this project's lifecycle is re-checked against the LOCKED row
+   * (ADR-0034): the project manager may have changed since the early check, and a
+   * scoped holder must not close a project that was reassigned away from them.
+   */
   private async lockProject(
     tx: Prisma.TransactionClient,
-    tenantId: string,
+    user: AuthenticatedUser,
     projectId: string,
   ) {
-    const rows = await tx.$queryRaw<{ status: string }[]>`
-      SELECT "status"::text AS "status" FROM "Project"
-      WHERE "id" = ${projectId} AND "tenantId" = ${tenantId}
+    const rows = await tx.$queryRaw<
+      { status: string; projectManagerEmployeeId: string | null }[]
+    >`
+      SELECT "status"::text AS "status", "projectManagerEmployeeId"
+      FROM "Project"
+      WHERE "id" = ${projectId} AND "tenantId" = ${user.tenantId}
       FOR UPDATE`;
-    if (!rows.length) throw new NotFoundException('Project not found.');
-    return rows[0]?.status;
+    const row = rows[0];
+    if (!row) throw new NotFoundException('Project not found.');
+    await assertCanManageProject(tx, user, row);
+    return row.status;
   }
 
   /**

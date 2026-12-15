@@ -52,6 +52,8 @@ export type ProjectTemplate = {
   definition: TemplateDefinitionBody;
   isActive: boolean;
   updatedAt: string;
+  /** The server's answer: false for a template the caller may not change. */
+  canEdit?: boolean;
 };
 
 let counter = 0;

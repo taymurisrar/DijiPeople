@@ -316,7 +316,7 @@ export class PermissionBootstrapService {
     const lifecyclePermission = permissionByKey.get(
       PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE,
     );
-    const lifecycleRoles = lifecyclePermission
+    const legacyHolders = lifecyclePermission
       ? customRoles.filter((role) =>
           role.rolePermissions.some((item) =>
             (
@@ -325,9 +325,44 @@ export class PermissionBootstrapService {
           ),
         )
       : [];
-    if (lifecyclePermission && lifecycleRoles.length > 0) {
+    // The new privilege is never wider than what the role already held on projects:
+    // it must hold an explicit projects:WRITE row above NONE (the guard demanded it
+    // before), and gets the LOWEST level among its projects CREATE/WRITE rows. A
+    // role whose legacy access level is wider than its explicit matrix rows
+    // (including NONE) therefore gains nothing.
+    const accessRank = (level: SecurityAccessLevel) =>
+      Object.values(SecurityAccessLevel).indexOf(level);
+    const projectRows =
+      legacyHolders.length > 0
+        ? await db.rolePrivilege.findMany({
+            where: {
+              tenantId,
+              roleId: { in: legacyHolders.map((role) => role.id) },
+              entityKey: ENTITY_KEYS.PROJECTS,
+              privilege: {
+                in: [SecurityPrivilege.CREATE, SecurityPrivilege.WRITE],
+              },
+            },
+            select: { roleId: true, privilege: true, accessLevel: true },
+          })
+        : [];
+    const lifecycleGrants = legacyHolders.flatMap((role) => {
+      const rows = projectRows.filter((row) => row.roleId === role.id);
+      const write = rows.find(
+        (row) => row.privilege === SecurityPrivilege.WRITE,
+      );
+      if (!write || write.accessLevel === SecurityAccessLevel.NONE) return [];
+      const levels = rows
+        .filter((row) => row.accessLevel !== SecurityAccessLevel.NONE)
+        .map((row) => row.accessLevel);
+      const lowest = levels.reduce((a, b) =>
+        accessRank(a) <= accessRank(b) ? a : b,
+      );
+      return [{ role, accessLevel: lowest }];
+    });
+    if (lifecyclePermission && lifecycleGrants.length > 0) {
       await db.rolePermission.createMany({
-        data: lifecycleRoles.map((role) => ({
+        data: lifecycleGrants.map(({ role }) => ({
           tenantId,
           roleId: role.id,
           permissionId: lifecyclePermission.id,
@@ -336,14 +371,12 @@ export class PermissionBootstrapService {
         skipDuplicates: true,
       });
       await db.rolePrivilege.createMany({
-        data: lifecycleRoles.map((role) => ({
+        data: lifecycleGrants.map(({ role, accessLevel }) => ({
           tenantId,
           roleId: role.id,
           entityKey: ENTITY_KEYS.PROJECT_LIFECYCLE,
           privilege: SecurityPrivilege.MANAGE,
-          accessLevel: legacyRoleAccessLevelToSecurityAccessLevel(
-            role.accessLevel,
-          ),
+          accessLevel,
           createdById: actorUserId,
           updatedById: actorUserId,
         })),
