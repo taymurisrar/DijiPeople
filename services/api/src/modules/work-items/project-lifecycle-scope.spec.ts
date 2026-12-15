@@ -244,7 +244,18 @@ function templateService(options: {
   const created: string[] = [];
   const tx = {
     $executeRaw: jest.fn(async () => 1),
-    $queryRaw: jest.fn(async () => [{ status: 'ACTIVE' }]),
+    // The locked row carries the project manager: scope is re-checked against it.
+    $queryRaw: jest.fn(async () => [
+      {
+        status: 'ACTIVE',
+        projectManagerEmployeeId: options.projectManagerEmployeeId ?? null,
+      },
+    ]),
+    employee: {
+      findFirst: jest.fn(async () =>
+        options.employeeId ? { id: options.employeeId } : null,
+      ),
+    },
     workItem: {
       count: jest.fn(async () => 0),
       create: jest.fn(async (args: { data: { title: string } }) => {
