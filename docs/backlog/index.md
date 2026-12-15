@@ -16,8 +16,8 @@ see [`README.md`](README.md) for why.
 | Open (active work) | 248 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 18 |
-| Completed / closed | 448 |
+| Awaiting a product decision | 16 |
+| Completed / closed | 450 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **50** |
 | **Awaiting Architect triage** | **3** |
@@ -61,14 +61,14 @@ see [`README.md`](README.md) for why.
 | IN_PROGRESS | 2 |
 | BLOCKED | 4 |
 | DEFERRED | 128 |
-| PRODUCT_DECISION | 18 |
+| PRODUCT_DECISION | 16 |
 | FIXED | 175 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 3 |
 | READY | 36 |
-| DONE | 126 |
+| DONE | 128 |
 
 ## All records
 
@@ -754,8 +754,8 @@ see [`README.md`](README.md) for why.
 | [ITEM-0242](../../docs/backlog/items/ITEM-0242-set-a-measured-statement-timeout-with-tenant-erasure-and-pay.md) | Set a measured statement_timeout with tenant-erasure and payroll exemptions, and report worker lastTickAt in readiness | TECH_DEBT | MEDIUM | P2 | DEFERRED | services/api/src/common | DEFER |
 | [ITEM-0243](../../docs/backlog/items/ITEM-0243-db-backed-e2e-for-the-nine-platform-admin-runtime-lists-and-.md) | DB-backed e2e for the nine platform-admin runtime lists and removal of the in-memory fallback path (BUG-3175 follow-up) | TECH_DEBT | MEDIUM | P2 | DEFERRED | api:platform-runtime | DEFER |
 | [ITEM-0250](../../docs/backlog/items/ITEM-0250-work-routes-have-no-plan-entitlement-gate-no-work-management.md) | Work routes have no plan entitlement gate; no work-management feature key exists | PRODUCT_DECISION | MEDIUM | P2 | DONE | — | DONE |
-| [ITEM-0251](../../docs/backlog/items/ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi.md) | HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404 | PRODUCT_DECISION | MEDIUM | P2 | PRODUCT_DECISION | — | PRODUCT_DECISION |
-| [ITEM-0254](../../docs/backlog/items/ITEM-0254-project-templates-closure-and-wbs-are-held-only-by-global-ad.md) | Project templates, closure and WBS are held only by global-admin and system-admin: managers and HR cannot manage them; System Admin holds no work-items keys | PRODUCT_DECISION | MEDIUM | P2 | PRODUCT_DECISION | — | PRODUCT_DECISION |
+| [ITEM-0251](../../docs/backlog/items/ITEM-0251-hr-cannot-read-project-labor-cost-hr-holds-no-projects-privi.md) | HR cannot read project labor cost: HR holds no projects privilege so /work-labor-cost answers 404 | PRODUCT_DECISION | MEDIUM | P2 | DONE | — | DONE |
+| [ITEM-0254](../../docs/backlog/items/ITEM-0254-project-templates-closure-and-wbs-are-held-only-by-global-ad.md) | Project templates, closure and WBS are held only by global-admin and system-admin: managers and HR cannot manage them; System Admin holds no work-items keys | PRODUCT_DECISION | MEDIUM | P2 | DONE | — | DONE |
 | [ITEM-0021](../../docs/backlog/items/ITEM-0021-mechanical-guard-against-country-and-currency-literals-in-fr.md) | Mechanical guard against country and currency literals in frontends | TEST_GAP | LOW | P2 | DONE | scripts, apps/landing, apps/web, apps/admin | DONE |
 | [ITEM-0023](../../docs/backlog/items/ITEM-0023-tenant-dataregion-populated-from-market-at-provisioning.md) | Tenant.dataRegion populated from market at provisioning | FOLLOW_UP | LOW | P2 | READY | services/api/prisma, api:tenant-control-plane | PLAN_REQUIRED |
 | [ITEM-0024](../../docs/backlog/items/ITEM-0024-landing-depends-on-lucide-react-without-declaring-it.md) | Landing depends on lucide-react without declaring it | TECH_DEBT | LOW | P2 | DONE | apps/landing | DONE |

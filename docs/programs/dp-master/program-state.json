@@ -180,6 +180,26 @@
       "blocks": [
         "WP-17 rollout"
       ]
+    },
+    {
+      "id": "D-ITEM-0251",
+      "status": "APPROVED",
+      "title": "HR gets no default project labor-cost access; project cost is its own privilege project-costs (READ/MANAGE), separate from labor-rates",
+      "blocks": [
+        "WP-15.S2"
+      ],
+      "approvedOption": "Dedicated project-costs entity; CEO and admins read, MANAGE admins only",
+      "approvedOn": "2026-12-15",
+      "adr": "ADR-0033"
+    },
+    {
+      "id": "D-ITEM-0254",
+      "status": "APPROVED",
+      "title": "Project templates, apply-template and closure move to project-lifecycle.manage, project-scoped for the Manager; HR none; templates editable by creator or tenant-wide holders",
+      "blocks": [],
+      "approvedOption": "Narrow project-scoped privilege plus backfill for custom roles",
+      "approvedOn": "2026-12-15",
+      "adr": "ADR-0034"
     }
   ],
   "risks": [

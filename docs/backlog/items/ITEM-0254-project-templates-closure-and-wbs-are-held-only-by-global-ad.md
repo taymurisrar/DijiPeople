@@ -3,18 +3,18 @@ ID: ITEM-0254
 aliases: [ITEM-0254]
 Title: Project templates, closure and WBS are held only by global-admin and system-admin: managers and HR cannot manage them; System Admin holds no work-items keys
 Type: PRODUCT_DECISION
-Status: PRODUCT_DECISION
+Status: DONE
 Priority: P2
 Severity: MEDIUM
 AffectedModules: []
 Source: ARCHITECT
 OwnerAgent: architect
-ArchitectDisposition: PRODUCT_DECISION
+ArchitectDisposition: DONE
 CreatedAt: 2026-12-14
-UpdatedAt: 2026-12-14
+UpdatedAt: 2026-12-15
 RelatedBug: 
 RelatedQA: 
-RelatedADR: 
+RelatedADR: ADR-0034
 RelatedImplementation:
 TargetMilestone: 
 BlockedBy: 
@@ -64,3 +64,7 @@ Wikilinks to related bugs, items, modules and decisions.
   block is regenerated and a hand-written link inside it is lost.
 
 <!-- GRAPH:END -->
+
+## Resolution
+
+Owner decision 2026-12-15, implemented on agent/dp-master-wp01-baseline. See ADR-0034.
