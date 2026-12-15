@@ -314,11 +314,11 @@
         "high": 8
       },
       "remainingSessions": {
-        "low": 3,
-        "high": 6,
+        "low": 2,
+        "high": 5,
         "asOf": "2026-12-13",
-        "integratedSlices": 2,
-        "openSlices": 1
+        "integratedSlices": 3,
+        "openSlices": 0
       }
     },
     {
@@ -1242,11 +1242,11 @@
         "high": 8
       },
       "remainingSessions": {
-        "low": 4,
-        "high": 7,
+        "low": 3,
+        "high": 6,
         "asOf": "2026-12-13",
-        "integratedSlices": 1,
-        "openSlices": 0
+        "integratedSlices": 2,
+        "openSlices": 1
       }
     }
   ],
@@ -1665,9 +1665,9 @@
         "WP-02.S1"
       ],
       "workstream": "A",
-      "status": "ACCEPTED",
+      "status": "INTEGRATED",
       "evidence": "API: blockers with category, cause (UNDETERMINED by default, never inferred; set only by a reviewer who is not a party to the delay), owner, due date, escalation (bounded at 3, race-safe), resolve/cancel (concurrent closers collapse to one; the last close frees the item), visibility for the person a blocker waits on, blocked-time summary by cause and category beside effort; work-blockers.e2e-spec 7 tests; mutation: removing the party check fails the cause test. NOT yet: downtime tied to schedules/WP-30 intervals, cross-team routing, root-cause analysis and corrective actions (WP-37 links). | UI: /work/blockers (filters, summary by cause with undetermined and worker-controllable rows distinct, paging), blocker section and hours section in the work item panel, project blockers strip. BROWSER (Flow S 20/20 twice): raise moves the item to Blocked with cause shown as text (never pre-filled), the employee cannot set the cause, escalation stops at 3, resolve frees the item, the person a blocker waits on sees only that item; axe: no serious/critical violations on 9 screens plus dialogs. | 2026-12-17: remaining S1 scope delivered by WP-38.S2 (linked decisions/actions, accountability trends, downtime intervals reconciled with utilization blocked minutes); cross-team routing and equipment-downtime events registered as WP-38.S3.",
-      "integratedSha": "34899bfa"
+      "integratedSha": "8324e843"
     },
     {
       "id": "WP-28.S1",
@@ -1922,8 +1922,9 @@
         "WP-04.S2"
       ],
       "workstream": "C",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-17: template revision history and restore. Every authoring save (create, update, restore) records a content-addressed revision inside the same transaction with a per-template advisory lock (identical content reuses a revision, so restoring older content makes that revision Current again while the template version still increments); GET .../revisions (paged, newest first: author name, short checksum, equalsCurrent, pinnedByRuns), GET .../revisions/:id, POST .../revisions/:id/restore through the normal update path (version +1, sanitiser re-run, EMAIL_TEMPLATE_RESTORED audit with before/after; refuses ARCHIVED 409, system template 403, cross-tenant 404, markup the sanitiser would change 400; never writes to a revision row). History dialog in the editor with shared confirm dialog; ErrorBanner now announces errors (role=alert). email-template-history.e2e 12 tests incl. a workflow-pinned revision still rendering its own content after a restore; mutations: drop tenant filter on revision get, let ensureTemplateRevision rewrite a row (2 fail), drop the ARCHIVED refusal. Browser Flow V4 11/11 twice on dp_master_utf8_gui (UTF8 verified): admin edit twice -> 3 revisions -> view -> restore, employee/manager refused, Starter refused / Growth allowed, cross-tenant 404, 3 viewports, axe, focus trap/Escape, keyboard restore. NOT covered in browser: the Used by N runs pill, a read-only user opening the dialog, a second page of history (API e2e only)."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-17: template revision history and restore. Every authoring save (create, update, restore) records a content-addressed revision inside the same transaction with a per-template advisory lock (identical content reuses a revision, so restoring older content makes that revision Current again while the template version still increments); GET .../revisions (paged, newest first: author name, short checksum, equalsCurrent, pinnedByRuns), GET .../revisions/:id, POST .../revisions/:id/restore through the normal update path (version +1, sanitiser re-run, EMAIL_TEMPLATE_RESTORED audit with before/after; refuses ARCHIVED 409, system template 403, cross-tenant 404, markup the sanitiser would change 400; never writes to a revision row). History dialog in the editor with shared confirm dialog; ErrorBanner now announces errors (role=alert). email-template-history.e2e 12 tests incl. a workflow-pinned revision still rendering its own content after a restore; mutations: drop tenant filter on revision get, let ensureTemplateRevision rewrite a row (2 fail), drop the ARCHIVED refusal. Browser Flow V4 11/11 twice on dp_master_utf8_gui (UTF8 verified): admin edit twice -> 3 revisions -> view -> restore, employee/manager refused, Starter refused / Growth allowed, cross-tenant 404, 3 viewports, axe, focus trap/Escape, keyboard restore. NOT covered in browser: the Used by N runs pill, a read-only user opening the dialog, a second page of history (API e2e only).",
+      "integratedSha": "8324e843"
     },
     {
       "id": "WP-28.S4",
@@ -1986,8 +1987,9 @@
         "WP-28.S1"
       ],
       "workstream": "B",
-      "status": "ACCEPTED",
-      "evidence": "2026-12-17: GET /work-blockers/:id/links (decisions + actions visible to the caller, hidden ones counted not named; a hidden open action still counts), resolve-by-decision (resolvedByDecisionId must be a visible DECIDED decision linked to the blocker; refused WORK_BLOCKER_ACTIONS_OPEN while any action is open, hidden ones included; resolving without a decision unchanged), GET /work-blockers/trends (Monday-start weeks or calendar months in a UTC offset, <=365 days; raised/open/resolved/cancelled/escalated, mean and median resolution, blocked minutes beside effort never netted, by cause/category/cause class with UNDETERMINED its own row never reallocated, repeat blockers with drill ids); list and trends share one access clause and trends reconcile with the list status by status for four roles; one blocker's minutes read identically in trends and /work-utilization blockedMinutes while recognisedMinutes is unchanged. work-blocker-links-trends.e2e 13 tests (hand-calculated fixture: 6 raised, 6 resolved, 18,855 blocked minutes, mean 142.5, median 120, 4 repeats); mutations (5): net blocked time out of utilization, reallocate UNDETERMINED, skip open-actions guard, Sunday week start, name a hidden action. Browser Flow V5 19/19 twice on dp_master_utf8_gui (UTF8 verified). NOT done: UI trends use UTC days (offset is API-only); no project filter on trends."
+      "status": "INTEGRATED",
+      "evidence": "2026-12-17: GET /work-blockers/:id/links (decisions + actions visible to the caller, hidden ones counted not named; a hidden open action still counts), resolve-by-decision (resolvedByDecisionId must be a visible DECIDED decision linked to the blocker; refused WORK_BLOCKER_ACTIONS_OPEN while any action is open, hidden ones included; resolving without a decision unchanged), GET /work-blockers/trends (Monday-start weeks or calendar months in a UTC offset, <=365 days; raised/open/resolved/cancelled/escalated, mean and median resolution, blocked minutes beside effort never netted, by cause/category/cause class with UNDETERMINED its own row never reallocated, repeat blockers with drill ids); list and trends share one access clause and trends reconcile with the list status by status for four roles; one blocker's minutes read identically in trends and /work-utilization blockedMinutes while recognisedMinutes is unchanged. work-blocker-links-trends.e2e 13 tests (hand-calculated fixture: 6 raised, 6 resolved, 18,855 blocked minutes, mean 142.5, median 120, 4 repeats); mutations (5): net blocked time out of utilization, reallocate UNDETERMINED, skip open-actions guard, Sunday week start, name a hidden action. Browser Flow V5 19/19 twice on dp_master_utf8_gui (UTF8 verified). NOT done: UI trends use UTC days (offset is API-only); no project filter on trends.",
+      "integratedSha": "8324e843"
     },
     {
       "id": "WP-38.S3",
@@ -2027,15 +2029,15 @@
     "bug": "BUG-4774",
     "backlogItem": "ITEM-0245"
   },
-  "integratedSha": "4a2358b1",
+  "integratedSha": "8324e843",
   "reforecast": {
     "asOf": "2026-12-13",
-    "basis": "48 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.53 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
+    "basis": "50 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.63 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
     "caveat": "Assumption-based. WP estimates were set before audit depth reached most WPs; R1 (window 2026-12-01..2026-12-07) was missed. Releases are sequential in this model; parallel streams are already inside the observed rate. Human G4 review, legal text (OD-DLP-POLICY-TEXT) and Render capacity are outside it.",
-    "observedSlicesPerDay": 2.53,
+    "observedSlicesPerDay": 2.63,
     "remainingTotal": {
-      "low": 208,
-      "high": 380
+      "low": 206,
+      "high": 378
     },
     "continuous": {
       "low": 0,
@@ -2044,15 +2046,15 @@
     "releases": {
       "R2": {
         "remainingSessions": {
-          "low": 31,
-          "high": 70
+          "low": 29,
+          "high": 68
         },
         "cumulativeSessions": {
-          "low": 31,
-          "high": 70
+          "low": 29,
+          "high": 68
         },
-        "earliestAtObservedRate": "2026-12-26",
-        "latestAtObservedRate": "2027-01-10"
+        "earliestAtObservedRate": "2026-12-25",
+        "latestAtObservedRate": "2027-01-08"
       },
       "R3": {
         "remainingSessions": {
@@ -2060,11 +2062,11 @@
           "high": 53
         },
         "cumulativeSessions": {
-          "low": 62,
-          "high": 123
+          "low": 60,
+          "high": 121
         },
-        "earliestAtObservedRate": "2027-01-07",
-        "latestAtObservedRate": "2027-01-31"
+        "earliestAtObservedRate": "2027-01-05",
+        "latestAtObservedRate": "2027-01-29"
       },
       "R4": {
         "remainingSessions": {
@@ -2072,11 +2074,11 @@
           "high": 53
         },
         "cumulativeSessions": {
-          "low": 89,
-          "high": 176
+          "low": 87,
+          "high": 174
         },
-        "earliestAtObservedRate": "2027-01-18",
-        "latestAtObservedRate": "2027-02-21"
+        "earliestAtObservedRate": "2027-01-16",
+        "latestAtObservedRate": "2027-02-18"
       },
       "R5": {
         "remainingSessions": {
@@ -2084,11 +2086,11 @@
           "high": 82
         },
         "cumulativeSessions": {
-          "low": 139,
-          "high": 258
+          "low": 137,
+          "high": 256
         },
-        "earliestAtObservedRate": "2027-02-06",
-        "latestAtObservedRate": "2027-03-25"
+        "earliestAtObservedRate": "2027-02-04",
+        "latestAtObservedRate": "2027-03-21"
       },
       "R6": {
         "remainingSessions": {
@@ -2096,11 +2098,11 @@
           "high": 42
         },
         "cumulativeSessions": {
-          "low": 163,
-          "high": 300
+          "low": 161,
+          "high": 298
         },
-        "earliestAtObservedRate": "2027-02-16",
-        "latestAtObservedRate": "2027-04-11"
+        "earliestAtObservedRate": "2027-02-13",
+        "latestAtObservedRate": "2027-04-06"
       },
       "R7": {
         "remainingSessions": {
@@ -2108,11 +2110,11 @@
           "high": 71
         },
         "cumulativeSessions": {
-          "low": 204,
-          "high": 371
+          "low": 202,
+          "high": 369
         },
-        "earliestAtObservedRate": "2027-03-04",
-        "latestAtObservedRate": "2027-05-09"
+        "earliestAtObservedRate": "2027-02-28",
+        "latestAtObservedRate": "2027-05-03"
       }
     }
   }
