@@ -5,13 +5,10 @@ import {
   SecurityAccessLevel,
   SecurityPrivilege,
 } from '@prisma/client';
-import {
-  FOUNDATION_PERMISSION_DEFINITIONS,
-  PERMISSION_KEYS,
-} from '../../common/constants/permissions';
+import { FOUNDATION_PERMISSION_DEFINITIONS } from '../../common/constants/permissions';
 import {
   ENTITY_KEYS,
-  PROJECT_LIFECYCLE_BACKFILL_SOURCE_KEYS,
+  PROJECT_LIFECYCLE_BACKFILL_MAP,
   SYSTEM_ROLE_DEFINITIONS,
   SYSTEM_ROLE_MISC_PERMISSIONS,
   SYSTEM_ROLE_PRIVILEGES,
@@ -311,58 +308,58 @@ export class PermissionBootstrapService {
     }
 
     // ITEM-0254 (ADR-0034): templates, apply-template and closure moved from
-    // projects.update/create to project-lifecycle.manage. A custom role that held the
-    // old keys keeps the routes, at its own access level; additive only.
-    const lifecyclePermission = permissionByKey.get(
-      PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE,
-    );
-    const legacyHolders = lifecyclePermission
-      ? customRoles.filter((role) =>
-          role.rolePermissions.some((item) =>
-            (
-              PROJECT_LIFECYCLE_BACKFILL_SOURCE_KEYS as readonly string[]
-            ).includes(item.permission.key),
+    // projects.create/update to project-lifecycle.create/update. Backfill is
+    // ACTION-level so nothing is widened: projects.create (with an explicit
+    // projects:CREATE row above NONE) yields only project-lifecycle.create at that
+    // row's level; projects.update (with an explicit projects:WRITE row above NONE)
+    // yields only project-lifecycle.update at that row's level. The two are
+    // independent, never wider than the matching projects row, additive only.
+    const lifecycleRoleIds = customRoles
+      .filter((role) =>
+        role.rolePermissions.some((item) =>
+          PROJECT_LIFECYCLE_BACKFILL_MAP.some(
+            (mapping) => mapping.legacyKey === item.permission.key,
           ),
-        )
-      : [];
-    // The new privilege is never wider than what the role already held on projects:
-    // it must hold an explicit projects:WRITE row above NONE (the guard demanded it
-    // before), and gets the LOWEST level among its projects CREATE/WRITE rows. A
-    // role whose legacy access level is wider than its explicit matrix rows
-    // (including NONE) therefore gains nothing.
-    const accessRank = (level: SecurityAccessLevel) =>
-      Object.values(SecurityAccessLevel).indexOf(level);
+        ),
+      )
+      .map((role) => role.id);
     const projectRows =
-      legacyHolders.length > 0
+      lifecycleRoleIds.length > 0
         ? await db.rolePrivilege.findMany({
             where: {
               tenantId,
-              roleId: { in: legacyHolders.map((role) => role.id) },
+              roleId: { in: lifecycleRoleIds },
               entityKey: ENTITY_KEYS.PROJECTS,
               privilege: {
-                in: [SecurityPrivilege.CREATE, SecurityPrivilege.WRITE],
+                in: PROJECT_LIFECYCLE_BACKFILL_MAP.map(
+                  (item) => item.projectsPrivilege,
+                ),
               },
             },
             select: { roleId: true, privilege: true, accessLevel: true },
           })
         : [];
-    const lifecycleGrants = legacyHolders.flatMap((role) => {
-      const rows = projectRows.filter((row) => row.roleId === role.id);
-      const write = rows.find(
-        (row) => row.privilege === SecurityPrivilege.WRITE,
+    for (const mapping of PROJECT_LIFECYCLE_BACKFILL_MAP) {
+      const lifecyclePermission = permissionByKey.get(
+        mapping.lifecyclePermissionKey,
       );
-      if (!write || write.accessLevel === SecurityAccessLevel.NONE) return [];
-      const levels = rows
-        .filter((row) => row.accessLevel !== SecurityAccessLevel.NONE)
-        .map((row) => row.accessLevel);
-      const lowest = levels.reduce((a, b) =>
-        accessRank(a) <= accessRank(b) ? a : b,
-      );
-      return [{ role, accessLevel: lowest }];
-    });
-    if (lifecyclePermission && lifecycleGrants.length > 0) {
+      if (!lifecyclePermission) continue;
+      const grants = customRoles.flatMap((role) => {
+        const heldLegacy = role.rolePermissions.some(
+          (item) => item.permission.key === mapping.legacyKey,
+        );
+        if (!heldLegacy) return [];
+        const row = projectRows.find(
+          (candidate) =>
+            candidate.roleId === role.id &&
+            candidate.privilege === mapping.projectsPrivilege,
+        );
+        if (!row || row.accessLevel === SecurityAccessLevel.NONE) return [];
+        return [{ role, accessLevel: row.accessLevel }];
+      });
+      if (grants.length === 0) continue;
       await db.rolePermission.createMany({
-        data: lifecycleGrants.map(({ role }) => ({
+        data: grants.map(({ role }) => ({
           tenantId,
           roleId: role.id,
           permissionId: lifecyclePermission.id,
@@ -371,11 +368,11 @@ export class PermissionBootstrapService {
         skipDuplicates: true,
       });
       await db.rolePrivilege.createMany({
-        data: lifecycleGrants.map(({ role, accessLevel }) => ({
+        data: grants.map(({ role, accessLevel }) => ({
           tenantId,
           roleId: role.id,
           entityKey: ENTITY_KEYS.PROJECT_LIFECYCLE,
-          privilege: SecurityPrivilege.MANAGE,
+          privilege: mapping.lifecyclePrivilege,
           accessLevel,
           createdById: actorUserId,
           updatedById: actorUserId,

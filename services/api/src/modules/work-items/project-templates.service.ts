@@ -150,7 +150,12 @@ export class ProjectTemplatesService {
         },
         tx,
       );
-      return created;
+      // The creator can always edit their own template; the same server answer the
+      // list and detail reads give, so the UI needs no second request.
+      return {
+        ...created,
+        canEdit: canEditTemplate(user, { createdById: user.userId }),
+      };
     });
   }
 
@@ -202,7 +207,10 @@ export class ProjectTemplatesService {
         },
         tx,
       );
-      return updated;
+      return {
+        ...updated,
+        canEdit: canEditTemplate(user, { createdById: before.createdById }),
+      };
     });
   }
 

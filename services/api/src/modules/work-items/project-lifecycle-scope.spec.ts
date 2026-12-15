@@ -38,7 +38,7 @@ import { ProjectTemplatesController } from './project-templates.controller';
 import { ProjectTemplatesService } from './project-templates.service';
 
 /*
- * ITEM-0254 (ADR-0034) and ITEM-0251 (ADR-0033). The scope of project-lifecycle.manage
+ * ITEM-0254 (ADR-0034) and ITEM-0251 (ADR-0033). The scope of project-lifecycle.create/update
  * is decided in the service, not the guard, so these exercise the services with the
  * real decision functions and mocked storage.
  */
@@ -81,8 +81,11 @@ const MANAGER = userOf(ROLE_KEYS.MANAGER, 'user-manager');
 const ADMIN = userOf(ROLE_KEYS.SYSTEM_ADMIN, 'user-admin');
 const TENANT_WIDE_CUSTOM = customUser(
   'user-custom',
-  ['project-lifecycle.manage'],
-  [[ENTITY_KEYS.PROJECT_LIFECYCLE, 'MANAGE', SecurityAccessLevel.TENANT]],
+  ['project-lifecycle.create', 'project-lifecycle.update'],
+  [
+    [ENTITY_KEYS.PROJECT_LIFECYCLE, 'CREATE', SecurityAccessLevel.TENANT],
+    [ENTITY_KEYS.PROJECT_LIFECYCLE, 'WRITE', SecurityAccessLevel.TENANT],
+  ],
 );
 
 function prismaWithEmployee(employeeId: string | null) {
@@ -115,6 +118,53 @@ describe('who holds project-lifecycle tenant-wide', () => {
     expect(holdsTenantWideLifecycle(userOf(ROLE_KEYS.EMPLOYEE, 'e'))).toBe(
       false,
     );
+  });
+});
+
+describe('tenant-wide is decided per action', () => {
+  const createOnlyTenant = customUser(
+    'u-c',
+    ['project-lifecycle.create'],
+    [[ENTITY_KEYS.PROJECT_LIFECYCLE, 'CREATE', SecurityAccessLevel.TENANT]],
+  );
+  const updateOnlyTenant = customUser(
+    'u-u',
+    ['project-lifecycle.update'],
+    [[ENTITY_KEYS.PROJECT_LIFECYCLE, 'WRITE', SecurityAccessLevel.TENANT]],
+  );
+
+  it('CREATE at TENANT is tenant-wide for creating, and does not widen apply/close/edit', async () => {
+    expect(holdsTenantWideLifecycle(createOnlyTenant, 'CREATE' as never)).toBe(
+      true,
+    );
+    expect(holdsTenantWideLifecycle(createOnlyTenant)).toBe(false);
+    const prisma = prismaWithEmployee('someone-else');
+    expect(
+      await refusal(
+        assertCanManageProject(prisma as never, createOnlyTenant, {
+          projectManagerEmployeeId: 'emp-1',
+        }),
+      ),
+    ).toBeInstanceOf(AppError);
+    expect(() =>
+      assertCanEditTemplate(createOnlyTenant, { createdById: 'x' }),
+    ).toThrow();
+  });
+
+  it('WRITE at TENANT is tenant-wide for apply/close/edit, and does not make creating tenant-wide', async () => {
+    expect(holdsTenantWideLifecycle(updateOnlyTenant)).toBe(true);
+    expect(holdsTenantWideLifecycle(updateOnlyTenant, 'CREATE' as never)).toBe(
+      false,
+    );
+    await expect(
+      assertCanManageProject(
+        prismaWithEmployee(null) as never,
+        updateOnlyTenant,
+        {
+          projectManagerEmployeeId: 'emp-1',
+        },
+      ),
+    ).resolves.toBeUndefined();
   });
 });
 
@@ -560,7 +610,8 @@ describe('custom roles and the role-privilege catalog', () => {
     for (const [entity, privilege, key] of [
       ['project-costs', 'READ', PERMISSION_KEYS.PROJECT_COSTS_READ],
       ['project-costs', 'MANAGE', PERMISSION_KEYS.PROJECT_COSTS_MANAGE],
-      ['project-lifecycle', 'MANAGE', PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE],
+      ['project-lifecycle', 'CREATE', PERMISSION_KEYS.PROJECT_LIFECYCLE_CREATE],
+      ['project-lifecycle', 'WRITE', PERMISSION_KEYS.PROJECT_LIFECYCLE_UPDATE],
     ] as const) {
       expect(keys.has(key)).toBe(true);
       expect(matrixPrivilegeToPermissionKey(entity, privilege)).toBe(key);
@@ -652,11 +703,18 @@ describe('custom roles and the role-privilege catalog', () => {
     expect(prisma.project.findFirst).not.toHaveBeenCalled();
   });
 
-  it('a custom role granted project-lifecycle.manage reaches the manage routes, and project-costs.manage reaches nothing today', () => {
+  it('a custom role granted project-lifecycle.create/update reaches the lifecycle routes, and project-costs.manage reaches nothing today', () => {
     const lifecycle = customUser(
       'user-l',
-      ['project-lifecycle.manage', 'work-items.write'],
-      [[ENTITY_KEYS.PROJECT_LIFECYCLE, 'MANAGE', SecurityAccessLevel.TENANT]],
+      [
+        'project-lifecycle.create',
+        'project-lifecycle.update',
+        'work-items.write',
+      ],
+      [
+        [ENTITY_KEYS.PROJECT_LIFECYCLE, 'CREATE', SecurityAccessLevel.TENANT],
+        [ENTITY_KEYS.PROJECT_LIFECYCLE, 'WRITE', SecurityAccessLevel.TENANT],
+      ],
     );
     for (const handler of ['apply', 'start', 'close', 'reopen']) {
       expect(reaches(lifecycle, ProjectLifecycleController, handler)).toBe(

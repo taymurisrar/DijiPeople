@@ -10,7 +10,9 @@ import { PermissionBootstrapService } from './permission-bootstrap.service';
 
 /*
  * ITEM-0254 (ADR-0034): the project-lifecycle backfill must never widen a custom
- * role beyond what its explicit projects rows already granted.
+ * role beyond what its explicit projects rows already granted, and is ACTION-level:
+ * projects.create yields only project-lifecycle.create, projects.update only
+ * project-lifecycle.update, each at its own projects row's level.
  */
 type Row = [SecurityPrivilege, SecurityAccessLevel];
 
@@ -27,8 +29,12 @@ async function runBackfill(
   roles: ReturnType<typeof customRole>[],
   projectRows: Record<string, Row[]>,
 ) {
-  const rolePrivilegeCreateMany = jest.fn(async () => ({ count: 1 }));
-  const rolePermissionCreateMany = jest.fn(async () => ({ count: 1 }));
+  const rolePrivilegeCreateMany = jest.fn(async (_args: unknown) => ({
+    count: 1,
+  }));
+  const rolePermissionCreateMany = jest.fn(async (_args: unknown) => ({
+    count: 1,
+  }));
   const rolePrivilegeFindMany = jest.fn(
     async (args: { where: { roleId: { in: string[] } } }) =>
       args.where.roleId.in.flatMap((roleId) =>
@@ -43,7 +49,8 @@ async function runBackfill(
     permission: {
       createMany: jest.fn(),
       findMany: jest.fn(async () => [
-        { id: 'perm-lifecycle', key: PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE },
+        { id: 'perm-create', key: PERMISSION_KEYS.PROJECT_LIFECYCLE_CREATE },
+        { id: 'perm-update', key: PERMISSION_KEYS.PROJECT_LIFECYCLE_UPDATE },
       ]),
     },
     role: {
@@ -82,7 +89,9 @@ async function runBackfill(
     .flatMap(
       (call) => (call[0] as { data: Array<Record<string, unknown>> }).data,
     )
-    .filter((row) => row.permissionId === 'perm-lifecycle');
+    .filter((row) =>
+      ['perm-create', 'perm-update'].includes(String(row.permissionId)),
+    );
   return { lifecycleRows, lifecycleCalls, permissionGrants };
 }
 
@@ -99,13 +108,20 @@ describe('project-lifecycle backfill for custom roles', () => {
     expect(result.permissionGrants).toEqual([]);
   });
 
-  it('gives nothing when projects:WRITE is explicitly NONE, even with a wide role access level', async () => {
+  it('gives nothing when the matching projects row is explicitly NONE, even with a wide role access level', async () => {
     const result = await runBackfill(
-      [customRole('r1', ['projects.update'], RoleAccessLevel.TENANT)],
+      [
+        customRole('r1', ['projects.update'], RoleAccessLevel.TENANT),
+        customRole('r2', ['projects.create'], RoleAccessLevel.TENANT),
+      ],
       {
         r1: [
           [W, SecurityAccessLevel.NONE],
           [C, SecurityAccessLevel.TENANT],
+        ],
+        r2: [
+          [C, SecurityAccessLevel.NONE],
+          [W, SecurityAccessLevel.TENANT],
         ],
       },
     );
@@ -113,7 +129,7 @@ describe('project-lifecycle backfill for custom roles', () => {
     expect(result.permissionGrants).toEqual([]);
   });
 
-  it('gives the LOWEST of the CREATE/WRITE levels (BUSINESS_UNIT, not TENANT)', async () => {
+  it('projects.update + WRITE row gives ONLY project-lifecycle WRITE, at the WRITE row level, never CREATE', async () => {
     const result = await runBackfill(
       [customRole('r1', ['projects.update'], RoleAccessLevel.TENANT)],
       {
@@ -128,55 +144,112 @@ describe('project-lifecycle backfill for custom roles', () => {
       tenantId: 'tenant-a',
       roleId: 'r1',
       entityKey: ENTITY_KEYS.PROJECT_LIFECYCLE,
-      privilege: SecurityPrivilege.MANAGE,
+      privilege: SecurityPrivilege.WRITE,
       accessLevel: SecurityAccessLevel.BUSINESS_UNIT,
     });
     expect(result.permissionGrants).toHaveLength(1);
+    expect(result.permissionGrants[0]).toMatchObject({
+      roleId: 'r1',
+      permissionId: 'perm-update',
+    });
   });
 
-  it('gives TENANT to a role whose WRITE row is TENANT', async () => {
+  it('projects.create + CREATE row gives ONLY project-lifecycle CREATE, at the CREATE row level, never WRITE', async () => {
     const result = await runBackfill(
       [customRole('r1', ['projects.create'], RoleAccessLevel.USER)],
-      { r1: [[W, SecurityAccessLevel.TENANT]] },
+      {
+        r1: [
+          [C, SecurityAccessLevel.TENANT],
+          [W, SecurityAccessLevel.TENANT],
+        ],
+      },
     );
+    expect(result.lifecycleRows).toHaveLength(1);
     expect(result.lifecycleRows[0]).toMatchObject({
       roleId: 'r1',
+      privilege: SecurityPrivilege.CREATE,
       accessLevel: SecurityAccessLevel.TENANT,
+    });
+    expect(result.permissionGrants).toHaveLength(1);
+    expect(result.permissionGrants[0]).toMatchObject({
+      permissionId: 'perm-create',
     });
   });
 
-  it('never escalates past its projects rows even when role.accessLevel is TENANT', async () => {
+  it('the two actions are independent: a role holding both gets each at its own level', async () => {
+    const result = await runBackfill(
+      [
+        customRole(
+          'r1',
+          ['projects.create', 'projects.update'],
+          RoleAccessLevel.TENANT,
+        ),
+      ],
+      {
+        r1: [
+          [C, SecurityAccessLevel.TENANT],
+          [W, SecurityAccessLevel.SELF],
+        ],
+      },
+    );
+    const byPrivilege = Object.fromEntries(
+      result.lifecycleRows.map((row) => [row.privilege, row.accessLevel]),
+    );
+    expect(byPrivilege).toEqual({
+      CREATE: SecurityAccessLevel.TENANT,
+      WRITE: SecurityAccessLevel.SELF,
+    });
+  });
+
+  it('a legacy key without its own matching row gains nothing from the other row', async () => {
     const result = await runBackfill(
       [customRole('r1', ['projects.update'], RoleAccessLevel.TENANT)],
-      { r1: [[W, SecurityAccessLevel.OWN]] },
+      { r1: [[C, SecurityAccessLevel.TENANT]] },
+    );
+    expect(result.lifecycleRows).toEqual([]);
+  });
+
+  it('never escalates past its projects row even when role.accessLevel is TENANT', async () => {
+    const result = await runBackfill(
+      [customRole('r1', ['projects.update'], RoleAccessLevel.TENANT)],
+      { r1: [[W, SecurityAccessLevel.SELF]] },
     );
     expect(result.lifecycleRows[0]).toMatchObject({
-      accessLevel: SecurityAccessLevel.OWN,
+      accessLevel: SecurityAccessLevel.SELF,
     });
-    expect(result.lifecycleRows[0]?.accessLevel).not.toBe(
-      SecurityAccessLevel.TENANT,
-    );
   });
 
   it('gives nothing to a role without the legacy keys', async () => {
     const result = await runBackfill(
       [customRole('r1', ['documents.read'], RoleAccessLevel.TENANT)],
-      { r1: [[W, SecurityAccessLevel.TENANT]] },
+      {
+        r1: [
+          [W, SecurityAccessLevel.TENANT],
+          [C, SecurityAccessLevel.TENANT],
+        ],
+      },
     );
     expect(result.lifecycleRows).toEqual([]);
     expect(result.permissionGrants).toEqual([]);
   });
 
-  it('is idempotent: both inserts pass skipDuplicates, so a re-run adds no duplicates', async () => {
+  it('is idempotent: every insert passes skipDuplicates, so a re-run adds no duplicates', async () => {
     const roles = [
-      customRole('r1', ['projects.update'], RoleAccessLevel.TENANT),
+      customRole(
+        'r1',
+        ['projects.update', 'projects.create'],
+        RoleAccessLevel.TENANT,
+      ),
     ];
     const result = await runBackfill(roles, {
-      r1: [[W, SecurityAccessLevel.TENANT]],
+      r1: [
+        [W, SecurityAccessLevel.TENANT],
+        [C, SecurityAccessLevel.TENANT],
+      ],
     });
-    expect(result.lifecycleCalls).toHaveLength(1);
-    expect(result.lifecycleCalls[0]?.[0]).toMatchObject({
-      skipDuplicates: true,
-    });
+    expect(result.lifecycleCalls).toHaveLength(2);
+    for (const call of result.lifecycleCalls) {
+      expect(call[0]).toMatchObject({ skipDuplicates: true });
+    }
   });
 });

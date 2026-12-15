@@ -782,7 +782,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'projects:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // ITEM-0254 (ADR-0034): templates, apply-template and closure on projects the
     // manager runs. Below TENANT, so the service narrows it to projects they manage.
-    'project-lifecycle:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'project-lifecycle:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'project-lifecycle:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // Read only. A manager reaches no settings mutation route — it holds none
     // of the `settings.update` / `approval-matrices.*` legacy keys those routes
     // also demand — so CREATE/WRITE/DELETE here would have been privilege the
@@ -1601,6 +1602,7 @@ export function matrixPrivilegeToPermissionKey(
     'documents:create': 'documents.upload',
     'documents:write': 'documents.update',
     'projects:assign': 'projects.assign',
+    'project-lifecycle:write': 'project-lifecycle.update',
     'settings:configure': 'settings.update',
     'customization:configure': 'customization.publish',
     'customization:customize': 'customization.publish',
@@ -1653,14 +1655,26 @@ export function matrixPrivilegeToPermissionKey(
 }
 
 /**
- * ITEM-0254 (ADR-0034): a custom role that held either of these legacy keys could
- * apply a template, edit one and close a project. Provisioning gives such a role
- * project-lifecycle.manage too, at the role own access level, so introducing the
- * narrower privilege revokes nothing from it.
+ * ITEM-0254 (ADR-0034): action-level backfill of the project-lifecycle privileges.
+ * A custom role that held projects.create (with an explicit projects:CREATE row
+ * above NONE) could create a template; one that held projects.update (with an
+ * explicit projects:WRITE row above NONE) could edit one, apply one and close a
+ * project. Each source maps to exactly one target, at the matching row's level, so
+ * introducing the narrower privileges neither revokes nor widens anything.
  */
-export const PROJECT_LIFECYCLE_BACKFILL_SOURCE_KEYS = [
-  'projects.update',
-  'projects.create',
+export const PROJECT_LIFECYCLE_BACKFILL_MAP = [
+  {
+    legacyKey: 'projects.create',
+    projectsPrivilege: SecurityPrivilege.CREATE,
+    lifecyclePrivilege: SecurityPrivilege.CREATE,
+    lifecyclePermissionKey: 'project-lifecycle.create',
+  },
+  {
+    legacyKey: 'projects.update',
+    projectsPrivilege: SecurityPrivilege.WRITE,
+    lifecyclePrivilege: SecurityPrivilege.WRITE,
+    lifecyclePermissionKey: 'project-lifecycle.update',
+  },
 ] as const;
 
 export type MatrixPrivilegeRequirement = {

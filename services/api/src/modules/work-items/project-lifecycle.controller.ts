@@ -33,7 +33,7 @@ import { ProjectTemplatesService } from './project-templates.service';
  * as work management (the entitlement here); the services also require the
  * projects entitlement, because templates and closure are project features.
  * Reading needs projects.read (and work-items.read for the WBS). Managing needs
- * project-lifecycle.manage (ITEM-0254, ADR-0034), narrowed in the service to
+ * project-lifecycle.create/update (ITEM-0254, ADR-0034), narrowed in the service to
  * projects the caller manages unless they hold it tenant-wide.
  */
 @Controller('projects/:projectId')
@@ -46,8 +46,8 @@ export class ProjectLifecycleController {
   ) {}
 
   @Post('apply-template')
-  @Permissions('project-lifecycle.manage', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
+  @Permissions('project-lifecycle.update', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'write')
   apply(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -77,8 +77,8 @@ export class ProjectLifecycleController {
   }
 
   @Post('closure/start')
-  @Permissions('project-lifecycle.manage', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
+  @Permissions('project-lifecycle.update', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'write')
   start(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -88,8 +88,8 @@ export class ProjectLifecycleController {
   }
 
   @Post('closure/close')
-  @Permissions('project-lifecycle.manage', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
+  @Permissions('project-lifecycle.update', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'write')
   close(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -99,8 +99,8 @@ export class ProjectLifecycleController {
   }
 
   @Post('closure/reopen')
-  @Permissions('project-lifecycle.manage', 'work-items.write')
-  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
+  @Permissions('project-lifecycle.update', 'work-items.write')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'write')
   reopen(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,

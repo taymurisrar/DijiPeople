@@ -63,7 +63,7 @@ export default async function ProjectDetailPage({
           canManage={
             hasPermission(
               permissionKeys,
-              PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE,
+              PERMISSION_KEYS.PROJECT_LIFECYCLE_UPDATE,
             ) && hasPermission(permissionKeys, PERMISSION_KEYS.WORK_ITEMS_WRITE)
           }
           canWrite={hasPermission(

@@ -6,8 +6,10 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
 
 /*
- * ITEM-0254 (ADR-0034). project-lifecycle.manage is the one narrow privilege behind
- * project templates, apply-template and closure. It is checked at two levels:
+ * ITEM-0254 (ADR-0034). project-lifecycle has two action-level privileges behind
+ * project templates, apply-template and closure: CREATE (create a template) and
+ * WRITE (edit a template, apply one, start/close/reopen closure). Each is checked
+ * at two levels:
  *
  *   - the guard admits any holder of the privilege at any access level;
  *   - this file decides what that holder may actually touch. A holder whose level is
@@ -20,12 +22,22 @@ import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-sc
  * account, delivery and approval managers deliberately do not qualify: they are
  * commercial or approving roles, not the person who runs the plan and closes it.
  */
-export function holdsTenantWideLifecycle(user: AuthenticatedUser): boolean {
+/**
+ * Tenant-wide is decided by the privilege that matches the action: CREATE for
+ * creating a template, WRITE (the default) for everything else. Holding one at
+ * TENANT never makes the other tenant-wide.
+ */
+export function holdsTenantWideLifecycle(
+  user: AuthenticatedUser,
+  privilege:
+    | typeof SecurityPrivilege.CREATE
+    | typeof SecurityPrivilege.WRITE = SecurityPrivilege.WRITE,
+): boolean {
   return (
     resolveEffectiveAccessLevel(
       user,
       ENTITY_KEYS.PROJECT_LIFECYCLE,
-      SecurityPrivilege.MANAGE,
+      privilege,
     ) === SecurityAccessLevel.TENANT
   );
 }

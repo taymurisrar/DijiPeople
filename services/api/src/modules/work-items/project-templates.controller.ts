@@ -33,7 +33,7 @@ import { ProjectTemplatesService } from './project-templates.service';
  * as work management (the entitlement here); the services also require the
  * projects entitlement, because templates and closure are project features.
  * Reading needs projects.read (and work-items.read for the WBS). Managing needs
- * project-lifecycle.manage (ITEM-0254, ADR-0034), which is project-scoped below the
+ * project-lifecycle.create/update (ITEM-0254, ADR-0034), which is project-scoped below the
  * tenant-wide level: the service narrows it to projects the caller manages and
  * templates the caller created.
  */
@@ -64,8 +64,8 @@ export class ProjectTemplatesController {
   }
 
   @Post()
-  @Permissions('project-lifecycle.manage')
-  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
+  @Permissions('project-lifecycle.create')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'create')
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateProjectTemplateDto,
@@ -74,8 +74,8 @@ export class ProjectTemplatesController {
   }
 
   @Patch(':id')
-  @Permissions('project-lifecycle.manage')
-  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'manage')
+  @Permissions('project-lifecycle.update')
+  @RequirePermission(ENTITY_KEYS.PROJECT_LIFECYCLE, 'write')
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,

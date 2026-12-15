@@ -100,7 +100,7 @@ export function TemplatesManager({
       key: "actions",
       header: "Actions",
       render: (row) =>
-        canUpdate && row.canEdit !== false ? (
+        canUpdate && row.canEdit === true ? (
           <div className="flex flex-wrap gap-2">
             <Button
               aria-label={`Edit ${row.name}`}

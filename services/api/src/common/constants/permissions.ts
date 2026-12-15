@@ -206,7 +206,11 @@ export const PERMISSION_KEYS = {
   PROJECT_COSTS_READ: 'project-costs.read',
   PROJECT_COSTS_MANAGE: 'project-costs.manage',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure, project-scoped.
-  PROJECT_LIFECYCLE_MANAGE: 'project-lifecycle.manage',
+  // Two action-level keys so provisioning can preserve what a custom role held:
+  // create = create a template (was projects.create); update = edit a template,
+  // apply one, start/close/reopen closure (was projects.update).
+  PROJECT_LIFECYCLE_CREATE: 'project-lifecycle.create',
+  PROJECT_LIFECYCLE_UPDATE: 'project-lifecycle.update',
   POLICIES_READ: 'policies.read',
   POLICIES_MANAGE: 'policies.manage',
   RECRUITMENT_READ: 'recruitment.read',
@@ -1984,10 +1988,16 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
       'Manage project budgets, retainers and billable-rate assumptions.',
   },
   {
-    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE,
-    name: 'Manage project lifecycle',
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_CREATE,
+    name: 'Create project templates',
     description:
-      'Create and edit project templates, apply a template, and start, close or reopen project closure. Project-scoped unless granted tenant-wide.',
+      'Create a project template. Does not allow applying a template or closing a project.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_UPDATE,
+    name: 'Run project lifecycle',
+    description:
+      'Edit project templates, apply a template, and start, close or reopen project closure. Project-scoped unless granted tenant-wide. Does not allow creating a template.',
   },
   {
     key: PERMISSION_KEYS.POLICIES_READ,
