@@ -10,6 +10,8 @@ import { WorkBlockersController } from './work-blockers.controller';
 import { WorkBlockersService } from './work-blockers.service';
 import { WorkDecisionsController } from './work-decisions.controller';
 import { WorkDecisionsService } from './work-decisions.service';
+import { WorkDiscussionsController } from './work-discussions.controller';
+import { WorkDiscussionsService } from './work-discussions.service';
 import { WorkDutiesController } from './work-duties.controller';
 import { WorkDutiesService } from './work-duties.service';
 import { WorkDutyGenerationScheduler } from './work-duty-generation.scheduler';
@@ -34,6 +36,7 @@ import { WorkRosterService } from './work-roster.service';
     WorkBlockersController,
     WorkDutiesController,
     WorkDecisionsController,
+    WorkDiscussionsController,
     WorkRosterController,
     WorkOpenShiftsController,
     WorkShiftSwapsController,
@@ -46,6 +49,7 @@ import { WorkRosterService } from './work-roster.service';
     WorkBlockersService,
     WorkDutiesService,
     WorkDecisionsService,
+    WorkDiscussionsService,
     WorkRosterService,
     // Off unless WORK_DUTY_GENERATION_ENABLED=true (WP-36.S2).
     WorkDutyGenerationScheduler,

@@ -5,8 +5,10 @@ import { apiRequestJson } from "@/lib/server-api";
 import { AccessDeniedState } from "../../_components/access-denied-state";
 import { DecisionsManager } from "../_components/decisions-manager";
 import {
+  DECISION_STATUSES,
   buildDecisionsQuery,
   type Decision,
+  type DecisionStatus,
   type Page,
 } from "../_lib/decisions";
 import { loadPeopleWithSelf } from "../_lib/people-with-self";
@@ -22,6 +24,8 @@ export default async function DecisionsPage({
     workItemId?: string;
     blockerId?: string;
     projectId?: string;
+    status?: string;
+    openActions?: string;
   }>;
 }) {
   const user = await requireSessionUser("/work/decisions");
@@ -35,9 +39,15 @@ export default async function DecisionsPage({
     ...(params.blockerId?.trim() ? { blockerId: params.blockerId.trim() } : {}),
     ...(params.projectId?.trim() ? { projectId: params.projectId.trim() } : {}),
   };
+  // A dashboard tile opens the register with its own filter; the API applies the caller's reach.
+  const initialStatus = (DECISION_STATUSES as readonly string[]).includes(
+    params.status ?? "",
+  )
+    ? (params.status as DecisionStatus)
+    : "";
   const openId = params.open && UUID.test(params.open) ? params.open : undefined;
   const [page, people, projects] = await Promise.all([
-    apiRequestJson<Page<Decision>>(`/work-decisions?${buildDecisionsQuery(link)}`),
+    apiRequestJson<Page<Decision>>(`/work-decisions?${buildDecisionsQuery({ ...link, status: initialStatus })}`),
     loadPeopleWithSelf(),
     loadProjectOptions(),
   ]);
@@ -58,6 +68,8 @@ export default async function DecisionsPage({
           PERMISSION_KEYS.WORK_ITEMS_WRITE,
         )}
         initialPage={page}
+        initialStatus={initialStatus}
+        initialView={params.openActions === "true" ? "open-actions" : "register"}
         link={link}
         openId={openId}
         people={people}

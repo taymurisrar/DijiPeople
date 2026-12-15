@@ -19,6 +19,7 @@ import {
 import { personLabel, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { DecisionChain } from "./decision-chain";
+import { DiscussionPanel } from "./discussion-panel";
 
 export type DecisionActKind = "supersede" | "reverse" | "action";
 
@@ -214,6 +215,11 @@ export function DecisionDetailDialog({
               </ul>
             )}
           </section>
+          <DiscussionPanel
+            canWrite={canWrite}
+            onChanged={onChanged}
+            subject={{ decisionId: detail.id }}
+          />
           {hasChain(detail) ? (
             <section aria-label="Chain" className="grid gap-2">
               <h3 className="text-sm font-semibold text-foreground">Chain</h3>

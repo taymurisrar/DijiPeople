@@ -114,6 +114,19 @@ export function defaultUtilizationPeriod(now: Date = new Date()): {
   };
 }
 
+/**
+ * The aggregate the dashboards report: recognised over capacity across the listed
+ * people, a whole percent, or null when nobody has any capacity.
+ */
+export function aggregatePercent(
+  people: ReadonlyArray<{ capacityMinutes: number; recognisedMinutes: number }>,
+): number | null {
+  const capacity = people.reduce((n, p) => n + p.capacityMinutes, 0);
+  if (capacity <= 0) return null;
+  const recognised = people.reduce((n, p) => n + p.recognisedMinutes, 0);
+  return Math.round((recognised / capacity) * 100);
+}
+
 export function percentLabel(percent: number | null | undefined): string {
   return percent === null || percent === undefined ? "Unavailable" : `${percent}%`;
 }

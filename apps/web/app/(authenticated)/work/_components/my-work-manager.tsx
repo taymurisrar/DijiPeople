@@ -39,13 +39,18 @@ const PRIORITY_OPTIONS = WORK_ITEM_PRIORITIES.map((value) => ({
 export function MyWorkManager({
   canWrite,
   initialItems,
+  initialTotal,
+  itemsInput,
   queues,
 }: {
   canWrite: boolean;
   initialItems: WorkItem[];
+  initialTotal: number;
+  itemsInput: Parameters<typeof buildItemsQuery>[0];
   queues: WorkQueue[];
 }) {
   const [items, setItems] = useState(initialItems);
+  const [total, setTotal] = useState(initialTotal);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -63,10 +68,11 @@ export function MyWorkManager({
   const reload = useCallback(async () => {
     const page = await workRequest<WorkItemPage>(
       "work-items",
-      `?${buildItemsQuery({ mine: true })}`,
+      `?${buildItemsQuery(itemsInput)}`,
     );
     setItems(page.items);
-  }, []);
+    setTotal(page.total);
+  }, [itemsInput]);
 
   const move = async (item: WorkItem, to: WorkItemStatus) => {
     setBusyId(item.id);
@@ -128,6 +134,10 @@ export function MyWorkManager({
           {error}
         </p>
       ) : null}
+
+      <p className="text-sm text-muted" data-testid="list-total">
+        Total: <span className="font-semibold text-foreground">{total}</span>
+      </p>
 
       <WorkItemsTable
         emptyState={

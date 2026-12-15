@@ -221,6 +221,27 @@ export class ListWorkItemsDto {
   @IsBoolean()
   overdue?: boolean;
 
+  /** Unfinished items past their own due date (WP-18.S1: the dashboards drill here). */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  pastDue?: boolean;
+
+  /** Unfinished items: open, in progress, blocked or in review. */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  open?: boolean;
+
+  /** Created before / at or after an instant (the age bands of the backlog). */
+  @IsOptional()
+  @IsDateString()
+  createdBefore?: string;
+
+  @IsOptional()
+  @IsDateString()
+  createdAfter?: string;
+
   @IsOptional()
   @IsIn(WORK_ITEM_STATUSES as unknown as string[])
   status?: string;

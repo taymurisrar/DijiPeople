@@ -29,6 +29,8 @@ const NEEDED: Record<string, string[]> = {
   "work-digests": ["GET", "POST", "PATCH", "DELETE"],
   // GET, POST create/decide/supersede/reverse/actions.
   "work-decisions": ["GET", "POST"],
+  // GET a thread, POST message/resolve/reopen, PATCH edit. The API has no delete route.
+  "work-discussions": ["GET", "POST", "PATCH"],
   // GET the grid, PUT assign a day, DELETE clear it back to the pattern.
   "work-roster": ["GET", "PUT", "DELETE"],
   // GET the board, POST open/claim/withdraw.

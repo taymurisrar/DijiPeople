@@ -95,6 +95,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
    * WP-06.S1 — work items and queues. Plan-gated by the `work-management`
    * feature (Growth and Enterprise; ADR-0032), so Starter sees none of /work.
    */
+  /* WP-18.S1 - role dashboards reuse the work-items permissions; the API decides which role views a caller may open. */
+  {
+    href: "/work/overview",
+    label: "Work Overview",
+    description: "Role dashboards with figures that open the lists behind them.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
   {
     href: "/work",
     label: "My Work",

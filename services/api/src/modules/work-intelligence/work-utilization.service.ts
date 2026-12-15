@@ -75,6 +75,31 @@ export class WorkUtilizationService {
   constructor(private readonly prisma: PrismaService) {}
 
   async utilization(user: AuthenticatedUser, query: UtilizationQueryDto) {
+    return (await this.run(user, query)).result;
+  }
+
+  /**
+   * The aggregate behind a dashboard tile (WP-18.S1): the same people, period and
+   * figures as utilization(), plus the newest recognised evidence time so a tile can
+   * say when its source is stale. It adds no formula of its own.
+   */
+  async headline(user: AuthenticatedUser, query: UtilizationQueryDto) {
+    const { result, latestEvidenceAt } = await this.run(user, query);
+    return {
+      people: result.people.map((p) => ({
+        employeeId: p.employeeId,
+        capacityMinutes: p.capacityMinutes,
+        recognisedMinutes: p.recognisedMinutes,
+        blockedMinutes: p.blockedMinutes,
+        utilizationPercent: p.utilizationPercent,
+        capacityBasis: p.capacityBasis,
+      })),
+      truncated: result.truncated,
+      latestEvidenceAt,
+    };
+  }
+
+  private async run(user: AuthenticatedUser, query: UtilizationQueryDto) {
     const period = parsePeriod(query.from, query.to, MAX_PERIOD_DAYS);
     const scope = employeeScopeWhere(user, SecurityPrivilege.READ);
     const base = {
@@ -84,7 +109,12 @@ export class WorkUtilizationService {
       },
       definition: DEFINITION,
     };
-    if (scope === null) return { ...base, people: [], truncated: false };
+    if (scope === null) {
+      return {
+        result: { ...base, people: [], truncated: false },
+        latestEvidenceAt: null as string | null,
+      };
+    }
 
     const employees = await this.prisma.employee.findMany({
       where: {
@@ -112,26 +142,40 @@ export class WorkUtilizationService {
       people.map((p) => p.id),
       period,
     );
+    // The newest recognised evidence, for the freshness of an aggregate (WP-18.S1).
+    let latest = 0;
+    for (const p of people) {
+      const evidence = results.byPerson.get(p.id)!.evidence;
+      for (const row of evidence.approvedTimesheet) {
+        latest = Math.max(latest, (row.endTime ?? row.date).getTime());
+      }
+      for (const row of evidence.verifiedContributions) {
+        latest = Math.max(latest, row.endsAt.getTime());
+      }
+    }
     return {
-      ...base,
-      people: people.map((p) => {
-        const r = results.byPerson.get(p.id)!;
-        return {
-          employeeId: p.id,
-          name: `${p.firstName} ${p.lastName}`.trim(),
-          ...r.figures,
-          scheduledMinutes: r.net.scheduledMinutes,
-          leaveMinutes: r.net.leaveMinutes,
-          holidayMinutes: r.net.holidayMinutes,
-          // SCHEDULE, PARTLY_ASSUMED or NO_SCHEDULE: an assumed basis is never hidden.
-          capacityBasis: r.net.basis,
-          overlapsRejected: r.reconciliation.overlapsRejected,
-          overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
-          // Evidence that exists but is not recognised, reported apart.
-          unrecognised: r.unrecognised,
-        };
-      }),
-      truncated: truncatedPeople || results.truncated,
+      result: {
+        ...base,
+        people: people.map((p) => {
+          const r = results.byPerson.get(p.id)!;
+          return {
+            employeeId: p.id,
+            name: `${p.firstName} ${p.lastName}`.trim(),
+            ...r.figures,
+            scheduledMinutes: r.net.scheduledMinutes,
+            leaveMinutes: r.net.leaveMinutes,
+            holidayMinutes: r.net.holidayMinutes,
+            // SCHEDULE, PARTLY_ASSUMED or NO_SCHEDULE: an assumed basis is never hidden.
+            capacityBasis: r.net.basis,
+            overlapsRejected: r.reconciliation.overlapsRejected,
+            overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
+            // Evidence that exists but is not recognised, reported apart.
+            unrecognised: r.unrecognised,
+          };
+        }),
+        truncated: truncatedPeople || results.truncated,
+      },
+      latestEvidenceAt: latest > 0 ? new Date(latest).toISOString() : null,
     };
   }
 

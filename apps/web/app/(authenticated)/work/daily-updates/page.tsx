@@ -10,12 +10,19 @@ import {
   type DailyUpdatePage,
 } from "../_lib/daily-updates";
 
-export default async function TeamUpdatesPage() {
+export default async function TeamUpdatesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ date?: string }>;
+}) {
   const user = await requireSessionUser("/work/daily-updates");
   if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.DAILY_UPDATES_READ)) {
     return <AccessDeniedState />;
   }
 
+  // A dashboard tile opens the missing-updates check for its own date.
+  const date = (await searchParams)?.date;
+  const missingDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined;
   const from = new Date();
   from.setDate(from.getDate() - 6);
   const page = await apiRequestJson<DailyUpdatePage>(
@@ -40,6 +47,7 @@ export default async function TeamUpdatesPage() {
           user.permissionKeys,
           PERMISSION_KEYS.DAILY_UPDATES_ACKNOWLEDGE,
         )}
+        initialMissingDate={missingDate}
         initialUpdates={page.items ?? []}
       />
     </div>

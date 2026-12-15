@@ -125,6 +125,8 @@ function withSla<
   };
 }
 
+const OPEN_STATUSES = ['OPEN', 'IN_PROGRESS', 'BLOCKED', 'IN_REVIEW'] as const;
+
 function denied(): never {
   throw new ForbiddenException({
     code: 'WORK_ITEM_OUT_OF_SCOPE',
@@ -178,6 +180,24 @@ export class WorkItemsService {
       ...(query.includeArchived ? {} : { archivedAt: null }),
       ...(query.status && !query.overdue
         ? { status: query.status as WorkItemStatus }
+        : {}),
+      // WP-18.S1: the filters a dashboard tile drills to, so a tile and the list it
+      // opens count the same rows.
+      ...(query.pastDue ? { dueAt: { lt: new Date() } } : {}),
+      ...((query.pastDue || query.open) && !query.overdue && !query.status
+        ? { status: { in: [...OPEN_STATUSES] as WorkItemStatus[] } }
+        : {}),
+      ...(query.createdBefore || query.createdAfter
+        ? {
+            createdAt: {
+              ...(query.createdBefore
+                ? { lt: new Date(query.createdBefore) }
+                : {}),
+              ...(query.createdAfter
+                ? { gte: new Date(query.createdAfter) }
+                : {}),
+            },
+          }
         : {}),
       ...(query.kind ? { kind: query.kind as never } : {}),
       ...(query.ownerEmployeeId

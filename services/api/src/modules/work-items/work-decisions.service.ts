@@ -458,7 +458,7 @@ export class WorkDecisionsService {
 
   // ------------------------------------------------------------- meetings
 
-  private async visibleMeeting(user: AuthenticatedUser, id: string) {
+  async visibleMeeting(user: AuthenticatedUser, id: string) {
     const { where } = await this.meetingWhere(user);
     if (!where) notFound('Meeting');
     const row = await this.prisma.meetingRecord.findFirst({
@@ -469,7 +469,7 @@ export class WorkDecisionsService {
     return row;
   }
 
-  private async assertManageMeeting(user: AuthenticatedUser, m: MeetingRow) {
+  async assertManageMeeting(user: AuthenticatedUser, m: MeetingRow) {
     if (m.createdById && m.createdById === user.userId) return;
     const own = await this.ownEmployeeId(user);
     if (own && m.facilitatorEmployeeId === own) return;
@@ -796,7 +796,7 @@ export class WorkDecisionsService {
    * which asks for the owner, the creator or write reach - so an action owner who
    * tries to reverse or supersede is told 403 rather than silently allowed.
    */
-  private async visibleDecision(user: AuthenticatedUser, id: string) {
+  async visibleDecision(user: AuthenticatedUser, id: string) {
     const where = await this.decisionWhere(user, { readOnly: true });
     if (!where) notFound('Decision');
     const row = await this.prisma.workDecision.findFirst({
@@ -808,7 +808,7 @@ export class WorkDecisionsService {
   }
 
   /** The owner, the creator, or someone with write reach over the owner. */
-  private async assertManageDecision(
+  async assertManageDecision(
     user: AuthenticatedUser,
     d: DecisionRow,
     what: string,
@@ -843,6 +843,22 @@ export class WorkDecisionsService {
           select: { id: true, status: true },
         })
       : [];
+    // WP-28.S4: how many questions on each decision still wait for a resolution.
+    const questions = rows.length
+      ? await this.prisma.workDiscussionMessage.groupBy({
+          by: ['decisionId'],
+          where: {
+            tenantId,
+            decisionId: { in: rows.map((r) => r.id) },
+            kind: 'QUESTION',
+            resolvedAt: null,
+          },
+          _count: { _all: true },
+        })
+      : [];
+    const openQuestions = new Map(
+      questions.map((q) => [q.decisionId, q._count._all]),
+    );
     const status = new Map(items.map((i) => [i.id, i.status as string]));
     return rows.map((row) => {
       const mine = actions.filter((a) => a.decisionId === row.id);
@@ -853,6 +869,7 @@ export class WorkDecisionsService {
           const s = status.get(a.workItemId);
           return s !== undefined && !CLOSED_ITEM.includes(s);
         }).length,
+        openQuestions: openQuestions.get(row.id) ?? 0,
       };
     });
   }
@@ -899,7 +916,12 @@ export class WorkDecisionsService {
         },
         tx,
       );
-      return { ...created, actionCount: 0, openActionCount: 0 };
+      return {
+        ...created,
+        actionCount: 0,
+        openActionCount: 0,
+        openQuestions: 0,
+      };
     });
   }
 
@@ -1065,9 +1087,20 @@ export class WorkDecisionsService {
     const byId = new Map(
       work.filter((w) => seeable.has(w.id)).map((w) => [w.id, w]),
     );
+    // One decision, one thread: the summary a reader sees before opening it.
+    const thread = await this.prisma.workDiscussionMessage.aggregate({
+      where: { tenantId: user.tenantId, decisionId: id },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
     return {
       ...safeCounted,
       meeting,
+      discussion: {
+        messageCount: thread._count._all,
+        openQuestions: counted.openQuestions,
+        lastActivityAt: thread._max.createdAt,
+      },
       actions: links.flatMap((l) => {
         const w = byId.get(l.workItemId);
         return w
@@ -1203,7 +1236,12 @@ export class WorkDecisionsService {
         },
         tx,
       );
-      return { ...created, actionCount: 0, openActionCount: 0 };
+      return {
+        ...created,
+        actionCount: 0,
+        openActionCount: 0,
+        openQuestions: 0,
+      };
     });
   }
 

@@ -1791,7 +1791,8 @@
         "WP-29.S1"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-16: role dashboards. GET /work-dashboards/me?role=EXECUTIVE|MANAGER|EMPLOYEE (default = highest view the caller's reach allows; unauthorised view -> 403 WORK_DASHBOARD_ROLE_FORBIDDEN); every tile is the TOTAL of the list service the list page uses (no second formula) computed under the caller's scope, carries scope, as-of, state OK|UNAVAILABLE|STALE|PARTIAL with a reason (missing evidence labelled, never zero) and a drill that opens the same list with the same filter; aggregates only (no names outside reach, rates or evidence text). work-dashboards.e2e 18 tests incl. 80+ reconciliation checks tile==list==API, scope per role, cross-tenant, leak scan, Starter refused/Growth served; mutations: tile outside scope (6 fail), broken drill filter (2), hidden STALE (1 e2e + 2 unit), removed roster write-reach guard (2). Browser Flow V2 11/11 twice on dp_master_utf8_gui (UTF8 verified): employee, manager role switch, real read-only CEO, HR (gets Manager view by design), drill-through numbers equal the list and the API, cross-tenant, Starter/Growth, 3 viewports, axe, keyboard. NOT done: employee timeline, forecast, workforce-health alerts, process-bottleneck and manager-accountability views (WP-18 scope for later slices); roster_coverage and my_handovers drills do not carry the tile period; overdue decision actions has no drill of its own; aged escalations covered by a past-due blockers tile."
     },
     {
       "id": "WP-06.S4",
@@ -1931,7 +1932,8 @@
         "WP-28.S3"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-16: discussion threads and child questions on decisions and meetings. COMMENT/QUESTION/ANSWER with parent integrity, ANSWER only under a QUESTION, depth cap 6, edit by author only with the old text kept in audit before/after (corrected, never deleted: no DELETE route), resolve/reopen compare-and-set (5-way race -> one 201 + four 409), visibility reuses the decision/meeting read path (404 for anyone who cannot see the record incl. cross-tenant; no private meeting notes in a thread), superseded decision keeps its thread, openQuestions count on the decision list/detail. work-discussions.e2e 9 + work-decisions.e2e 12; mutations: skip visibility on create (2 fail), edit by non-author (1), drop resolve compare-and-set (1). Meeting form picks a work item and blocker through scoped lookups (forged link 404). Browser Flow V3 18/18 twice on dp_master_utf8_gui (UTF8 verified): employee/manager/HR, attendee answer closes the question, non-attendee 404, private item excluded from the picker, Starter/Growth, cross-tenant, 6-deep thread at 3 viewports, axe, keyboard-only ask/reply/post with focus trap. NOT done: meeting links are set at creation only (update DTO has none); blocker picker lists the first 100 open blockers."
     },
     {
       "id": "WP-06.S6",
@@ -1945,6 +1947,31 @@
       "status": "INTEGRATED",
       "evidence": "2026-12-15: TimesheetCalculationService.recalculate bumped day/week/timesheet versions on every call, including read-path repair; it now bumps only when stored values differ (real edits still hit the optimistic lock). timesheet-calculation.version.spec 3; project-lifecycle.e2e covers read-read-save for a second editor and a real concurrent edit still 409; mutation: reintroducing the bump fails the read test. Known: the first read of a brand-new sheet still bumps once when generation changes stored values.",
       "integratedSha": "f69028bb"
+    },
+    {
+      "id": "WP-18.S2",
+      "wp": "WP-18",
+      "title": "Executive operations center: employee timeline, workforce-health alerts, process bottlenecks, approval delays and manager accountability views with drill-through; forecast on work-intelligence",
+      "release": "R5",
+      "deps": [
+        "WP-18.S1",
+        "WP-15.S1",
+        "WP-29.S1"
+      ],
+      "workstream": "B",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-15.S2",
+      "wp": "WP-15",
+      "title": "Overtime, retainers/budgets, billable minutes, skill-aware capacity and delivery forecast on the reconciled capacity and cost foundation",
+      "release": "R5",
+      "deps": [
+        "WP-15.S1",
+        "WP-09.S3"
+      ],
+      "workstream": "B",
+      "status": "NOT_STARTED"
     }
   ],
   "nextExecutable": [

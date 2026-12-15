@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DataTable } from "@/app/components/data-table/data-table";
 import type { DataTableColumn } from "@/app/components/data-table/types";
 import { Button } from "@/app/components/ui/button";
@@ -50,9 +50,11 @@ function daysAgo(days: number): string {
  */
 export function TeamUpdatesManager({
   canAcknowledge,
+  initialMissingDate,
   initialUpdates,
 }: {
   canAcknowledge: boolean;
+  initialMissingDate?: string;
   initialUpdates: DailyUpdate[];
 }) {
   const [updates, setUpdates] = useState(initialUpdates);
@@ -65,7 +67,7 @@ export function TeamUpdatesManager({
   const [detailError, setDetailError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [missingDate, setMissingDate] = useState(() => dateInputFor());
+  const [missingDate, setMissingDate] = useState(() => initialMissingDate ?? dateInputFor());
   const [missing, setMissing] = useState<MissingUpdates | null>(null);
   const [missingError, setMissingError] = useState<string | null>(null);
   const [missingLoading, setMissingLoading] = useState(false);
@@ -138,6 +140,11 @@ export function TeamUpdatesManager({
       setMissingLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialMissingDate) void checkMissing();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the date a link carried
+  }, []);
 
   const columns: DataTableColumn<DailyUpdate>[] = [
     {
@@ -271,6 +278,11 @@ export function TeamUpdatesManager({
           {missingError ? (
             <p className="text-sm text-danger" role="alert">
               {missingError}
+            </p>
+          ) : null}
+          {missing ? (
+            <p className="text-sm text-muted" data-testid="list-total">
+              Total: <span className="font-semibold text-foreground">{missing.people.length}</span>
             </p>
           ) : null}
           {missing ? (

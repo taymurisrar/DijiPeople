@@ -79,6 +79,7 @@ export type Decision = {
   reversedAt: string | null;
   actionCount?: number;
   openActionCount?: number;
+  openQuestions?: number;
 };
 
 /** A step of the chain the caller is not authorised to see: it exists, nothing more. */

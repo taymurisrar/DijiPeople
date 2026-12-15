@@ -22,6 +22,7 @@ import { personSelectOptions, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { EmployeeLookupField } from "./duty-people-field";
 import { MomentField } from "./moment-field";
+import { BlockerLookupField, WorkItemLookupField } from "./work-link-fields";
 
 export type ProjectOption = { id: string; name: string };
 
@@ -59,6 +60,8 @@ export function MeetingFormDialog({
     meeting?.attendees.map((a) => a.employeeId) ?? [],
   );
   const [projectId, setProjectId] = useState(meeting?.projectId ?? "");
+  const [workItemId, setWorkItemId] = useState(link?.workItemId ?? "");
+  const [blockerId, setBlockerId] = useState(link?.blockerId ?? "");
   const [notes, setNotes] = useState(meeting?.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +103,8 @@ export function MeetingFormDialog({
               facilitatorEmployeeId: facilitator,
               attendeeIds: attendees,
               projectId,
-              ...link,
+              workItemId,
+              blockerId,
             }),
           });
       onSaved(saved);
@@ -170,6 +174,20 @@ export function MeetingFormDialog({
               options={personSelectOptions(people)}
               value={attendees}
             />
+            {meeting ? null : (
+              <>
+                <WorkItemLookupField
+                  label="Work item"
+                  onChange={setWorkItemId}
+                  value={workItemId}
+                />
+                <BlockerLookupField
+                  label="Blocker"
+                  onChange={setBlockerId}
+                  value={blockerId}
+                />
+              </>
+            )}
             {meeting ? null : (
               <SelectField
                 label="Project"

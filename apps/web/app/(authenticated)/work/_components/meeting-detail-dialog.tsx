@@ -23,6 +23,7 @@ import {
 } from "../_lib/decisions";
 import { personLabel, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
+import { DiscussionPanel } from "./discussion-panel";
 
 /**
  * One meeting: its agenda, who was invited and who came, and the decisions taken in
@@ -237,6 +238,10 @@ export function MeetingDetailDialog({
               </ul>
             )}
           </section>
+          <DiscussionPanel
+            canWrite={canWrite}
+            subject={{ meetingId: meeting.id }}
+          />
           <section aria-label="Decisions taken" className="grid gap-2">
             <h3 className="text-sm font-semibold text-foreground">Decisions</h3>
             {decisions.length === 0 ? (

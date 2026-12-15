@@ -56,20 +56,20 @@ type Filters = { status: BlockerStatus | ""; mine: boolean; overdue: boolean };
  */
 export function BlockersManager({
   canWrite,
+  initialFilters,
   initialPage,
   people,
   projectId,
 }: {
   canWrite: boolean;
+  initialFilters?: Filters;
   initialPage: BlockerPage;
   people: PersonOption[];
   projectId?: string;
 }) {
-  const [filters, setFilters] = useState<Filters>({
-    status: "OPEN",
-    mine: false,
-    overdue: false,
-  });
+  const [filters, setFilters] = useState<Filters>(
+    initialFilters ?? { status: "OPEN", mine: false, overdue: false },
+  );
   const [rows, setRows] = useState<WorkBlocker[]>(initialPage.items ?? []);
   const [total, setTotal] = useState(initialPage.total ?? 0);
   const [loading, setLoading] = useState(false);

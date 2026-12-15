@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsDateString,
   IsEnum,
   IsInt,
   IsOptional,
@@ -66,6 +67,12 @@ export class ListApprovalsQueryDto {
   @Transform(emptyStringToUndefined)
   @IsEnum(ApprovalRequestStatus)
   status?: ApprovalRequestStatus;
+
+  /** Submitted before this instant (WP-18.S1: the delayed-approvals dashboard tile drills here). */
+  @IsOptional()
+  @Transform(emptyStringToUndefined)
+  @IsDateString()
+  submittedBefore?: string;
 
   @IsOptional()
   @Transform(emptyStringToUndefined)

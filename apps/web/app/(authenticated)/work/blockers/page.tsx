@@ -5,25 +5,41 @@ import { apiRequestJson } from "@/lib/server-api";
 import { AccessDeniedState } from "../../_components/access-denied-state";
 import { BlockersManager } from "../_components/blockers-manager";
 import {
+  BLOCKER_STATUSES,
   buildBlockersQuery,
   type BlockerPage,
+  type BlockerStatus,
 } from "../_lib/blockers";
 import { loadEmployeeOptions } from "../_lib/employee-options";
 
 export default async function BlockersPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ projectId?: string }>;
+  searchParams?: Promise<{
+    projectId?: string;
+    status?: string;
+    mine?: string;
+    overdue?: string;
+  }>;
 }) {
   const user = await requireSessionUser("/work/blockers");
   if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_ITEMS_READ)) {
     return <AccessDeniedState />;
   }
 
-  const projectId = (await searchParams)?.projectId?.trim() || undefined;
+  const params = (await searchParams) ?? {};
+  const projectId = params.projectId?.trim() || undefined;
+  // A dashboard tile opens this list with its own filter; the API applies the caller's reach.
+  const initialFilters = {
+    status: (BLOCKER_STATUSES as readonly string[]).includes(params.status ?? "")
+      ? (params.status as BlockerStatus)
+      : ("OPEN" as const),
+    mine: params.mine === "true",
+    overdue: params.overdue === "true",
+  };
   const [page, people] = await Promise.all([
     apiRequestJson<BlockerPage>(
-      `/work-blockers?${buildBlockersQuery({ status: "OPEN", projectId })}`,
+      `/work-blockers?${buildBlockersQuery({ ...initialFilters, projectId })}`,
     ),
     loadEmployeeOptions(),
   ]);
@@ -43,6 +59,7 @@ export default async function BlockersPage({
           user.permissionKeys,
           PERMISSION_KEYS.WORK_ITEMS_WRITE,
         )}
+        initialFilters={initialFilters}
         initialPage={page}
         people={people}
         projectId={projectId}

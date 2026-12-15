@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 48 models
+## People — 49 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -75,6 +75,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `TeamMember` | yes | `teams` | — |
 | `TeamRole` | yes | `teams` | — |
 | `WorkDecision` | yes | `work-items` | — |
+| `WorkDiscussionMessage` | yes | `work-items` | — |
 | `WorkItem` | yes | `work-items` | — |
 | `WorkItemBlocker` | yes | `work-items` | — |
 | `WorkItemContributor` | yes | `work-items` | — |
@@ -427,7 +428,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 16 models
+## Unattributed — 15 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -446,4 +447,3 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `Subprocessor` | no | **none** | — |
 | `TenantEnvironmentGroup` | no | **none** | — |
 | `TimesheetMigrationResult` | yes | **none** | — |
-| `WorkDiscussionMessage` | yes | **none** | — |

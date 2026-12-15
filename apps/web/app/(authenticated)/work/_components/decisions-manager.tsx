@@ -68,6 +68,8 @@ type Overlay =
 export function DecisionsManager({
   canWrite,
   initialPage,
+  initialStatus = "",
+  initialView = "register",
   link,
   openId,
   people,
@@ -75,6 +77,8 @@ export function DecisionsManager({
 }: {
   canWrite: boolean;
   initialPage: Page<Decision>;
+  initialStatus?: DecisionStatus | "";
+  initialView?: View;
   /** Work item, blocker or project the register is narrowed to, from the URL. */
   link: { workItemId?: string; blockerId?: string; projectId?: string };
   /** A decision to open on arrival, from a link. */
@@ -82,8 +86,11 @@ export function DecisionsManager({
   people: PersonOption[];
   projects: ProjectOption[];
 }) {
-  const [view, setView] = useState<View>("register");
-  const [filters, setFilters] = useState<Filters>({ status: "", mine: false });
+  const [view, setView] = useState<View>(initialView);
+  const [filters, setFilters] = useState<Filters>({
+    status: initialStatus,
+    mine: false,
+  });
   const [skip, setSkip] = useState(0);
   const [rows, setRows] = useState<Decision[]>(initialPage.items ?? []);
   const [total, setTotal] = useState(initialPage.total ?? 0);
@@ -180,6 +187,16 @@ export function DecisionsManager({
       header: "Open actions",
       render: (row) =>
         `${row.openActionCount ?? 0} of ${row.actionCount ?? 0}`,
+    },
+    {
+      key: "questions",
+      header: "Open questions",
+      render: (row) =>
+        row.openQuestions ? (
+          <StatusPill tone="warning">{`${row.openQuestions} open`}</StatusPill>
+        ) : (
+          <span className="text-muted">0</span>
+        ),
     },
     {
       key: "open",

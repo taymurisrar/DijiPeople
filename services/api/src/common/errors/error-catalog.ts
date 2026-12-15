@@ -387,6 +387,18 @@ export const ERROR_CATALOG = {
     'Delete or reassign the projects linked to this customer before deleting it.',
   ),
   /*
+   * WP-18.S1 - role dashboards. A role view summarises the reach it needs; asking for
+   * a wider one than the caller's own is refused rather than quietly narrowed.
+   */
+  WORK_DASHBOARD_ROLE_FORBIDDEN: entry(
+    403,
+    'Dashboard not available',
+    'Your reach does not allow that dashboard.',
+    'warning',
+    'access',
+    'Open the dashboard that matches your role.',
+  ),
+  /*
    * WP-06.S4 - project templates and closure. A closed project accepts no new
    * work and its work is read-only until it is reopened.
    */

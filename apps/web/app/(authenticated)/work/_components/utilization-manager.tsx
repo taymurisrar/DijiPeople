@@ -10,6 +10,7 @@ import { StatusPill } from "@/app/components/ui/status-pill";
 import { buildWorkloadQuery, formatMinutes } from "../_lib/project-work";
 import {
   CAPACITY_BASIS_LABELS,
+  aggregatePercent,
   buildUtilizationQuery,
   defaultUtilizationPeriod,
   percentLabel,
@@ -31,11 +32,19 @@ export type TeamOption = { id: string; name: string };
  * ranking: the table sorts by whatever column the viewer chooses, name first.
  */
 export function UtilizationManager({
+  employeeId,
+  initialPeriod,
   teams,
 }: {
+  /** One person, when a dashboard tile opened this page for the viewer alone. */
+  employeeId?: string;
+  /** The period a dashboard tile opened this page for. */
+  initialPeriod?: { from: string; to: string };
   teams: readonly TeamOption[];
 }) {
-  const [period, setPeriod] = useState(() => defaultUtilizationPeriod());
+  const [period, setPeriod] = useState(
+    () => initialPeriod ?? defaultUtilizationPeriod(),
+  );
   const [teamId, setTeamId] = useState("");
   const [data, setData] = useState<UtilizationResponse | null>(null);
   // The period the table on screen was loaded for: the sources dialog must match it.
@@ -64,7 +73,11 @@ export function UtilizationManager({
         setData(
           await workRequest<UtilizationResponse>(
             "work-utilization",
-            `?${buildUtilizationQuery({ ...range, teamId: team || undefined })}`,
+            `?${buildUtilizationQuery({
+              ...range,
+              teamId: team || undefined,
+              employeeId,
+            })}`,
           ),
         );
         setLoadedQuery(query);
@@ -75,12 +88,12 @@ export function UtilizationManager({
         setLoading(false);
       }
     },
-    [],
+    [employeeId],
   );
 
   useEffect(() => {
-    void load(defaultUtilizationPeriod(), "");
-  }, [load]);
+    void load(initialPeriod ?? defaultUtilizationPeriod(), "");
+  }, [initialPeriod, load]);
 
   const teamOptions = useMemo(
     () => [
@@ -240,6 +253,16 @@ export function UtilizationManager({
             role="status"
           />
         ) : data ? (
+          <div className="grid gap-3">
+          <p className="text-sm text-muted" data-testid="list-total">
+            Aggregate utilization:{" "}
+            <span className="font-semibold text-foreground">
+              {(() => {
+                const percent = aggregatePercent(data.people);
+                return percent === null ? "Unavailable" : `${percent}%`;
+              })()}
+            </span>
+          </p>
           <DataTable
             columns={columns}
             emptyState={
@@ -254,6 +277,7 @@ export function UtilizationManager({
             rows={data.people}
             searchPlaceholder="Search people"
           />
+          </div>
         ) : null}
         {data?.truncated ? (
           <p className="mt-3 text-sm text-muted" role="status">

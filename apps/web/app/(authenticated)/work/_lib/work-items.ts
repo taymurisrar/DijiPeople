@@ -270,20 +270,72 @@ export function buildCreateQueuePayload(input: {
   };
 }
 
-export function buildItemsQuery(input: {
-  mine?: boolean;
-  queueId?: string;
-  unassigned?: boolean;
-  overdue?: boolean;
-  take?: number;
-}): string {
+/** The list filters a dashboard tile can drill to (WP-18.S1); all optional. */
+export type ItemsFilter = {
+  open?: boolean;
+  pastDue?: boolean;
+  status?: WorkItemStatus;
+  createdBefore?: string;
+  createdAfter?: string;
+};
+
+export function buildItemsQuery(
+  input: {
+    mine?: boolean;
+    queueId?: string;
+    unassigned?: boolean;
+    overdue?: boolean;
+    take?: number;
+  } & ItemsFilter,
+): string {
   const params = new URLSearchParams();
   if (input.mine) params.set("mine", "true");
   if (input.queueId) params.set("queueId", input.queueId);
   if (input.unassigned) params.set("unassigned", "true");
   if (input.overdue) params.set("overdue", "true");
+  if (input.open) params.set("open", "true");
+  if (input.pastDue) params.set("pastDue", "true");
+  if (input.status) params.set("status", input.status);
+  if (input.createdBefore) params.set("createdBefore", input.createdBefore);
+  if (input.createdAfter) params.set("createdAfter", input.createdAfter);
   params.set("take", String(input.take ?? 100));
   return params.toString();
+}
+
+/**
+ * The work list a dashboard tile opens, read from the page's search params. Only
+ * known keys with valid values are kept, so a hand-edited link cannot send the API
+ * a field it would refuse. `scope=reach` widens My Work from the viewer's own items
+ * to everything in their reach, which the API still decides.
+ */
+export function parseItemsSearch(params: Record<string, string | undefined>): {
+  reach: boolean;
+  overdue: boolean;
+  filter: ItemsFilter;
+} {
+  const flag = (value: string | undefined) => value === "true";
+  const instant = (value: string | undefined) =>
+    value && !Number.isNaN(Date.parse(value)) ? value : undefined;
+  const status = (WORK_ITEM_STATUSES as readonly string[]).includes(
+    params.status ?? "",
+  )
+    ? (params.status as WorkItemStatus)
+    : undefined;
+  return {
+    reach: params.scope === "reach",
+    overdue: flag(params.overdue),
+    filter: {
+      ...(flag(params.open) ? { open: true } : {}),
+      ...(flag(params.pastDue) ? { pastDue: true } : {}),
+      ...(status ? { status } : {}),
+      ...(instant(params.createdBefore)
+        ? { createdBefore: instant(params.createdBefore) }
+        : {}),
+      ...(instant(params.createdAfter)
+        ? { createdAfter: instant(params.createdAfter) }
+        : {}),
+    },
+  };
 }
 
 export function messageFromErrorBody(body: unknown, fallback: string): string {
