@@ -10,12 +10,24 @@ import { loadProjectOptions } from "../_lib/project-options";
 
 export default async function LaborCostPage() {
   const user = await requireSessionUser("/work/labor-cost");
-  if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.LABOR_RATES_READ)) {
+  // Rates and a project's cost are separate privileges (ADR-0033): HR reads rates,
+  // the CEO and administrators read both, and a role may hold only project cost.
+  const canReadRates = hasPermission(
+    user.permissionKeys,
+    PERMISSION_KEYS.LABOR_RATES_READ,
+  );
+  const canReadCost = hasPermission(
+    user.permissionKeys,
+    PERMISSION_KEYS.PROJECT_COSTS_READ,
+  );
+  if (!canReadRates && !canReadCost) {
     return <AccessDeniedState />;
   }
 
   const [rates, people, projects] = await Promise.all([
-    apiRequestJson<LaborRateList>("/labor-rates"),
+    canReadRates
+      ? apiRequestJson<LaborRateList>("/labor-rates")
+      : Promise.resolve<LaborRateList>({ rates: [] }),
     loadEmployeeOptions(),
     loadProjectOptions(),
   ]);
@@ -31,6 +43,8 @@ export default async function LaborCostPage() {
         </h2>
       </section>
       <LaborCostManager
+        canReadCost={canReadCost}
+        canReadRates={canReadRates}
         canManage={hasPermission(
           user.permissionKeys,
           PERMISSION_KEYS.LABOR_RATES_MANAGE,

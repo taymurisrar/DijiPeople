@@ -16,8 +16,8 @@ export default async function ProjectTemplatesPage() {
   return (
     <div className="dp-theme-scope dp-projects-scope grid gap-6">
       <TemplatesManager
-        canCreate={hasPermission(keys, PERMISSION_KEYS.PROJECTS_CREATE)}
-        canUpdate={hasPermission(keys, PERMISSION_KEYS.PROJECTS_UPDATE)}
+        canCreate={hasPermission(keys, PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE)}
+        canUpdate={hasPermission(keys, PERMISSION_KEYS.PROJECT_LIFECYCLE_MANAGE)}
         initial={templates.items}
       />
     </div>

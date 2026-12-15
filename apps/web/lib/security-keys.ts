@@ -182,6 +182,10 @@ export const PERMISSION_KEYS = {
   /* WP-15.S1: confidential internal cost and billable rates (work-intelligence). */
   LABOR_RATES_READ: "labor-rates.read",
   LABOR_RATES_MANAGE: "labor-rates.manage",
+  /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
+  PROJECT_COSTS_READ: "project-costs.read",
+  PROJECT_COSTS_MANAGE: "project-costs.manage",
+  PROJECT_LIFECYCLE_MANAGE: "project-lifecycle.manage",
 
   CONTRIBUTIONS_READ: "contributions.read",
   CONTRIBUTIONS_WRITE: "contributions.write",

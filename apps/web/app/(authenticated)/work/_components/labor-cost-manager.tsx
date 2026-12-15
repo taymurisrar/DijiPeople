@@ -29,18 +29,22 @@ export type ProjectOption = { id: string; name: string };
 
 /**
  * Confidential labor rates and project cost. The API only answers a caller who holds
- * labor-rates.read (and, for cost, who reaches the project); anything else is its own
+ * labor-rates.read for rates and project-costs.read for a project's cost; anything else is its own
  * refusal message here. Rates are effective-dated: a change adds a row and ends the
  * previous one, so history is read, never rewritten. A person-day with no rate is
  * shown as unrated minutes, and every currency has its own total.
  */
 export function LaborCostManager({
   canManage,
+  canReadCost,
+  canReadRates,
   initialRates,
   people,
   projects,
 }: {
   canManage: boolean;
+  canReadCost: boolean;
+  canReadRates: boolean;
   initialRates: LaborRateList;
   people: readonly PersonOption[];
   projects: readonly ProjectOption[];
@@ -161,88 +165,95 @@ export function LaborCostManager({
 
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
-      <SectionCard title="Rates">
-        <div className="grid min-w-0 gap-4">
-          {canManage ? (
-            <div>
-              <Button onClick={() => setPending({ kind: "create" })}>
-                Add rate
-              </Button>
-            </div>
-          ) : null}
-          {ratesError ? (
-            <div className="grid gap-3" role="alert">
-              <p className="text-sm text-danger">{ratesError}</p>
+      {canReadRates ? (
+        <SectionCard title="Rates">
+          <div className="grid min-w-0 gap-4">
+            {canManage ? (
               <div>
-                <Button onClick={() => void reloadRates()} variant="secondary">
-                  Retry
+                <Button onClick={() => setPending({ kind: "create" })}>
+                  Add rate
                 </Button>
               </div>
+            ) : null}
+            {ratesError ? (
+              <div className="grid gap-3" role="alert">
+                <p className="text-sm text-danger">{ratesError}</p>
+                <div>
+                  <Button
+                    onClick={() => void reloadRates()}
+                    variant="secondary"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+            <div aria-busy={ratesLoading} className="min-w-0">
+              <DataTable
+                columns={rateColumns}
+                emptyState={
+                  <EmptyState
+                    description="Effective-dated cost and billable rates appear here."
+                    title="No rates yet"
+                  />
+                }
+                entityLogicalName="labor-rates"
+                getRowKey={(row) => row.id}
+                pagination={{ page: 1, pageSize: 10, total: rates.length }}
+                rows={rates}
+                searchPlaceholder="Search rates"
+              />
             </div>
-          ) : null}
-          <div aria-busy={ratesLoading} className="min-w-0">
-            <DataTable
-              columns={rateColumns}
-              emptyState={
-                <EmptyState
-                  description="Effective-dated cost and billable rates appear here."
-                  title="No rates yet"
-                />
-              }
-              entityLogicalName="labor-rates"
-              getRowKey={(row) => row.id}
-              pagination={{ page: 1, pageSize: 10, total: rates.length }}
-              rows={rates}
-              searchPlaceholder="Search rates"
-            />
           </div>
-        </div>
-      </SectionCard>
+        </SectionCard>
+      ) : null}
 
-      <SectionCard title="Project cost and margin">
-        <div className="grid min-w-0 gap-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <SelectField
-              label="Project"
-              onChange={setProjectId}
-              options={projects.map((p) => ({ value: p.id, label: p.name }))}
-              placeholder="Select a project"
-              value={projectId}
-            />
-            <DateField
-              label="Cost period start"
-              onChange={(from) => setPeriod((p) => ({ ...p, from }))}
-              value={period.from}
-            />
-            <DateField
-              label="Cost period end"
-              onChange={(to) => setPeriod((p) => ({ ...p, to }))}
-              value={period.to}
-            />
-            <Button
-              loading={costLoading}
-              onClick={() => void loadCost()}
-              variant="secondary"
-            >
-              Show cost
-            </Button>
+      {canReadCost ? (
+        <SectionCard title="Project cost and margin">
+          <div className="grid min-w-0 gap-4">
+            <div className="flex flex-wrap items-end gap-4">
+              <SelectField
+                label="Project"
+                onChange={setProjectId}
+                options={projects.map((p) => ({ value: p.id, label: p.name }))}
+                placeholder="Select a project"
+                value={projectId}
+              />
+              <DateField
+                label="Cost period start"
+                onChange={(from) => setPeriod((p) => ({ ...p, from }))}
+                value={period.from}
+              />
+              <DateField
+                label="Cost period end"
+                onChange={(to) => setPeriod((p) => ({ ...p, to }))}
+                value={period.to}
+              />
+              <Button
+                loading={costLoading}
+                onClick={() => void loadCost()}
+                variant="secondary"
+              >
+                Show cost
+              </Button>
+            </div>
+            {costError ? (
+              <p className="text-sm text-danger" role="alert">
+                {costError}
+              </p>
+            ) : null}
+            {costLoading && !cost ? (
+              <div
+                aria-busy="true"
+                aria-label="Loading cost"
+                className="h-24 animate-pulse rounded-[24px] bg-surface-strong"
+                role="status"
+              />
+            ) : null}
+            {cost ? <CostResult cost={cost} /> : null}
           </div>
-          {costError ? (
-            <p className="text-sm text-danger" role="alert">
-              {costError}
-            </p>
-          ) : null}
-          {costLoading && !cost ? (
-            <div
-              aria-busy="true"
-              aria-label="Loading cost"
-              className="h-24 animate-pulse rounded-[24px] bg-surface-strong"
-              role="status"
-            />
-          ) : null}
-          {cost ? <CostResult cost={cost} /> : null}
-        </div>
-      </SectionCard>
+        </SectionCard>
+      ) : null}
 
       <LaborRateDialogs
         onClose={() => setPending(null)}
@@ -286,14 +297,19 @@ function CostResult({ cost }: { cost: ProjectLaborCost }) {
         </p>
       ) : null}
       {cost.margin.length ? (
-        <ul aria-label="Cost, value and margin by currency" className="grid gap-2">
+        <ul
+          aria-label="Cost, value and margin by currency"
+          className="grid gap-2"
+        >
           {cost.margin.map((line) => (
             <li
               className="grid gap-1 rounded-xl border border-border p-3 text-sm sm:grid-cols-4"
               data-testid={`margin-${line.currency}`}
               key={line.currency}
             >
-              <span className="font-medium text-foreground">{line.currency}</span>
+              <span className="font-medium text-foreground">
+                {line.currency}
+              </span>
               <span>{`Cost: ${moneyLabel(line.cost, line.currency)}`}</span>
               <span>{`Billable value: ${moneyLabel(line.billableValue, line.currency)}`}</span>
               <span>{`Margin: ${moneyLabel(line.margin, line.currency)}`}</span>

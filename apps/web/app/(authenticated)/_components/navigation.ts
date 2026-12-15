@@ -217,7 +217,10 @@ export const dashboardNavItems: DashboardNavItem[] = [
     description: "Confidential labor rates, project cost and margin.",
     hiddenForSelfService: true,
     requiredFeatureKey: FEATURE_KEYS.WORK_INTELLIGENCE,
-    requiredAnyPermissions: [PERMISSION_KEYS.LABOR_RATES_READ],
+    requiredAnyPermissions: [
+      PERMISSION_KEYS.LABOR_RATES_READ,
+      PERMISSION_KEYS.PROJECT_COSTS_READ,
+    ],
   },
   {
     href: "/approvals",
