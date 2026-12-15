@@ -195,9 +195,9 @@
     {
       "id": "D-ITEM-0254",
       "status": "APPROVED",
-      "title": "Project templates, apply-template and closure move to project-lifecycle.manage, project-scoped for the Manager; HR none; templates editable by creator or tenant-wide holders",
+      "title": "Project templates, apply-template and closure move to action-level project-lifecycle.create (create a template) and project-lifecycle.update (edit, apply, closure), project-scoped for the Manager; HR none; templates editable by creator or tenant-wide holders; custom-role backfill preserves action-level permissions",
       "blocks": [],
-      "approvedOption": "Narrow project-scoped privilege plus backfill for custom roles",
+      "approvedOption": "Two narrow project-scoped privileges (create, update) plus action-level backfill for custom roles",
       "approvedOn": "2026-12-15",
       "adr": "ADR-0034"
     }

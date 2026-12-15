@@ -27,8 +27,12 @@ import {
  *   6 ISOLATION  - another tenant's project is 404 over the API
  *   7 RESPONSIVE / KEYBOARD / AXE
  *
- * The seeded CEO user additionally holds System Admin and Manager for the run (only
- * admins hold projects.update/create) and the extra roles are removed afterwards. Environment as Flow R/S.
+ * The seeded CEO user additionally holds System Admin and Manager for the run (templates,
+ * apply-template and closure need project-lifecycle.create/update, which only the
+ * administrators hold TENANT-wide; ITEM-0254, ADR-0034) and the extra roles are removed
+ * afterwards. That journey user is therefore tenant-wide. The scoped path is exercised
+ * separately, by the seeded Manager user (project-lifecycle at PARENT_CHILD_BUSINESS_UNIT:
+ * only projects they manage, only templates they created). Environment as Flow R/S.
  */
 const A_SLUG = workTenant()?.slug ?? '';
 const HAVE_DB = Boolean(guiDatabaseUrl());
@@ -36,7 +40,7 @@ const P = `E2E-Z ${RUN}`;
 const CEO_EMAIL = process.env.E2E_WEB_CEO_EMAIL?.trim() || 'ceo@dijipeople.local';
 
 /**
- * The System Admin role holds projects.update/create but no work-items keys, so the
+ * The System Admin role holds project-lifecycle.create/update but no work-items keys, so the
  * Work area (gated on work-items.read/write in the UI) is not shown to a pure admin.
  * The journey user therefore holds System Admin AND Manager, added as extra UserRole
  * rows and removed by id afterwards (the user's own roles are untouched).
@@ -266,6 +270,60 @@ test.describe('Flow Z - project lifecycle', () => {
       await expect(page.getByRole('button', { name: 'Create from template' })).toHaveCount(0);
       const refused = await ws.raw('employee', 'POST', `/api/projects/${projectId}/lifecycle/closure/close`, { reviewNote: 'x', cancelOpen: true });
       expect(refused.status).toBe(403);
+    });
+  });
+
+  /* ================================================= 2b. SCOPED MANAGER === */
+  // ADR-0034: the Manager holds project-lifecycle.create/update below TENANT, so the
+  // service narrows them to the projects they manage and the templates they created.
+  test.describe('2b scoped manager', () => {
+    test('runs the project they manage, is refused on one they do not, and cannot edit a template they did not create', async () => {
+      const assign = (projectId: string) =>
+        withGuiDb((db) =>
+          db.query(
+            `insert into "ProjectAssignment" (id, "tenantId", "projectId", "employeeId", "updatedAt") select gen_random_uuid()::text, p."tenantId", p.id, $2, now() from "Project" p where p.id = $1`,
+            [projectId, ws.employeeIds.manager],
+          ),
+        );
+      const mine = (await ws.api('ceo', 'POST', '/api/projects', {
+        name: `${P} managed`,
+        status: 'ACTIVE',
+        projectManagerEmployeeId: ws.employeeIds.manager,
+      })) as { id: string };
+      projectIds.push(mine.id);
+      const notMine = await newProject('not managed');
+      await assign(mine.id);
+      await assign(notMine);
+
+      const own = await ws.raw('manager', 'POST', '/api/project-templates', {
+        key: `e2e-z-${RUN}-mgr`,
+        name: `${P} manager template`,
+        definition: DEFINITION,
+      });
+      expect(own.status).toBe(201);
+      expect(own.body?.canEdit).toBe(true);
+      templateIds.push(own.body.id as string);
+
+      const applied = await ws.raw('manager', 'POST', `/api/projects/${mine.id}/lifecycle/apply-template`, {
+        templateId: own.body.id,
+        runKey: `z-${RUN}-mgr`,
+      });
+      expect(applied.status).toBe(201);
+      const refusedApply = await ws.raw('manager', 'POST', `/api/projects/${notMine}/lifecycle/apply-template`, {
+        templateId: own.body.id,
+        runKey: `z-${RUN}-mgr-no`,
+      });
+      expect(refusedApply.status).toBe(403);
+      expect(refusedApply.body?.errorCode).toBe('PROJECT_LIFECYCLE_OUT_OF_SCOPE');
+      const refusedClose = await ws.raw('manager', 'POST', `/api/projects/${notMine}/lifecycle/closure/close`, { reviewNote: 'x', cancelOpen: true });
+      expect(refusedClose.status).toBe(403);
+      expect(refusedClose.body?.errorCode).toBe('PROJECT_LIFECYCLE_OUT_OF_SCOPE');
+
+      // A template someone else created is theirs to edit; the Manager is refused.
+      const theirs = await apiTemplate(`${P} ceo template`);
+      const refusedEdit = await ws.raw('manager', 'PATCH', `/api/project-templates/${theirs}`, { name: 'hijack' });
+      expect(refusedEdit.status).toBe(403);
+      expect(refusedEdit.body?.errorCode).toBe('PROJECT_LIFECYCLE_OUT_OF_SCOPE');
     });
   });
 

@@ -132,8 +132,15 @@ describeWithDatabase()('Plan entitlement under ENFORCE (e2e)', () => {
         'work-queues.read',
         'daily-updates.read',
         'labor-rates.read',
+        // ITEM-0251: the cost route needs project-costs.read, so the permission guard
+        // passes and it is the ENTITLEMENT guard that refuses on Starter/Growth plans.
+        'project-costs.read',
       ],
       grants: [
+        {
+          entityKey: ENTITY_KEYS.PROJECT_COSTS,
+          privileges: [SecurityPrivilege.READ],
+        },
         {
           entityKey: ENTITY_KEYS.PROJECTS,
           privileges: [SecurityPrivilege.READ],

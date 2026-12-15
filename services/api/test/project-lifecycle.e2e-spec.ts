@@ -37,6 +37,13 @@ describeWithDatabase()('Project lifecycle (e2e)', () => {
   let ana: HttpActor;
   let bo: HttpActor;
   let outsider: HttpActor;
+  // Project-scoped lifecycle holders (PARENT_CHILD_BUSINESS_UNIT, below TENANT): mgr
+  // runs the project they manage, mgr2 does not.
+  let mgr: HttpActor;
+  let mgr2: HttpActor;
+  // Action-level custom roles: exactly one of the two lifecycle privileges.
+  let createOnly: HttpActor;
+  let updateOnly: HttpActor;
   let other: HttpActor;
   let sheetUser: HttpActor;
   let sheetEditor2: HttpActor;
@@ -57,12 +64,17 @@ describeWithDatabase()('Project lifecycle (e2e)', () => {
     return body ? req.send(body) : req;
   };
 
-  const newProject = async (name: string, forTenant = tenantId) => {
+  const newProject = async (
+    name: string,
+    forTenant = tenantId,
+    projectManagerEmployeeId?: string,
+  ) => {
     const created = await prisma.project.create({
       data: {
         tenantId: forTenant,
         name: `${name} ${suffix}`,
         status: 'ACTIVE',
+        ...(projectManagerEmployeeId ? { projectManagerEmployeeId } : {}),
       },
       select: { id: true },
     });
@@ -117,6 +129,9 @@ describeWithDatabase()('Project lifecycle (e2e)', () => {
       'projects.read',
       'projects.create',
       'projects.update',
+      // ITEM-0254 (ADR-0034): templates, apply and closure are gated by these.
+      'project-lifecycle.create',
+      'project-lifecycle.update',
       'work-items.read',
       'work-items.write',
     ],
@@ -190,6 +205,80 @@ describeWithDatabase()('Project lifecycle (e2e)', () => {
     outsider = await mk('outsider', keys.pm, SecurityAccessLevel.SELF, [
       SecurityPrivilege.READ,
     ]);
+    // The administrator-like tenant-wide holder of both lifecycle privileges.
+    const LC = ENTITY_KEYS.PROJECT_LIFECYCLE;
+    const both = [SecurityPrivilege.CREATE, SecurityPrivilege.WRITE];
+    await grant('pm', LC, both, SecurityAccessLevel.TENANT);
+    // The outsider holds the privilege only project-scoped, and manages nothing.
+    await grant(
+      'outsider',
+      LC,
+      [SecurityPrivilege.WRITE],
+      SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    );
+    // Project-scoped managers: below TENANT the service narrows to the projects
+    // they manage and the templates they created.
+    const projectsRw = [SecurityPrivilege.READ, SecurityPrivilege.WRITE];
+    mgr = await mk(
+      'mgr',
+      keys.pm,
+      SecurityAccessLevel.BUSINESS_UNIT,
+      projectsRw,
+    );
+    await grant(
+      'mgr',
+      LC,
+      both,
+      SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    );
+    mgr2 = await mk(
+      'mgr2',
+      keys.pm,
+      SecurityAccessLevel.BUSINESS_UNIT,
+      projectsRw,
+    );
+    await grant(
+      'mgr2',
+      LC,
+      both,
+      SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    );
+    // Action-level roles: each holds exactly one of the two privileges, tenant-wide,
+    // so only the action-level guard (not scope) decides the outcome.
+    createOnly = await mk(
+      'createonly',
+      [
+        'projects.read',
+        'project-lifecycle.create',
+        'work-items.read',
+        'work-items.write',
+      ],
+      SecurityAccessLevel.BUSINESS_UNIT,
+      [SecurityPrivilege.READ],
+    );
+    await grant(
+      'createonly',
+      LC,
+      [SecurityPrivilege.CREATE],
+      SecurityAccessLevel.TENANT,
+    );
+    updateOnly = await mk(
+      'updateonly',
+      [
+        'projects.read',
+        'project-lifecycle.update',
+        'work-items.read',
+        'work-items.write',
+      ],
+      SecurityAccessLevel.BUSINESS_UNIT,
+      [SecurityPrivilege.READ],
+    );
+    await grant(
+      'updateonly',
+      LC,
+      [SecurityPrivilege.WRITE],
+      SecurityAccessLevel.TENANT,
+    );
 
     const otherTenant = await fixtures.createTenant('plcb');
     otherTenantId = otherTenant.id;
@@ -209,6 +298,13 @@ describeWithDatabase()('Project lifecycle (e2e)', () => {
       ],
       otherTenantId,
       otherUnit,
+    );
+    await grant(
+      'other',
+      ENTITY_KEYS.PROJECT_LIFECYCLE,
+      [SecurityPrivilege.CREATE, SecurityPrivilege.WRITE],
+      SecurityAccessLevel.TENANT,
+      otherTenantId,
     );
 
     // Timesheet users: two editors on the SAME employee's timesheet (the owner
@@ -1136,6 +1232,145 @@ describeWithDatabase()('Project lifecycle (e2e)', () => {
       expect(
         (await prisma.project.findUniqueOrThrow({ where: { id: p } })).status,
       ).toBe('ACTIVE');
+    });
+  });
+
+  // ------------------------------------- action-level and project-scoped (ITEM-0254)
+
+  describe('lifecycle privileges are action-level and project-scoped', () => {
+    const create = (actor: HttpActor, key: string) =>
+      call(actor, 'post', '/project-templates', {
+        key: `${key}-${suffix}`,
+        name: key,
+        definition,
+      });
+
+    it('a scoped manager creates a template, and the response says they can edit it', async () => {
+      const made = await create(mgr, 'mgr-own');
+      expect(made.status).toBe(201);
+      expect(made.body.canEdit).toBe(true);
+      const renamed = await call(
+        mgr,
+        'patch',
+        `/project-templates/${made.body.id}`,
+        {
+          name: 'mgr renamed',
+        },
+      );
+      expect(renamed.status).toBe(200);
+      expect(renamed.body.canEdit).toBe(true);
+    });
+
+    it("a scoped manager editing another user's template is refused PROJECT_LIFECYCLE_OUT_OF_SCOPE", async () => {
+      const theirs = await create(pm, 'pm-owned');
+      expect(theirs.status).toBe(201);
+      const refused = await call(
+        mgr,
+        'patch',
+        `/project-templates/${theirs.body.id}`,
+        {
+          name: 'hijack',
+        },
+      );
+      expect(refused.status).toBe(403);
+      expect(refused.body.errorCode).toBe('PROJECT_LIFECYCLE_OUT_OF_SCOPE');
+      const listed = await call(mgr, 'get', '/project-templates');
+      const row = listed.body.items.find((t: any) => t.id === theirs.body.id);
+      expect(row.canEdit).toBe(false);
+    });
+
+    it('a scoped manager who is NOT the project manager is refused apply and close', async () => {
+      const template = await create(pm, 'scope-apply');
+      const p = await newProject('not-mine', tenantId, emp.mgr);
+      const apply = await call(mgr2, 'post', `/projects/${p}/apply-template`, {
+        templateId: template.body.id,
+        runKey: `scope-${randomUUID().slice(0, 8)}`,
+      });
+      expect(apply.status).toBe(403);
+      expect(apply.body.errorCode).toBe('PROJECT_LIFECYCLE_OUT_OF_SCOPE');
+      const close = await call(mgr2, 'post', `/projects/${p}/closure/close`, {
+        reviewNote: 'nope',
+      });
+      expect(close.status).toBe(403);
+      expect(close.body.errorCode).toBe('PROJECT_LIFECYCLE_OUT_OF_SCOPE');
+      expect(
+        await prisma.workItem.count({ where: { tenantId, projectId: p } }),
+      ).toBe(0);
+      expect(
+        (await prisma.project.findUniqueOrThrow({ where: { id: p } })).status,
+      ).toBe('ACTIVE');
+      // The project's own manager is admitted by the same routes.
+      const ok = await call(mgr, 'post', `/projects/${p}/apply-template`, {
+        templateId: template.body.id,
+        runKey: `scope-ok-${randomUUID().slice(0, 8)}`,
+      });
+      expect(ok.status).toBe(201);
+    });
+
+    it('a create-only role creates a template but cannot edit, apply or close', async () => {
+      const made = await create(createOnly, 'create-only');
+      expect(made.status).toBe(201);
+      const p = await newProject('create-only');
+      const patch = await call(
+        createOnly,
+        'patch',
+        `/project-templates/${made.body.id}`,
+        { name: 'x' },
+      );
+      expect(patch.status).toBe(403);
+      const apply = await call(
+        createOnly,
+        'post',
+        `/projects/${p}/apply-template`,
+        {
+          templateId: made.body.id,
+          runKey: `co-${randomUUID().slice(0, 8)}`,
+        },
+      );
+      expect(apply.status).toBe(403);
+      const close = await call(
+        createOnly,
+        'post',
+        `/projects/${p}/closure/close`,
+        { reviewNote: 'x' },
+      );
+      expect(close.status).toBe(403);
+    });
+
+    it('an update-only role applies and closes but cannot create a template', async () => {
+      const refused = await create(updateOnly, 'update-only');
+      expect(refused.status).toBe(403);
+      const template = await create(pm, 'for-update-only');
+      const p = await newProject('update-only');
+      const apply = await call(
+        updateOnly,
+        'post',
+        `/projects/${p}/apply-template`,
+        {
+          templateId: template.body.id,
+          runKey: `uo-${randomUUID().slice(0, 8)}`,
+        },
+      );
+      expect(apply.status).toBe(201);
+    });
+
+    it('cross-tenant template and project ids answer 404 for a scoped holder', async () => {
+      const mine = await create(pm, 'xt-scoped');
+      const foreign = await newProject('foreign-scoped', otherTenantId);
+      expect(
+        (
+          await call(other, 'patch', `/project-templates/${mine.body.id}`, {
+            name: 'x',
+          })
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await call(mgr, 'post', `/projects/${foreign}/closure/close`, {
+            reviewNote: 'x',
+          })
+        ).status,
+      ).toBe(404);
     });
   });
 

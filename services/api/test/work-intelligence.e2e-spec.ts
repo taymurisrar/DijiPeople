@@ -40,9 +40,10 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
   let ana: HttpActor;
   let bo: HttpActor;
   let maya: HttpActor;
-  let hana: HttpActor; // HR: read + manage rates
-  let carl: HttpActor; // CEO: read rates only
-  let outsider: HttpActor; // rates read, no projects reach
+  let hana: HttpActor; // HR: read + manage rates, NO project cost (ITEM-0251)
+  let carl: HttpActor; // CEO: read rates and project cost
+  let fin: HttpActor; // custom role holding project-costs.read only
+  let outsider: HttpActor; // project cost below tenant level, no projects reach
   let zed: HttpActor; // HR of another tenant
   let projectId: string;
   const emp: Record<string, string> = {};
@@ -112,19 +113,35 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
     // A person in another business unit of the SAME tenant: out of Maya's reach.
     await mk('dee', SecurityAccessLevel.SELF, otherUnitInTenant);
 
-    const rateActor = (label: string, manage: boolean, projects: boolean) =>
+    const rateActor = (
+      label: string,
+      manage: boolean,
+      projects: boolean,
+      cost = false,
+      level?: SecurityAccessLevel,
+    ) =>
       roleActor(prisma, actors, {
         tenantId,
         unit,
         label,
         suffix,
+        ...(level ? { level } : {}),
         keys: [
           'labor-rates.read',
           ...(manage ? ['labor-rates.manage'] : []),
+          ...(cost ? ['project-costs.read'] : []),
           'work-items.read',
           'employees.read',
         ],
         grants: [
+          ...(cost
+            ? [
+                {
+                  entityKey: ENTITY_KEYS.PROJECT_COSTS,
+                  privileges: [SecurityPrivilege.READ],
+                },
+              ]
+            : []),
           {
             entityKey: ENTITY_KEYS.LABOR_RATES,
             privileges: manage
@@ -146,8 +163,28 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
         ],
       });
     hana = await rateActor('hana', true, true);
-    carl = await rateActor('carl', false, true);
-    outsider = await rateActor('outsider', false, false);
+    carl = await rateActor('carl', false, true, true);
+    outsider = await rateActor(
+      'outsider',
+      false,
+      true,
+      true,
+      SecurityAccessLevel.BUSINESS_UNIT,
+    );
+    // A custom role with project-costs.read and nothing else: reads cost, never rates.
+    fin = await roleActor(prisma, actors, {
+      tenantId,
+      unit,
+      label: 'fin',
+      suffix,
+      keys: ['project-costs.read'],
+      grants: [
+        {
+          entityKey: ENTITY_KEYS.PROJECT_COSTS,
+          privileges: [SecurityPrivilege.READ],
+        },
+      ],
+    });
 
     const other = await fixtures.createTenant('wint-b');
     otherTenantId = other.id;
@@ -161,11 +198,20 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
       unit: otherUnit,
       label: 'zed',
       suffix,
-      keys: ['labor-rates.read', 'labor-rates.manage', 'work-items.read'],
+      keys: [
+        'labor-rates.read',
+        'labor-rates.manage',
+        'project-costs.read',
+        'work-items.read',
+      ],
       grants: [
         {
           entityKey: ENTITY_KEYS.LABOR_RATES,
           privileges: [SecurityPrivilege.READ, SecurityPrivilege.MANAGE],
+        },
+        {
+          entityKey: ENTITY_KEYS.PROJECT_COSTS,
+          privileges: [SecurityPrivilege.READ],
         },
         {
           entityKey: ENTITY_KEYS.EMPLOYEES,
@@ -485,6 +531,28 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
     expect((await call(carl, 'post', '/labor-rates', rate())).status).toBe(403);
   });
 
+  it('HR holds the rates but not a project cost: 200 on /labor-rates, 403 on the project cost', async () => {
+    expect((await call(hana, 'get', '/labor-rates')).status).toBe(200);
+    const cost = await call(
+      hana,
+      'get',
+      `/work-labor-cost/projects/${projectId}?${PERIOD}`,
+    );
+    expect(cost.status).toBe(403);
+    expect(JSON.stringify(cost.body)).not.toMatch(/recognisedMinutes|margin/);
+  });
+
+  it('a custom role with project-costs.read only reads cost, never the rates', async () => {
+    const cost = await call(
+      fin,
+      'get',
+      `/work-labor-cost/projects/${projectId}?${PERIOD}`,
+    );
+    expect(cost.status).toBe(200);
+    expect((await call(fin, 'get', '/labor-rates')).status).toBe(403);
+    expect((await call(fin, 'post', '/labor-rates', rate())).status).toBe(403);
+  });
+
   it('validates a rate: amount, currency, dates, unknown fields', async () => {
     const bad = async (over: Record<string, unknown>) =>
       (await call(hana, 'post', '/labor-rates', rate(over))).status;
@@ -704,8 +772,9 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
       },
     });
 
+    // Read by a project-costs.read holder; HR (rates only) is refused above.
     const res = await call(
-      hana,
+      fin,
       'get',
       `/work-labor-cost/projects/${projectId}?from=2026-11-30T00:00:00.000Z&to=2026-12-02T00:00:00.000Z`,
     );
@@ -753,14 +822,14 @@ describeWithDatabase()('Work utilization and labor cost (e2e)', () => {
     expect(
       (
         await call(
-          hana,
+          carl,
           'get',
           `/work-labor-cost/projects/${randomUUID()}?${PERIOD}`,
         )
       ).status,
     ).toBe(404);
     expect(
-      (await call(hana, 'get', `/work-labor-cost/projects/nope?${PERIOD}`))
+      (await call(carl, 'get', `/work-labor-cost/projects/nope?${PERIOD}`))
         .status,
     ).toBe(400);
   });

@@ -370,7 +370,7 @@ test.describe('Flow W - utilization and labor cost', () => {
       await expect(row).toContainText('From 2031-01-01');
       await expect(row.getByText('Current')).toBeVisible();
 
-      // The cost is the CEO's to read: HR holds rates but no reach over projects.
+      // The cost is the CEO's to read: HR holds the rates but not project-costs.read (ADR-0033).
       const ceo = await ws.a.open('ceo', '/work/labor-cost');
       const result = await showCost(ceo);
       // Employee: 360 x 10/60 = 60.00 (03-03) + 120 x 10/60 = 20.00 (03-04) = 80.00. The manager's 60 minutes are unrated.
@@ -471,10 +471,12 @@ test.describe('Flow W - utilization and labor cost', () => {
       }
     });
 
-    test('HR holds no reach over projects, so project cost is not theirs (a separate right)', async () => {
+    // ITEM-0251 (ADR-0033): HR holds the rates (labor-rates.*) but not project-costs.read,
+    // which only the CEO and the administrators hold. The refusal is the permission guard's.
+    test('HR holds the rates but not project cost: the cost route answers 403 while the rates stay 200', async () => {
       const response = await ws.a.raw('hr', 'GET', `/api/work-labor-cost/projects/${project!.id}?${MONDAY_QUERY}`);
-      test.info().annotations.push({ type: 'hr-project-cost', description: `HR GET project cost -> ${response.status}` });
-      expect([200, 404]).toContain(response.status);
+      expect(response.status).toBe(403);
+      expect((await ws.a.raw('hr', 'GET', '/api/labor-rates')).status).toBe(200);
     });
   });
 
