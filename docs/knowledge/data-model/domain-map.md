@@ -25,7 +25,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `RefreshToken` | yes | `auth` | — |
 | `Role` | yes | `roles` | [[entity-role|documented]] |
 | `RoleMiscPermission` | yes | `roles` | — |
-| `RolePermission` | yes | `roles` | — |
+| `RolePermission` | yes | `permissions` | — |
 | `RolePrivilege` | yes | `permissions` | — |
 | `UserInvitation` | yes | `auth` | — |
 | `UserMfaRecoveryCode` | yes | `auth` | — |

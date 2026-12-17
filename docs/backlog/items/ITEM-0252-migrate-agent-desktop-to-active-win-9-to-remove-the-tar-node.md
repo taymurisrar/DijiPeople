@@ -65,3 +65,7 @@ Wikilinks to related bugs, items, modules and decisions.
   block is regenerated and a hand-written link inside it is lost.
 
 <!-- GRAPH:END -->
+
+## Update 2026-12-18
+
+GHSA-rfgr-cjwv-66j6 (semver, via electron-updater) is dispositioned to 2027-01-31 by owner decision; electron-updater@6.8.11 pins semver ~7.7.3 and no compatible fix exists. Remove both dispositions when an electron-updater release depends on semver >=7.8.6. See docs/engineering/security-advisory-review-2026-12-18.md.

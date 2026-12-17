@@ -60,6 +60,9 @@ const EXPIRES = new Map([
   ['archiver-utils', '2027-01-31'],
   ['zip-stream', '2027-01-31'],
   ['rimraf', '2027-01-31'],
+  // 2026-12-18 (ITEM-0252, docs/engineering/security-advisory-review-2026-12-18.md).
+  ['semver', '2027-01-31'],
+  ['electron-updater', '2027-01-31'],
 ]);
 
 const REVIEW_1213 =
@@ -151,6 +154,14 @@ const DISPOSITIONED = new Map([
    * multer 2.4.0 has since acquired its own advisory (DoS, GHSA via 1243083); it is
    * fixed by the root `overrides` entry multer -> 2.5.0, not by a disposition.
    */
+  [
+    'semver',
+    "Moderate, GHSA-rfgr-cjwv-66j6 (node-semver ReDoS in RANGE parsing), >=7.0.0 <7.8.6, CVSS 6.2 AV:L, patched 7.8.6. Production-graph copies still affected: node_modules/electron-updater/node_modules/semver (7.7.4; electron-updater pins ~7.7.3 and its latest release still does) and node_modules/{jsonwebtoken,prebuild-install}/node_modules/semver (7.7.4), plus 7.8.5 under node-gyp, @mapbox/node-pre-gyp and sharp. NOT REACHABLE WITH UNTRUSTED INPUT: the flaw needs an attacker-controlled RANGE string reaching new Range/satisfies/validRange. electron-updater calls only semver.valid/gt/lte/prerelease/rcompare on VERSION strings (GitHubProvider.js:69,201,223-235), none of which parse ranges. jsonwebtoken calls semver.satisfies only with three literal ranges against process.version (lib/psSupported.js, asymmetricKeyDetailsSupported.js, rsaPssKeyDetailsSupported.js). node-gyp and node-pre-gyp are build-time tooling whose ranges are their own constants or the developer's environment (not packaged: electron-builder excludes node-gyp). sharp and prebuild-install use constants from their own package metadata. services/api does not import semver: package-artifact.ts parses versions with its own anchored regex. NO COMPATIBLE FIX: an npm override of electron-updater's semver did not resolve to a valid tree (reproduced, hoisted semver 6.3 selected against ~7.7.3) and is not forced. Re-review trigger: an electron-updater release depending on semver >=7.8.6, sharp/jsonwebtoken/prebuild-install releases doing the same, any code path passing external data to Range/satisfies, or 2027-01-31. Owner-approved 2026-12-18 via interactive decision (ITEM-0252). Conditions: individual time-bound disposition to 2027-01-31, scoped to GHSA-rfgr-cjwv-66j6 only, no override forced, removed once a compatible fix exists; material unmitigated exposure stops and escalates. Evidence: docs/engineering/security-advisory-review-2026-12-18.md.",
+  ],
+  [
+    'electron-updater',
+    "Moderate, flagged only because it depends on semver (GHSA-rfgr-cjwv-66j6; no advisory of its own), installed 6.8.11 in apps/agent-desktop (the updater is the shipped agent's self-update path, update-manager.ts). It never parses a version range (see the semver disposition), and the feed is our own authenticated host. Same scope, owner decision and expiry as semver. Re-review trigger: an electron-updater release depending on semver >=7.8.6, or 2027-01-31. Owner-approved 2026-12-18 via interactive decision (ITEM-0252). Conditions: individual time-bound disposition to 2027-01-31, scoped to GHSA-rfgr-cjwv-66j6 only, no override forced, removed once a compatible fix exists; material unmitigated exposure stops and escalates. Evidence: docs/engineering/security-advisory-review-2026-12-18.md.",
+  ],
 ]);
 
 
