@@ -31,6 +31,7 @@ import {
   type BlockerSummary,
   type WorkBlocker,
 } from "../_lib/blockers";
+import type { TeamOption } from "../_lib/duties";
 import type { PersonOption } from "../_lib/people";
 import { validateWorkloadPeriod } from "../_lib/project-work";
 import { workRequest } from "../_lib/work-client";
@@ -75,12 +76,14 @@ export function BlockersManager({
   initialPage,
   people,
   projectId,
+  teams = [],
 }: {
   canWrite: boolean;
   initialFilters?: Filters;
   initialPage: BlockerPage;
   people: PersonOption[];
   projectId?: string;
+  teams?: TeamOption[];
 }) {
   const [filters, setFilters] = useState<Filters>(
     initialFilters ?? { status: "OPEN", mine: false, overdue: false },
@@ -203,8 +206,16 @@ export function BlockersManager({
       sortable: true,
       sortAccessor: (row) => row.ownerName ?? "",
       searchAccessor: (row) => row.ownerName ?? "",
-      render: (row) =>
-        row.ownerName ?? <span className="text-muted">No owner yet</span>,
+      render: (row) => (
+        <div className="grid gap-1">
+          {row.ownerName ?? <span className="text-muted">No owner yet</span>}
+          {row.routedTeamName || row.routedQueueName ? (
+            <span className="text-xs text-muted">
+              {`Routed to ${[row.routedTeamName, row.routedQueueName].filter(Boolean).join(" / ")}`}
+            </span>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: "due",
@@ -444,6 +455,7 @@ export function BlockersManager({
         onDone={refresh}
         pending={pending}
         people={people}
+        teams={teams}
       />
     </div>
   );

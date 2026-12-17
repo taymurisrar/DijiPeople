@@ -55,6 +55,15 @@ export function BlockerRowActions({
       >
         Assign owner
       </Button>
+      <Button
+        aria-label={`Route blocker: ${name}`}
+        disabled={disabled}
+        onClick={() => onAction({ kind: "route", blocker })}
+        size="xs"
+        variant="outline"
+      >
+        Route
+      </Button>
       {canEscalate(blocker) ? (
         <Button
           aria-label={`Escalate blocker: ${name}`}

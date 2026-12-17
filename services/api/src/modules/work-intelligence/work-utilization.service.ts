@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from '../../common/interfaces/authenticated-re
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { employeeScopeWhere } from '../../common/security/employee-scope';
 import { loadCalendarFacts } from '../work-items/work-calendar';
+import { downtimeCapacityMinutes } from '../work-items/work-downtime-capacity';
 import {
   loadScheduleFacts,
   netCapacity,
@@ -68,6 +69,8 @@ type PersonResult = {
   evidence: PersonEvidence;
   unrecognised: ReturnType<typeof unrecognisedFigures>;
   blocked: number;
+  /** WP-38.S3: net capacity removed by recorded equipment/asset outages. */
+  downtime: ReturnType<typeof downtimeCapacityMinutes>;
 };
 
 @Injectable()
@@ -163,6 +166,8 @@ export class WorkUtilizationService {
             name: `${p.firstName} ${p.lastName}`.trim(),
             ...r.figures,
             scheduledMinutes: r.net.scheduledMinutes,
+            // Capacity an outage took away (already out of capacityMinutes).
+            downtimeMinutes: r.downtime.minutes,
             leaveMinutes: r.net.leaveMinutes,
             holidayMinutes: r.net.holidayMinutes,
             // SCHEDULE, PARTLY_ASSUMED or NO_SCHEDULE: an assumed basis is never hidden.
@@ -296,6 +301,28 @@ export class WorkUtilizationService {
       overlapDecision: 'BESIDE_EFFORT' as const,
     }));
 
+    const outages = r.evidence.downtimeEvents.map((d) => ({
+      id: d.id,
+      kind: 'DOWNTIME' as const,
+      label: d.assetName as string | null,
+      date: d.startsAt.toISOString().slice(0, 10),
+      startsAt: d.startsAt.toISOString() as string | null,
+      endsAt: d.endsAt ? d.endsAt.toISOString() : null,
+      verification: 'RECORDED',
+      placement: 'PLACED' as const,
+      minutes: Math.max(
+        0,
+        Math.round(
+          (Math.min(d.endsAt?.getTime() ?? Date.now(), period.to.getTime()) -
+            Math.max(d.startsAt.getTime(), period.from.getTime())) /
+            60_000,
+        ),
+      ),
+      countedMinutes: 0,
+      // Reduces net capacity; recognised effort is untouched.
+      overlapDecision: 'REDUCES_CAPACITY' as const,
+    }));
+
     return {
       employeeId,
       name: `${employee.firstName} ${employee.lastName}`.trim(),
@@ -306,6 +333,7 @@ export class WorkUtilizationService {
       figures: {
         ...r.figures,
         capacityBasis: r.net.basis,
+        downtimeMinutes: r.downtime.minutes,
         leaveMinutes: r.net.leaveMinutes,
         holidayMinutes: r.net.holidayMinutes,
         overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
@@ -315,7 +343,7 @@ export class WorkUtilizationService {
       reconciles:
         recognisedRows.reduce((total, row) => total + row.countedMinutes, 0) ===
         r.reconciliation.recognisedMinutes,
-      rows: [...recognisedRows, ...notRecognised, ...blockers].sort(
+      rows: [...recognisedRows, ...notRecognised, ...blockers, ...outages].sort(
         (a, b) =>
           a.date.localeCompare(b.date) ||
           (a.startsAt ?? '').localeCompare(b.startsAt ?? '') ||
@@ -363,6 +391,14 @@ export class WorkUtilizationService {
         contributions: person.verifiedContributions,
       });
       const blocked = blockedMinutes(person, period);
+      const downtime = downtimeCapacityMinutes({
+        from: period.from,
+        to: period.to,
+        employeeId: id,
+        schedule: schedules.get(id),
+        calendar,
+        intervals: person.downtimeEventIntervals,
+      });
       const placed = [
         ...person.approvedTimesheet
           .filter((e) => e.startTime && e.endTime)
@@ -380,11 +416,13 @@ export class WorkUtilizationService {
         reconciliation,
         evidence: person,
         blocked,
+        downtime,
         unrecognised: unrecognisedFigures(person, placed, period),
         figures: computeUtilization({
-          capacityMinutes: net.netMinutes,
+          capacityMinutes: Math.max(0, net.netMinutes - downtime.minutes),
           recognisedMinutes: reconciliation.recognisedMinutes,
           blockedMinutes: blocked,
+          downtimeCapacityMinutes: downtime.minutes,
         }),
       });
     }
@@ -393,9 +431,12 @@ export class WorkUtilizationService {
 }
 
 const DEFINITION = {
-  denominator: 'NET_CAPACITY_FROM_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS',
+  denominator:
+    'NET_CAPACITY_FROM_OWN_SCHEDULE_LESS_LEAVE_HOLIDAYS_AND_RECORDED_OUTAGES',
   recognised: 'NON_OVERLAPPING_APPROVED_TIMESHEET_AND_VERIFIED_CONTRIBUTIONS',
   blocked: 'BESIDE_EFFORT_NEVER_SUBTRACTED_FROM_IT',
+  downtime:
+    'RECORDED_OUTAGES_REMOVE_WORKING_MINUTES_FROM_NET_CAPACITY_AS_A_UNION_NEVER_FROM_RECOGNISED_EFFORT',
   missing: 'CAPACITY_NOT_RECOGNISED_AND_NOT_BLOCKED_MISSING_EVIDENCE_NOT_IDLE',
   rounding: 'WHOLE_PERCENT_MINUTES_ARE_THE_SOURCE_OF_TRUTH',
   overtime: 'NOT_CAPPED',

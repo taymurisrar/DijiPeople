@@ -18,6 +18,7 @@ import type {
   BlockerTrendsDto,
   ListBlockersDto,
   RaiseBlockerDto,
+  RouteBlockerDto,
   UpdateBlockerDto,
 } from './dto/work-blocker.dto';
 import {
@@ -46,6 +47,7 @@ const AUDIT = {
   ESCALATED: 'WORK_BLOCKER_ESCALATED',
   RESOLVED: 'WORK_BLOCKER_RESOLVED',
   CANCELLED: 'WORK_BLOCKER_CANCELLED',
+  ROUTED: 'WORK_BLOCKER_ROUTED',
 } as const;
 
 export const MAX_ESCALATION_LEVEL = 3;
@@ -64,6 +66,9 @@ const SELECT = {
   raisedAt: true,
   escalationLevel: true,
   escalatedAt: true,
+  routedTeamId: true,
+  routedQueueId: true,
+  routeVersion: true,
   resolvedAt: true,
   resolvedById: true,
   resolution: true,
@@ -124,6 +129,14 @@ export class WorkBlockersService {
   }
 
   private async ownsBlocker(user: AuthenticatedUser, row: Row) {
+    // WP-38.S3: a blocker routed to a team is the team's to see and clear, as one that
+    // names a person is that person's. Membership is the caller's own access context.
+    if (
+      row.routedTeamId &&
+      (user.accessContext?.teamIds ?? []).includes(row.routedTeamId)
+    ) {
+      return true;
+    }
     if (!row.ownerEmployeeId) return false;
     const employee = await this.prisma.employee.findFirst({
       where: {
@@ -230,7 +243,7 @@ export class WorkBlockersService {
       orderBy: { raisedAt: 'desc' },
       take: 200,
     });
-    return rows.map((row) => present(row));
+    return this.named(user.tenantId, rows);
   }
 
   /**
@@ -244,10 +257,12 @@ export class WorkBlockersService {
   ): Promise<Prisma.WorkItemBlockerWhereInput> {
     const visible = await this.items.visibilityFilter(user);
     if (visible !== null && Object.keys(visible).length === 0) return {};
+    const teamIds = user.accessContext?.teamIds ?? [];
     return {
       OR: [
         ...(visible === null ? [] : [{ workItem: visible }]),
         { owner: { userId: user.userId } },
+        ...(teamIds.length ? [{ routedTeamId: { in: teamIds } }] : []),
       ],
     };
   }
@@ -290,6 +305,8 @@ export class WorkBlockersService {
         : {}),
       ...(query.workItemId ? { workItemId: query.workItemId } : {}),
       ...(query.projectId ? { workItem: { projectId: query.projectId } } : {}),
+      ...(query.routedTeamId ? { routedTeamId: query.routedTeamId } : {}),
+      ...(query.routedQueueId ? { routedQueueId: query.routedQueueId } : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.workItemBlocker.findMany({
@@ -301,7 +318,272 @@ export class WorkBlockersService {
       }),
       this.prisma.workItemBlocker.count({ where }),
     ]);
-    return { items: rows.map((row) => present(row)), total };
+    return { items: await this.named(user.tenantId, rows), total };
+  }
+
+  /** Rows as presented, with the names of the team and queue each is routed to. */
+  private async named(tenantId: string, rows: Row[]) {
+    const teamIds = [
+      ...new Set(
+        rows.map((r) => r.routedTeamId).filter((x): x is string => !!x),
+      ),
+    ];
+    const queueIds = [
+      ...new Set(
+        rows.map((r) => r.routedQueueId).filter((x): x is string => !!x),
+      ),
+    ];
+    const teams: Array<{ id: string; name: string }> = teamIds.length
+      ? await this.prisma.team.findMany({
+          where: { tenantId, id: { in: teamIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const queues: Array<{ id: string; name: string }> = queueIds.length
+      ? await this.prisma.workQueue.findMany({
+          where: { tenantId, id: { in: queueIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const teamName = new Map(teams.map((t) => [t.id, t.name]));
+    const queueName = new Map(queues.map((q) => [q.id, q.name]));
+    return rows.map((row) => ({
+      ...present(row),
+      routedTeamName: row.routedTeamId
+        ? (teamName.get(row.routedTeamId) ?? null)
+        : null,
+      routedQueueName: row.routedQueueId
+        ? (queueName.get(row.routedQueueId) ?? null)
+        : null,
+    }));
+  }
+
+  /**
+   * WP-38.S3: hand an open blocker to the team, queue or person who can clear it, with
+   * a due date, on the record. Whoever may act on the blocker may reroute it, so an
+   * owner who cannot clear it can pass it on and say why; the history keeps every hand
+   * it passed through. A field left out is unchanged, null clears it. The cause is not
+   * touched: routing is about who clears a blocker, never about who is to blame.
+   */
+  async route(user: AuthenticatedUser, id: string, dto: RouteBlockerDto) {
+    const before = await this.visibleBlocker(user, id);
+    if (!(await this.canAct(user, before)))
+      throw new NotFoundException('Blocker was not found.');
+    if (before.status !== WorkBlockerStatus.OPEN) {
+      throw new ConflictException({
+        code: 'WORK_BLOCKER_NOT_OPEN',
+        message: 'Only an open blocker can be routed.',
+      });
+    }
+    const next = {
+      teamId: dto.teamId === undefined ? before.routedTeamId : dto.teamId,
+      queueId: dto.queueId === undefined ? before.routedQueueId : dto.queueId,
+      ownerEmployeeId:
+        dto.ownerEmployeeId === undefined
+          ? before.ownerEmployeeId
+          : dto.ownerEmployeeId,
+      dueAt:
+        dto.dueAt === undefined
+          ? before.dueAt
+          : dto.dueAt === null
+            ? null
+            : new Date(dto.dueAt),
+    };
+    if (
+      next.teamId === before.routedTeamId &&
+      next.queueId === before.routedQueueId &&
+      next.ownerEmployeeId === before.ownerEmployeeId &&
+      (next.dueAt?.getTime() ?? null) === (before.dueAt?.getTime() ?? null)
+    ) {
+      throw new ConflictException({
+        code: 'WORK_BLOCKER_ROUTE_UNCHANGED',
+        message: 'That is where the blocker already is.',
+      });
+    }
+    if (next.teamId) {
+      const team = await this.prisma.team.findFirst({
+        where: { id: next.teamId, tenantId: user.tenantId, isActive: true },
+        select: { id: true },
+      });
+      if (!team) problem('WORK_BLOCKER_ROUTE_TEAM_INVALID', 'Team not found.');
+    }
+    if (next.queueId) {
+      const queue = await this.prisma.workQueue.findFirst({
+        where: { id: next.queueId, tenantId: user.tenantId, isActive: true },
+        select: { id: true, teamId: true },
+      });
+      if (!queue)
+        problem('WORK_BLOCKER_ROUTE_QUEUE_INVALID', 'Queue not found.');
+      if (queue.teamId && next.teamId && queue.teamId !== next.teamId) {
+        problem(
+          'WORK_BLOCKER_ROUTE_MISMATCH',
+          'That queue belongs to another team.',
+        );
+      }
+    }
+    if (next.ownerEmployeeId) {
+      const owner = await this.prisma.employee.findFirst({
+        where: {
+          id: next.ownerEmployeeId,
+          tenantId: user.tenantId,
+          isDeleted: false,
+        },
+        select: { id: true, teamId: true },
+      });
+      if (!owner)
+        problem('WORK_BLOCKER_EMPLOYEE_INVALID', 'Employee not found.');
+      if (next.teamId && owner.teamId && owner.teamId !== next.teamId) {
+        problem(
+          'WORK_BLOCKER_ROUTE_MISMATCH',
+          'That person is not on the team the blocker is routed to.',
+        );
+      }
+    }
+    return this.prisma.$transaction(async (tx) => {
+      // Compare-and-set on the route version: two reroutes at once land once.
+      const moved = await tx.workItemBlocker.updateMany({
+        where: {
+          id,
+          tenantId: user.tenantId,
+          status: WorkBlockerStatus.OPEN,
+          routeVersion: before.routeVersion,
+        },
+        data: {
+          routedTeamId: next.teamId,
+          routedQueueId: next.queueId,
+          ownerEmployeeId: next.ownerEmployeeId,
+          dueAt: next.dueAt,
+          routeVersion: { increment: 1 },
+        },
+      });
+      if (moved.count !== 1) {
+        throw new ConflictException({
+          code: 'WORK_BLOCKER_CHANGED',
+          message:
+            'The blocker changed while you were routing it. Reload and try again.',
+        });
+      }
+      await tx.workBlockerReroute.create({
+        data: {
+          tenantId: user.tenantId,
+          blockerId: id,
+          fromTeamId: before.routedTeamId,
+          fromQueueId: before.routedQueueId,
+          fromOwnerEmployeeId: before.ownerEmployeeId,
+          fromDueAt: before.dueAt,
+          toTeamId: next.teamId,
+          toQueueId: next.queueId,
+          toOwnerEmployeeId: next.ownerEmployeeId,
+          toDueAt: next.dueAt,
+          reason: dto.reason.trim(),
+          routedByUserId: user.userId,
+        },
+      });
+      const after = await tx.workItemBlocker.findFirstOrThrow({
+        where: { id, tenantId: user.tenantId },
+        select: SELECT,
+      });
+      await this.audit.log(
+        {
+          tenantId: user.tenantId,
+          actorUserId: user.userId,
+          action: AUDIT.ROUTED,
+          entityType: 'WorkItemBlocker',
+          entityId: id,
+          beforeSnapshot: {
+            routedTeamId: before.routedTeamId,
+            routedQueueId: before.routedQueueId,
+            ownerEmployeeId: before.ownerEmployeeId,
+            dueAt: before.dueAt,
+          },
+          afterSnapshot: {
+            routedTeamId: after.routedTeamId,
+            routedQueueId: after.routedQueueId,
+            ownerEmployeeId: after.ownerEmployeeId,
+            dueAt: after.dueAt,
+            reason: dto.reason.trim(),
+          },
+        },
+        tx,
+      );
+      return present(after);
+    });
+  }
+
+  /** Every hand a blocker has passed through, oldest first. */
+  async routing(user: AuthenticatedUser, id: string) {
+    await this.visibleBlocker(user, id);
+    const rows = await this.prisma.workBlockerReroute.findMany({
+      where: { tenantId: user.tenantId, blockerId: id },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 200,
+    });
+    const teamIds = new Set<string>();
+    const queueIds = new Set<string>();
+    const employeeIds = new Set<string>();
+    const userIds = new Set<string>();
+    for (const r of rows) {
+      for (const t of [r.fromTeamId, r.toTeamId]) if (t) teamIds.add(t);
+      for (const q of [r.fromQueueId, r.toQueueId]) if (q) queueIds.add(q);
+      for (const e of [r.fromOwnerEmployeeId, r.toOwnerEmployeeId])
+        if (e) employeeIds.add(e);
+      userIds.add(r.routedByUserId);
+    }
+    const [teams, queues, people, byUser] = await Promise.all([
+      this.prisma.team.findMany({
+        where: { tenantId: user.tenantId, id: { in: [...teamIds] } },
+        select: { id: true, name: true },
+      }),
+      this.prisma.workQueue.findMany({
+        where: { tenantId: user.tenantId, id: { in: [...queueIds] } },
+        select: { id: true, name: true },
+      }),
+      this.prisma.employee.findMany({
+        where: { tenantId: user.tenantId, id: { in: [...employeeIds] } },
+        select: { id: true, firstName: true, lastName: true },
+      }),
+      this.prisma.employee.findMany({
+        where: { tenantId: user.tenantId, userId: { in: [...userIds] } },
+        select: { userId: true, firstName: true, lastName: true },
+      }),
+    ]);
+    const teamName = new Map(teams.map((t) => [t.id, t.name]));
+    const queueName = new Map(queues.map((q) => [q.id, q.name]));
+    const personName = new Map(
+      people.map((p) => [p.id, `${p.firstName} ${p.lastName}`.trim()]),
+    );
+    const routerName = new Map(
+      byUser.map((p) => [p.userId, `${p.firstName} ${p.lastName}`.trim()]),
+    );
+    const nm = (map: Map<string, string>, key: string | null) =>
+      key ? (map.get(key) ?? null) : null;
+    return {
+      blockerId: id,
+      items: rows.map((r) => ({
+        id: r.id,
+        at: r.createdAt.toISOString(),
+        reason: r.reason,
+        routedByName: routerName.get(r.routedByUserId) ?? null,
+        from: {
+          teamId: r.fromTeamId,
+          teamName: nm(teamName, r.fromTeamId),
+          queueId: r.fromQueueId,
+          queueName: nm(queueName, r.fromQueueId),
+          ownerEmployeeId: r.fromOwnerEmployeeId,
+          ownerName: nm(personName, r.fromOwnerEmployeeId),
+          dueAt: r.fromDueAt?.toISOString() ?? null,
+        },
+        to: {
+          teamId: r.toTeamId,
+          teamName: nm(teamName, r.toTeamId),
+          queueId: r.toQueueId,
+          queueName: nm(queueName, r.toQueueId),
+          ownerEmployeeId: r.toOwnerEmployeeId,
+          ownerName: nm(personName, r.toOwnerEmployeeId),
+          dueAt: r.toDueAt?.toISOString() ?? null,
+        },
+      })),
+    };
   }
 
   async update(user: AuthenticatedUser, id: string, dto: UpdateBlockerDto) {
@@ -687,27 +969,23 @@ export class WorkBlockersService {
         'A summary covers at most a year.',
       );
     }
-    const visible = await this.items.visibilityFilter(user);
-    const empty = {
-      period: { from: from.toISOString(), to: to.toISOString() },
-      blockers: 0,
-      byCategory: [],
-      byCause: [],
-      open: 0,
-      overdue: 0,
-    };
-    if (visible === null) return empty;
+    const access = await this.accessWhere(user);
     const now = new Date();
     const rows = await this.prisma.workItemBlocker.findMany({
       where: {
-        tenantId: user.tenantId,
-        workItem: {
-          AND: [visible],
-          ...(query.projectId ? { projectId: query.projectId } : {}),
-        },
-        status: { not: WorkBlockerStatus.CANCELLED },
-        raisedAt: { lt: to },
-        OR: [{ resolvedAt: null }, { resolvedAt: { gte: from } }],
+        AND: [
+          { tenantId: user.tenantId },
+          // The one clause the list and the trends use, so the three reconcile.
+          access,
+          ...(query.projectId
+            ? [{ workItem: { projectId: query.projectId } }]
+            : []),
+          {
+            status: { not: WorkBlockerStatus.CANCELLED },
+            raisedAt: { lt: to },
+            OR: [{ resolvedAt: null }, { resolvedAt: { gte: from } }],
+          },
+        ],
       },
       select: {
         category: true,

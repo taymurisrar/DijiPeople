@@ -8154,3 +8154,17 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - without the creator clause the scope has one entry and the new test fails. |
 | **Fixed** | 2026-11-26, branch `agent/dp-master-wp01-baseline` |
 | **Active** | yes |
+
+### REG-740 — A blocker summary disagreed with the list for a routed-to or named owner, and a downtime event could name a deleted employee
+
+| | |
+|---|---|
+| **Bug class** | `inconsistent-scope` |
+| **Module** | `services/api/src/modules/work-items` |
+| **Bug record** | BUG-4780, BUG-4782 |
+| **Root cause** | The summary kept its own narrower visibility clause after the list and trends moved to one shared clause; the downtime affected-people lookup checked access but not that the employee was live. |
+| **Regression test** | `services/api/test/work-downtime-routing.e2e-spec.ts` |
+| **Scenario** | QA-WORK-001 |
+| **Fails without the fix** | Yes — the summary count was below the list total for the routed-to owner. |
+| **Fixed** | 2026-12-18, branch `agent/dp-wp38-s3` |
+| **Active** | yes |

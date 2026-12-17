@@ -2131,6 +2131,8 @@ model Tenant {
   employeeWorkProfileAssignments  EmployeeWorkProfileAssignment[]
   workItems                       WorkItem[]
   workQueues                      WorkQueue[]
+  workDowntimeEvents              WorkDowntimeEvent[]
+  workBlockerReroutes             WorkBlockerReroute[]
   dailyUpdatePolicy               DailyUpdatePolicy?
   dutyTemplates                   DutyTemplate[]
   dailyUpdateScopes               DailyUpdateScopePolicy[]
@@ -15974,14 +15976,101 @@ model WorkItemBlocker {
   resolvedAt       DateTime?
   resolvedById     String?
   resolution       String?
+  /// WP-38.S3: the team and queue the blocker is routed to. Plain ids validated by the
+  /// service (the same shape WorkItemOwnerChange uses); the owner above is the person.
+  routedTeamId     String?
+  routedQueueId    String?
+  /// Compare-and-set counter: two people rerouting at once change it once.
+  routeVersion     Int                   @default(0)
   createdAt        DateTime              @default(now())
   updatedAt        DateTime              @updatedAt
   workItem         WorkItem              @relation(fields: [workItemId], references: [id], onDelete: Cascade)
   owner            Employee?             @relation(fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
+  reroutes         WorkBlockerReroute[]
 
   @@index([tenantId, workItemId, status])
+  @@index([tenantId, routedTeamId, status])
+  @@index([tenantId, routedQueueId, status])
   @@index([tenantId, status, dueAt])
   @@index([tenantId, ownerEmployeeId, status])
+}
+
+/// WP-38.S3. Who held a blocker and who it went to. Append-only: a reroute is never
+/// edited, so the chain of hands is a fact, not a claim.
+model WorkBlockerReroute {
+  id                  String          @id @default(uuid())
+  tenantId            String
+  blockerId           String
+  fromTeamId          String?
+  fromQueueId         String?
+  fromOwnerEmployeeId String?
+  fromDueAt           DateTime?
+  toTeamId            String?
+  toQueueId           String?
+  toOwnerEmployeeId   String?
+  toDueAt             DateTime?
+  reason              String
+  routedByUserId      String
+  createdAt           DateTime        @default(now())
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  blocker             WorkItemBlocker @relation(fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, blockerId, createdAt])
+}
+
+enum WorkDowntimeKind {
+  EQUIPMENT_FAILURE
+  PLANNED_MAINTENANCE
+  SYSTEM_OUTAGE
+  UTILITY_OR_FACILITY
+  OTHER
+}
+
+enum WorkDowntimeStatus {
+  ACTIVE
+  /// Entered in error or superseded. Kept, never deleted, and out of every figure.
+  VOIDED
+}
+
+/// WP-38.S3. An equipment or asset outage: an interval in which people could not work,
+/// for a reason that is not their effort. It reduces NET CAPACITY for the people it
+/// affects and is reported beside recognised effort, never netted out of it. The cause
+/// reuses WorkBlockerCause and starts UNDETERMINED: no automatic blame.
+model WorkDowntimeEvent {
+  id                  String             @id @default(uuid())
+  tenantId            String
+  /// No asset register exists yet, so the asset is named; the code is optional.
+  assetName           String
+  assetCode           String?
+  kind                WorkDowntimeKind
+  cause               WorkBlockerCause   @default(UNDETERMINED)
+  causeSetById        String?
+  reason              String
+  startsAt            DateTime
+  /// Null while the outage is ongoing; it is read as "until now" and clipped to the period.
+  endsAt              DateTime?
+  /// The schedule and shift the outage is tied to (plain ids, validated by the service).
+  scheduleId          String?
+  shiftTemplateId     String?
+  /// People affected, resolved when the event is written (explicit people plus the owner
+  /// and contributors of the affected work), so a later reassignment cannot rewrite
+  /// whose capacity an outage reduced.
+  affectedEmployeeIds String[]
+  affectedWorkItemIds String[]
+  status              WorkDowntimeStatus @default(ACTIVE)
+  voidedAt            DateTime?
+  voidedById          String?
+  voidReason          String?
+  reportedById        String?
+  /// Compare-and-set counter for closing and editing.
+  version             Int                @default(0)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, startsAt])
+  @@index([tenantId, scheduleId, status])
+  @@index([tenantId, reportedById])
 }
 
 enum WorkBlockerCategory {

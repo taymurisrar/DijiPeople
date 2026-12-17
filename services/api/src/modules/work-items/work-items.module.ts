@@ -8,6 +8,8 @@ import { ProjectLifecycleService } from './project-lifecycle.service';
 import { ProjectTemplatesService } from './project-templates.service';
 import { WorkBlockersController } from './work-blockers.controller';
 import { WorkBlockersService } from './work-blockers.service';
+import { WorkDowntimeController } from './work-downtime.controller';
+import { WorkDowntimeService } from './work-downtime.service';
 import { WorkDecisionsController } from './work-decisions.controller';
 import { WorkDecisionsService } from './work-decisions.service';
 import { WorkDiscussionsController } from './work-discussions.controller';
@@ -34,6 +36,7 @@ import { WorkRosterService } from './work-roster.service';
     ProjectLifecycleController,
     WorkQueuesController,
     WorkBlockersController,
+    WorkDowntimeController,
     WorkDutiesController,
     WorkDecisionsController,
     WorkDiscussionsController,
@@ -47,6 +50,7 @@ import { WorkRosterService } from './work-roster.service';
     ProjectLifecycleService,
     WorkQueuesService,
     WorkBlockersService,
+    WorkDowntimeService,
     WorkDutiesService,
     WorkDecisionsService,
     WorkDiscussionsService,

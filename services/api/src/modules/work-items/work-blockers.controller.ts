@@ -29,6 +29,7 @@ import {
   ListBlockersDto,
   RaiseBlockerDto,
   ResolveBlockerDto,
+  RouteBlockerDto,
   SetCauseDto,
   UpdateBlockerDto,
 } from './dto/work-blocker.dto';
@@ -116,6 +117,27 @@ export class WorkBlockersController {
     @Body() dto: UpdateBlockerDto,
   ) {
     return this.service.update(user, id, dto);
+  }
+
+  @Get('work-blockers/:id/routing')
+  @Permissions('work-items.read')
+  @RequirePermission(ENTITY_KEYS.EMPLOYEES, 'read')
+  routing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.service.routing(user, id);
+  }
+
+  @Post('work-blockers/:id/route')
+  @Permissions('work-items.write')
+  @RequirePermission(ENTITY_KEYS.EMPLOYEES, 'write')
+  route(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RouteBlockerDto,
+  ) {
+    return this.service.route(user, id, dto);
   }
 
   @Post('work-blockers/:id/cause')

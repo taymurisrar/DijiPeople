@@ -11,6 +11,7 @@ import {
   type BlockerStatus,
 } from "../_lib/blockers";
 import { loadEmployeeOptions } from "../_lib/employee-options";
+import type { TeamOption } from "../_lib/duties";
 
 export default async function BlockersPage({
   searchParams,
@@ -37,12 +38,24 @@ export default async function BlockersPage({
     mine: params.mine === "true",
     overdue: params.overdue === "true",
   };
-  const [page, people] = await Promise.all([
+  const [page, people, teamRows] = await Promise.all([
     apiRequestJson<BlockerPage>(
       `/work-blockers?${buildBlockersQuery({ ...initialFilters, projectId })}`,
     ),
     loadEmployeeOptions(),
+    // Team names are a nicety for the routing picker; an account without teams access gets none.
+    apiRequestJson<
+      Array<{ id: string; name: string }> | { items?: Array<{ id: string; name: string }> }
+    >("/teams")
+      .then((response) =>
+        Array.isArray(response) ? response : (response.items ?? []),
+      )
+      .catch((): Array<{ id: string; name: string }> => []),
   ]);
+  const teams: TeamOption[] = teamRows.map((team) => ({
+    id: team.id,
+    name: team.name,
+  }));
 
   return (
     <div className="space-y-6">
@@ -63,6 +76,7 @@ export default async function BlockersPage({
         initialPage={page}
         people={people}
         projectId={projectId}
+        teams={teams}
       />
     </div>
   );

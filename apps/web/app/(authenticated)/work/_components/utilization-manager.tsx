@@ -122,6 +122,11 @@ export function UtilizationManager({
       render: (row) => (
         <div className="grid gap-1">
           <span>{formatMinutes(row.capacityMinutes)}</span>
+          {row.downtimeMinutes ? (
+            <span className="text-xs text-muted">
+              {`${formatMinutes(row.downtimeMinutes)} lost to outages`}
+            </span>
+          ) : null}
           {row.capacityBasis !== "SCHEDULE" ? (
             <StatusPill tone="warning">
               {CAPACITY_BASIS_LABELS[row.capacityBasis]}

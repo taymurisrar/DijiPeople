@@ -1,0 +1,270 @@
+"use client";
+
+import { useState } from "react";
+import {
+  MultiSelectField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@/app/components/ui/form-control";
+import { BLOCKER_CAUSES, BLOCKER_CAUSE_LABELS } from "../_lib/blockers";
+import {
+  DOWNTIME_KINDS,
+  DOWNTIME_KIND_LABELS,
+  buildCloseDowntimePayload,
+  buildDowntimeCausePayload,
+  buildRecordDowntimePayload,
+  buildVoidPayload,
+  type DowntimeEvent,
+} from "../_lib/downtime";
+import { personSelectOptions, type PersonOption } from "../_lib/people";
+import { WorkRequestError, workRequest } from "../_lib/work-client";
+import { ActionDialog, send } from "./blocker-dialogs";
+import { MomentField } from "./moment-field";
+
+export type DowntimePending =
+  | { kind: "record" }
+  | { kind: "close" | "cause" | "void"; event: DowntimeEvent };
+
+export type ScheduleOption = { id: string; name: string };
+
+const KIND_OPTIONS = DOWNTIME_KINDS.map((value) => ({
+  value,
+  label: DOWNTIME_KIND_LABELS[value],
+}));
+const CAUSE_OPTIONS = BLOCKER_CAUSES.map((value) => ({
+  value,
+  label: BLOCKER_CAUSE_LABELS[value],
+}));
+
+/**
+ * Record, close, judge the cause of, or void an outage. The API decides whether each
+ * is allowed and whose people may be named; a refusal is shown as it arrives.
+ */
+export function DowntimeDialogs({
+  onCauseRefused,
+  onClose,
+  onDone,
+  pending,
+  people,
+  schedules,
+}: {
+  onCauseRefused?: (eventId: string) => void;
+  onClose: () => void;
+  onDone: () => void;
+  pending: DowntimePending | null;
+  people: PersonOption[];
+  schedules: ScheduleOption[];
+}) {
+  if (!pending) return null;
+  const done = () => {
+    onDone();
+    onClose();
+  };
+  switch (pending.kind) {
+    case "record":
+      return (
+        <RecordDialog
+          onClose={onClose}
+          onDone={done}
+          people={people}
+          schedules={schedules}
+        />
+      );
+    case "close":
+      return <CloseDialog event={pending.event} onClose={onClose} onDone={done} />;
+    case "cause":
+      return (
+        <CauseDialog
+          event={pending.event}
+          onCauseRefused={onCauseRefused}
+          onClose={onClose}
+          onDone={done}
+        />
+      );
+    case "void":
+      return <VoidDialog event={pending.event} onClose={onClose} onDone={done} />;
+  }
+}
+
+function RecordDialog({
+  onClose,
+  onDone,
+  people,
+  schedules,
+}: {
+  onClose: () => void;
+  onDone: () => void;
+  people: PersonOption[];
+  schedules: ScheduleOption[];
+}) {
+  const [assetName, setAssetName] = useState("");
+  const [assetCode, setAssetCode] = useState("");
+  const [kind, setKind] = useState("");
+  const [reason, setReason] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [scheduleId, setScheduleId] = useState("");
+  const [employeeIds, setEmployeeIds] = useState<string[]>([]);
+
+  return (
+    <ActionDialog
+      confirmLabel="Record outage"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(
+          buildRecordDowntimePayload({
+            assetName,
+            assetCode,
+            kind,
+            reason,
+            startsAt,
+            endsAt,
+            scheduleId,
+            employeeIds,
+          }),
+          (body) => workRequest("work-downtime", "", { method: "POST", body }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title="Record outage"
+    >
+      <TextField label="Asset" onChange={setAssetName} required value={assetName} />
+      <TextField label="Asset code" onChange={setAssetCode} value={assetCode} />
+      <SelectField
+        label="Kind"
+        onChange={setKind}
+        options={KIND_OPTIONS}
+        placeholder="Select a kind"
+        required
+        value={kind}
+      />
+      <TextAreaField label="What happened" onChange={setReason} required rows={3} value={reason} />
+      <MomentField label="Started" onChange={setStartsAt} required value={startsAt} />
+      <MomentField label="Ended" onChange={setEndsAt} value={endsAt} />
+      <SelectField
+        label="Schedule"
+        onChange={setScheduleId}
+        options={[
+          { value: "", label: "No schedule" },
+          ...schedules.map((s) => ({ value: s.id, label: s.name })),
+        ]}
+        value={scheduleId}
+      />
+      <MultiSelectField
+        label="People stopped"
+        onChange={setEmployeeIds}
+        options={personSelectOptions(people)}
+        required
+        value={employeeIds}
+      />
+    </ActionDialog>
+  );
+}
+
+function CloseDialog({
+  event,
+  onClose,
+  onDone,
+}: {
+  event: DowntimeEvent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [endsAt, setEndsAt] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Close outage"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(
+          buildCloseDowntimePayload(endsAt, event.startsAt),
+          (body) =>
+            workRequest("work-downtime", `/${event.id}`, { method: "PATCH", body }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title={`Close outage: ${event.assetName}`}
+    >
+      <MomentField label="Ended" onChange={setEndsAt} required value={endsAt} />
+    </ActionDialog>
+  );
+}
+
+function CauseDialog({
+  event,
+  onCauseRefused,
+  onClose,
+  onDone,
+}: {
+  event: DowntimeEvent;
+  onCauseRefused?: (eventId: string) => void;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [cause, setCause] = useState<string>(event.cause);
+  const [note, setNote] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Save cause"
+      onClose={onClose}
+      onSubmit={async () => {
+        try {
+          const problem = await send(
+            buildDowntimeCausePayload({ cause, note }),
+            (body) =>
+              workRequest("work-downtime", `/${event.id}/cause`, {
+                method: "POST",
+                body,
+              }),
+          );
+          if (!problem) onDone();
+          return problem;
+        } catch (e) {
+          // A reviewer's judgement: the API refuses someone the outage stopped.
+          if (e instanceof WorkRequestError && e.status === 403) {
+            onCauseRefused?.(event.id);
+          }
+          throw e;
+        }
+      }}
+      title={`Set outage cause: ${event.assetName}`}
+    >
+      <SelectField label="Cause" onChange={setCause} options={CAUSE_OPTIONS} required value={cause} />
+      <TextAreaField label="Note" onChange={setNote} rows={3} value={note} />
+    </ActionDialog>
+  );
+}
+
+function VoidDialog({
+  event,
+  onClose,
+  onDone,
+}: {
+  event: DowntimeEvent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Void outage"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(buildVoidPayload(reason), (body) =>
+          workRequest("work-downtime", `/${event.id}/void`, {
+            method: "POST",
+            body,
+          }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title={`Void outage: ${event.assetName}`}
+    >
+      <TextAreaField label="Reason" onChange={setReason} required rows={3} value={reason} />
+    </ActionDialog>
+  );
+}

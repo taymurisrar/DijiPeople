@@ -200,6 +200,11 @@ export const PERMISSION_KEYS = {
   // DP-MASTER WP-15.S1: internal cost and billable rates of people. Confidential.
   LABOR_RATES_READ: 'labor-rates.read',
   LABOR_RATES_MANAGE: 'labor-rates.manage',
+  // DP-MASTER WP-38.S3: equipment and asset downtime events. They reduce the net
+  // capacity of the people they affect, so recording one is not an ordinary
+  // work-items.write act; reading follows each reader's employee access level.
+  WORK_DOWNTIME_READ: 'work-downtime.read',
+  WORK_DOWNTIME_MANAGE: 'work-downtime.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -1974,6 +1979,18 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage labor rates',
     description:
       'Create effective-dated internal cost and billable rates and end-date them.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_READ,
+    name: 'Read work downtime',
+    description:
+      'View equipment and asset downtime events for the people within your access scope.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,
+    name: 'Manage work downtime',
+    description:
+      'Record, close and void equipment and asset downtime events, and review their cause.',
   },
   {
     key: PERMISSION_KEYS.PROJECT_COSTS_READ,

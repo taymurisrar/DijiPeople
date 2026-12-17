@@ -17,6 +17,8 @@ export type UtilizationPerson = {
   scheduledMinutes: number;
   leaveMinutes: number;
   holidayMinutes: number;
+  /** WP-38.S3: capacity recorded outages took away; already out of capacityMinutes. */
+  downtimeMinutes?: number;
   recognisedMinutes: number;
   blockedMinutes: number;
   missingMinutes: number;
@@ -39,7 +41,7 @@ export type UtilizationResponse = {
 
 export type SourceRow = {
   id: string;
-  kind: "TIMESHEET" | "CONTRIBUTION" | "BLOCKER";
+  kind: "TIMESHEET" | "CONTRIBUTION" | "BLOCKER" | "DOWNTIME";
   label: string | null;
   date: string;
   startsAt: string | null;
@@ -152,12 +154,14 @@ export const OVERLAP_DECISION_LABELS: Record<string, string> = {
   NOT_COUNTED_OVERLAP: "Not counted, overlaps",
   NOT_RECOGNISED: "Not recognised",
   BESIDE_EFFORT: "Beside effort",
+  REDUCES_CAPACITY: "Reduces capacity",
 };
 
 export const SOURCE_KIND_LABELS: Record<SourceRow["kind"], string> = {
   TIMESHEET: "Timesheet",
   CONTRIBUTION: "Contribution",
   BLOCKER: "Blocker",
+  DOWNTIME: "Outage",
 };
 
 export const VERIFICATION_STATE_LABELS: Record<string, string> = {
@@ -176,7 +180,7 @@ export function overlapTone(
   if (decision === "COUNTED") return "good";
   if (decision === "PARTLY_COUNTED" || decision === "NOT_COUNTED_OVERLAP")
     return "warning";
-  if (decision === "NOT_RECOGNISED" || decision === "BESIDE_EFFORT")
+  if (decision === "NOT_RECOGNISED" || decision === "BESIDE_EFFORT" || decision === "REDUCES_CAPACITY")
     return "muted";
   return "neutral";
 }

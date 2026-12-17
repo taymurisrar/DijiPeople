@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**846 records** — 591 bugs under [`docs/bugs/`](../bugs/), 255 non-bug items under [`items/`](items/).
+**848 records** — 593 bugs under [`docs/bugs/`](../bugs/), 255 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,7 +13,7 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 248 |
+| Open (active work) | 250 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 16 |
@@ -29,15 +29,15 @@ see [`README.md`](README.md) for why.
 | CRITICAL | 5 |
 | HIGH | 50 |
 | MEDIUM | 157 |
-| LOW | 32 |
+| LOW | 34 |
 
 ## Open by type
 
 | Type | Count |
 |---|---|
 | ARCHITECTURE | 1 |
-| AUTHORIZATION | 13 |
-| BUG | 74 |
+| AUTHORIZATION | 14 |
+| BUG | 75 |
 | DATABASE | 1 |
 | DATA_INTEGRITY | 18 |
 | DOCUMENTATION | 1 |
@@ -62,7 +62,7 @@ see [`README.md`](README.md) for why.
 | BLOCKED | 4 |
 | DEFERRED | 128 |
 | PRODUCT_DECISION | 16 |
-| FIXED | 175 |
+| FIXED | 177 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
@@ -828,6 +828,8 @@ see [`README.md`](README.md) for why.
 | [BUG-4019](../../docs/bugs/BUG-4019-partner-record-polish-empty-application-card-clipped-subgrid.md) | Partner record polish: empty application card, clipped subgrid row actions, unfiltered commission lookups, raw ids on commission record | UX | LOW | P3 | FIXED | partners, super-admin, apps/admin | FIX_NOW |
 | [BUG-4034](../../docs/bugs/BUG-4034-runtime-lists-rendered-the-definition-s-default-columns-then.md) | Runtime lists rendered the definition's default columns, then swapped to the saved view's columns (column flash on load) | UX | LOW | P3 | FIXED | app:admin | FIX_NOW |
 | [BUG-4439](../../docs/bugs/BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th.md) | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | P3 | FIXED | apps/admin | FIX_NOW |
+| [BUG-4780](../../docs/bugs/BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p.md) | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | P3 | FIXED | api:work-items | FIX_NOW |
+| [BUG-4782](../../docs/bugs/BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected.md) | A downtime event could name a deleted employee as affected | BUG | LOW | P3 | FIXED | api:work-items | FIX_NOW |
 | [ITEM-0007](../../docs/backlog/items/ITEM-0007-should-duplicate-website-leads-be-deduplicated.md) | Product decision — should duplicate website leads be deduplicated? | PRODUCT_DECISION | LOW | P3 | DONE | api:leads, apps/landing | DONE |
 | [ITEM-0008](../../docs/backlog/items/ITEM-0008-customeraccount-has-no-origin-channel.md) | Product decision — CustomerAccount carries no origin channel | PRODUCT_DECISION | LOW | P3 | DONE | services/api/prisma, api:super-admin | DONE |
 | [ITEM-0011](../../docs/backlog/items/ITEM-0011-framework-validation-should-catch-absence-claims.md) | Framework validation should catch false absence claims in context documents | TECH_DEBT | LOW | P3 | DONE | .agent/context, scripts | DONE |

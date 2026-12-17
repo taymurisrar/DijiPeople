@@ -115,6 +115,11 @@ export type WorkBlocker = {
   raisedAt: string;
   escalationLevel: number;
   escalatedAt: string | null;
+  /** WP-38.S3: the team and queue it is routed to (names on the list). */
+  routedTeamId?: string | null;
+  routedQueueId?: string | null;
+  routedTeamName?: string | null;
+  routedQueueName?: string | null;
   resolvedAt: string | null;
   resolution: string | null;
   openMinutes: number;
@@ -122,6 +127,26 @@ export type WorkBlocker = {
   workItemTitle?: string | null;
   workItemStatus?: string | null;
   projectId?: string | null;
+};
+
+/** One hand a blocker has passed through (GET /work-blockers/:id/routing). */
+export type BlockerRouteStop = {
+  teamId: string | null;
+  teamName: string | null;
+  queueId: string | null;
+  queueName: string | null;
+  ownerEmployeeId: string | null;
+  ownerName: string | null;
+  dueAt: string | null;
+};
+
+export type BlockerReroute = {
+  id: string;
+  at: string;
+  reason: string;
+  routedByName: string | null;
+  from: BlockerRouteStop;
+  to: BlockerRouteStop;
 };
 
 export type BlockerPage = { items: WorkBlocker[]; total: number };
@@ -242,6 +267,43 @@ export function orderedCauseRows(
 export type Built<T> = { ok: true; body: T } | { ok: false; message: string };
 
 const MIN_TEXT = 3;
+
+/**
+ * Route a blocker (WP-38.S3). Only what changed is sent: the API treats a field left
+ * out as unchanged and refuses a route that changes nothing.
+ */
+export function buildRoutePayload(input: {
+  current: Pick<WorkBlocker, "routedTeamId" | "ownerEmployeeId">;
+  teamId: string;
+  ownerEmployeeId: string;
+  dueDate: string;
+  reason: string;
+}): Built<{
+  teamId?: string;
+  ownerEmployeeId?: string;
+  dueAt?: string;
+  reason: string;
+}> {
+  const reason = input.reason.trim();
+  if (reason.length < MIN_TEXT) {
+    return { ok: false, message: "Say why it is being routed." };
+  }
+  const teamChanged = input.teamId && input.teamId !== (input.current.routedTeamId ?? "");
+  const ownerChanged =
+    input.ownerEmployeeId && input.ownerEmployeeId !== (input.current.ownerEmployeeId ?? "");
+  if (!teamChanged && !ownerChanged && !input.dueDate) {
+    return { ok: false, message: "Choose a team, a person or a due date to change." };
+  }
+  return {
+    ok: true,
+    body: {
+      ...(teamChanged ? { teamId: input.teamId } : {}),
+      ...(ownerChanged ? { ownerEmployeeId: input.ownerEmployeeId } : {}),
+      ...(input.dueDate ? { dueAt: isoFromDateInput(input.dueDate) } : {}),
+      reason,
+    },
+  };
+}
 
 export function buildRaiseBlockerPayload(input: {
   category: string;
