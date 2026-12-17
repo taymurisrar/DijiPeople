@@ -9,7 +9,7 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 248 |
+| Open total | 250 |
 | Blocked | 4 |
 | Awaiting a product decision | 16 |
 | Deferred | 128 |
@@ -629,6 +629,8 @@
 | [[BUG-4019-partner-record-polish-empty-application-card-clipped-subgrid|BUG-4019]] | Partner record polish: empty application card, clipped subgrid row actions, unfiltered commission lookups, raw ids on commission record | UX | LOW | FIXED | partners, super-admin, apps/admin | FIX_NOW |
 | [[BUG-4034-runtime-lists-rendered-the-definition-s-default-columns-then|BUG-4034]] | Runtime lists rendered the definition's default columns, then swapped to the saved view's columns (column flash on load) | UX | LOW | FIXED | app:admin | FIX_NOW |
 | [[BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th|BUG-4439]] | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | FIXED | apps/admin | FIX_NOW |
+| [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
+| [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
 
 ## Recent QA Runs
 
@@ -861,6 +863,8 @@
 | [[BUG-4019-partner-record-polish-empty-application-card-clipped-subgrid|BUG-4019]] | Partner record polish: empty application card, clipped subgrid row actions, unfiltered commission lookups, raw ids on commission record | UX | LOW | FIXED | partners, super-admin, apps/admin | FIX_NOW |
 | [[BUG-4034-runtime-lists-rendered-the-definition-s-default-columns-then|BUG-4034]] | Runtime lists rendered the definition's default columns, then swapped to the saved view's columns (column flash on load) | UX | LOW | FIXED | app:admin | FIX_NOW |
 | [[BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th|BUG-4439]] | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | FIXED | apps/admin | FIX_NOW |
+| [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
+| [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
 | [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
 | [[ITEM-0225-re-verify-historical-frontend-dto-contract-drift-400s-agains|ITEM-0225]] | Re-verify historical frontend/DTO contract-drift 400s against current DTOs before resolving them | FOLLOW_UP | — | READY | error-logs | PLAN_REQUIRED |
@@ -913,7 +917,7 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 591 |
+| Bug records | 593 |
 | Backlog items | 255 |
 | Known bug patterns | 35 |
 | QA runs | 40 |

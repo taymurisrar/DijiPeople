@@ -18,7 +18,7 @@
 | Open HIGH | 50 |
 | Awaiting Architect triage | 3 |
 | Owner decisions pending | 16 |
-| QA coverage gaps | 167 |
+| QA coverage gaps | 174 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -30,11 +30,11 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 248 |
-| No next action | 248 |
+| No acceptance criteria | 250 |
+| No next action | 250 |
 | Aging — 7d / 30d / 90d | 245 / 216 / 146 |
 | Architecture and technical debt | 11 |
-| Security gaps | 36 |
+| Security gaps | 37 |
 | Database gaps | 19 |
 
 Ranked next-best actions weigh blast radius rather than severity alone, and
@@ -308,12 +308,19 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-057-growth-demo|growth-demo]] | BROWSER |
 | [[PLAN-057-growth-demo|growth-demo]] | SECURITY |
 | [[PLAN-057-growth-demo|growth-demo]] | PERFORMANCE |
+| [[PLAN-058-work-management|work-management]] | UNIT |
+| [[PLAN-058-work-management|work-management]] | API |
+| [[PLAN-058-work-management|work-management]] | DATABASE |
+| [[PLAN-058-work-management|work-management]] | INTEGRATION |
+| [[PLAN-058-work-management|work-management]] | BROWSER |
+| [[PLAN-058-work-management|work-management]] | SECURITY |
+| [[PLAN-058-work-management|work-management]] | PERFORMANCE |
 
 ## Backlog Health
 
 | | |
 |---|---|
-| Open total | 248 |
+| Open total | 250 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 16 |

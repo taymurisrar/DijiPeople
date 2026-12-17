@@ -606,3 +606,49 @@ describe('(f) overlapping windows are rejected', () => {
     ).toEqual({ ok: false, reason: 'OVERLAP' });
   });
 });
+
+describe('computeUtilization with recorded outages (WP-38.S3)', () => {
+  it('counts an outage minute out of capacity once, not twice', () => {
+    // 2250 scheduled, a 150 minute outage: capacity 2100. The 150 outage minutes are
+    // also inside the 270 blocked minutes (150 outage + 120 blocker elsewhere).
+    // Missing = 2100 - 1500 recognised - (270 - 150) = 480, not 330.
+    const u = computeUtilization({
+      capacityMinutes: 2250 - 150,
+      recognisedMinutes: 1500,
+      blockedMinutes: 270,
+      downtimeCapacityMinutes: 150,
+    });
+    expect(u).toMatchObject({
+      capacityMinutes: 2100,
+      recognisedMinutes: 1500,
+      blockedMinutes: 270,
+      missingMinutes: 480,
+      utilizationPercent: 71,
+    });
+  });
+
+  it('is unchanged when there is no outage', () => {
+    expect(
+      computeUtilization({
+        capacityMinutes: 2250,
+        recognisedMinutes: 1500,
+        blockedMinutes: 120,
+      }).missingMinutes,
+    ).toBe(630);
+  });
+
+  it('never lets an outage reduce what was recognised', () => {
+    const without = computeUtilization({
+      capacityMinutes: 2250,
+      recognisedMinutes: 1500,
+      blockedMinutes: 0,
+    });
+    const withOutage = computeUtilization({
+      capacityMinutes: 2100,
+      recognisedMinutes: 1500,
+      blockedMinutes: 150,
+      downtimeCapacityMinutes: 150,
+    });
+    expect(withOutage.recognisedMinutes).toBe(without.recognisedMinutes);
+  });
+});

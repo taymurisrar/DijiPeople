@@ -81,6 +81,33 @@ export class UpdateBlockerDto {
   reason?: string;
 }
 
+/**
+ * WP-38.S3: hand a blocker to the team, queue or person who can clear it. A field left
+ * out is unchanged; null clears it. Every route carries a reason and is kept as history.
+ */
+export class RouteBlockerDto {
+  @IsOptional()
+  @IsUUID()
+  teamId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  queueId?: string | null;
+
+  @IsOptional()
+  @IsUUID()
+  ownerEmployeeId?: string | null;
+
+  @IsOptional()
+  @IsDateString()
+  dueAt?: string | null;
+
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}
+
 export class SetCauseDto {
   @IsIn(BLOCKER_CAUSES as unknown as string[])
   cause!: (typeof BLOCKER_CAUSES)[number];
@@ -171,6 +198,15 @@ export class ListBlockersDto {
   @IsOptional()
   @IsUUID()
   projectId?: string;
+
+  /** Routed to this team / queue (WP-38.S3). */
+  @IsOptional()
+  @IsUUID()
+  routedTeamId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  routedQueueId?: string;
 
   @IsOptional()
   @Type(() => Number)

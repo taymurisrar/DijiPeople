@@ -126,6 +126,15 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
   },
+  /* WP-38.S3 - equipment and asset downtime. Its own work-downtime.read key; plan-gated by `work-management`. */
+  {
+    href: "/work/downtime",
+    label: "Downtime",
+    description: "Equipment and asset outages, and the capacity they took from the schedule.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_DOWNTIME_READ],
+  },
   /* WP-36.S3 - duties, checklists and handovers reuse the work-items permissions - plan-gated by `work-management`. */
   {
     href: "/work/duties",

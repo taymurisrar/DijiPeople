@@ -330,16 +330,30 @@ export function computeUtilization(input: {
   capacityMinutes: number;
   recognisedMinutes: number;
   blockedMinutes: number;
+  /**
+   * WP-38.S3: capacity already removed by recorded outages. capacityMinutes is net of
+   * it, and blockedMinutes still contains those same outage minutes, so they are taken
+   * off the blocked side of "missing" - an outage minute is gone from capacity once,
+   * not twice. The reported blockedMinutes is unchanged.
+   */
+  downtimeCapacityMinutes?: number;
 }): UtilizationFigures {
   const capacity = Math.max(0, Math.round(input.capacityMinutes));
   const recognised = Math.max(0, Math.round(input.recognisedMinutes));
   const blocked = Math.max(0, Math.round(input.blockedMinutes));
+  const alreadyRemoved = Math.max(
+    0,
+    Math.round(input.downtimeCapacityMinutes ?? 0),
+  );
   const hasCapacity = Number.isFinite(capacity) && capacity > 0;
   return {
     capacityMinutes: capacity,
     recognisedMinutes: recognised,
     blockedMinutes: blocked,
-    missingMinutes: Math.max(0, capacity - recognised - blocked),
+    missingMinutes: Math.max(
+      0,
+      capacity - recognised - Math.max(0, blocked - alreadyRemoved),
+    ),
     utilizationPercent: hasCapacity
       ? Math.round((recognised / capacity) * 100)
       : null,

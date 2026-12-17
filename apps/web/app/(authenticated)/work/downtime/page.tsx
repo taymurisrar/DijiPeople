@@ -1,0 +1,54 @@
+import { requireSessionUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
+import { PERMISSION_KEYS } from "@/lib/security-keys";
+import { apiRequestJson } from "@/lib/server-api";
+import { AccessDeniedState } from "../../_components/access-denied-state";
+import { DowntimeManager } from "../_components/downtime-manager";
+import { buildDowntimeQuery, type DowntimePage } from "../_lib/downtime";
+import { loadEmployeeOptions } from "../_lib/employee-options";
+
+type ScheduleRow = { id: string; name: string };
+
+export default async function DowntimePage() {
+  const user = await requireSessionUser("/work/downtime");
+  if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_DOWNTIME_READ)) {
+    return <AccessDeniedState />;
+  }
+
+  const [page, people, schedules] = await Promise.all([
+    apiRequestJson<DowntimePage>(
+      `/work-downtime?${buildDowntimeQuery({ status: "ACTIVE" })}`,
+    ),
+    loadEmployeeOptions(),
+    // Schedule names are a nicety for the picker; an account without access gets none.
+    apiRequestJson<ScheduleRow[] | { items?: ScheduleRow[] }>(
+      "/work-schedules?isActive=true",
+    )
+      .then((response) =>
+        Array.isArray(response) ? response : (response.items ?? []),
+      )
+      .catch((): ScheduleRow[] => []),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <section>
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">
+          Work
+        </p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+          Downtime
+        </h2>
+      </section>
+      <DowntimeManager
+        canManage={hasPermission(
+          user.permissionKeys,
+          PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,
+        )}
+        initialPage={page}
+        people={people}
+        schedules={schedules.map((s) => ({ id: s.id, name: s.name }))}
+      />
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/app/components/ui/button";
 import { Dialog } from "@/app/components/ui/dialog";
 import {
@@ -17,12 +17,16 @@ import {
   buildCloseBlockerPayload,
   buildEscalatePayload,
   buildRaiseBlockerPayload,
+  buildRoutePayload,
   buildUpdateBlockerPayload,
   causeLabel,
   escalationLabel,
   type Built,
+  type BlockerReroute,
   type WorkBlocker,
 } from "../_lib/blockers";
+import type { TeamOption } from "../_lib/duties";
+import { formatDate } from "@/lib/formatting-context";
 import { personSelectOptions, type PersonOption } from "../_lib/people";
 import { WorkRequestError, workRequest } from "../_lib/work-client";
 import { BlockerLinksDialog } from "./blocker-links-dialog";
@@ -31,7 +35,14 @@ import { BlockerLinksDialog } from "./blocker-links-dialog";
 export type BlockerPending =
   | { kind: "raise"; workItemId: string; workItemTitle?: string }
   | {
-      kind: "resolve" | "cancel" | "cause" | "escalate" | "assign" | "links";
+      kind:
+        | "resolve"
+        | "cancel"
+        | "cause"
+        | "escalate"
+        | "assign"
+        | "links"
+        | "route";
       blocker: WorkBlocker;
     };
 
@@ -58,7 +69,7 @@ const RAISE_CAUSE_OPTIONS = [
  * the API's own message, and a confirm button that is busy while it runs. The
  * API decides whether the action is allowed; a refusal is shown, never hidden.
  */
-function ActionDialog({
+export function ActionDialog({
   children,
   confirmLabel,
   onClose,
@@ -117,7 +128,7 @@ function ActionDialog({
   );
 }
 
-async function send(
+export async function send(
   built: Built<unknown>,
   call: (body: unknown) => Promise<unknown>,
 ): Promise<string | null> {
@@ -139,6 +150,7 @@ export function BlockerDialogs({
   onDone,
   pending,
   people,
+  teams = [],
 }: {
   canWrite?: boolean;
   onCauseRefused?: (blockerId: string) => void;
@@ -146,6 +158,7 @@ export function BlockerDialogs({
   onDone: () => void;
   pending: BlockerPending | null;
   people: PersonOption[];
+  teams?: TeamOption[];
 }) {
   if (!pending) return null;
   const done = () => {
@@ -198,6 +211,16 @@ export function BlockerDialogs({
           onCauseRefused={onCauseRefused}
           onClose={onClose}
           onDone={done}
+        />
+      );
+    case "route":
+      return (
+        <RouteDialog
+          blocker={pending.blocker}
+          onClose={onClose}
+          onDone={done}
+          people={people}
+          teams={teams}
         />
       );
     case "assign":
@@ -411,6 +434,134 @@ function CauseDialog({
         value={cause}
       />
       <TextAreaField label="Note" onChange={setNote} rows={3} value={note} />
+    </ActionDialog>
+  );
+}
+
+/** Every hand a blocker has passed through, oldest first. */
+function RoutingHistory({ blockerId }: { blockerId: string }) {
+  const [items, setItems] = useState<BlockerReroute[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    workRequest<{ items: BlockerReroute[] }>(
+      "work-blockers",
+      `/${blockerId}/routing`,
+    )
+      .then((page) => live && setItems(page.items))
+      .catch(
+        (e: unknown) =>
+          live && setError(e instanceof Error ? e.message : "The request failed."),
+      );
+    return () => {
+      live = false;
+    };
+  }, [blockerId]);
+
+  const place = (stop: BlockerReroute["to"]) =>
+    [stop.teamName, stop.queueName, stop.ownerName].filter(Boolean).join(" / ") ||
+    "Nobody";
+
+  if (error) {
+    return (
+      <p className="text-sm text-danger" role="alert">
+        {error}
+      </p>
+    );
+  }
+  if (!items) {
+    return (
+      <div
+        aria-busy="true"
+        aria-label="Loading routing history"
+        className="h-12 animate-pulse rounded-xl bg-surface-strong"
+        role="status"
+      />
+    );
+  }
+  if (!items.length) return <p className="text-sm text-muted">Not routed yet.</p>;
+  return (
+    <ol aria-label="Routing history" className="grid gap-2">
+      {items.map((item) => (
+        <li className="rounded-xl border border-border p-3 text-sm" key={item.id}>
+          <p className="text-foreground">{`${place(item.from)} to ${place(item.to)}`}</p>
+          <p className="text-xs text-muted">
+            {`${formatDate(item.at)}${item.routedByName ? `, ${item.routedByName}` : ""}: ${item.reason}`}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function RouteDialog({
+  blocker,
+  onClose,
+  onDone,
+  people,
+  teams,
+}: {
+  blocker: WorkBlocker;
+  onClose: () => void;
+  onDone: () => void;
+  people: PersonOption[];
+  teams: TeamOption[];
+}) {
+  const [team, setTeam] = useState(blocker.routedTeamId ?? "");
+  const [owner, setOwner] = useState(blocker.ownerEmployeeId ?? NO_OWNER);
+  const [dueDate, setDueDate] = useState("");
+  const [reason, setReason] = useState("");
+
+  return (
+    <ActionDialog
+      confirmLabel="Route blocker"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(
+          buildRoutePayload({
+            current: blocker,
+            teamId: team,
+            ownerEmployeeId: owner,
+            dueDate,
+            reason,
+          }),
+          (body) =>
+            workRequest("work-blockers", `/${blocker.id}/route`, {
+              method: "POST",
+              body,
+            }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title="Route blocker"
+    >
+      <p className="text-sm text-foreground">{blocker.reason}</p>
+      <SelectField
+        label="Team"
+        onChange={setTeam}
+        options={[
+          { value: "", label: "No team" },
+          ...teams.map((t) => ({ value: t.id, label: t.name })),
+        ]}
+        value={team}
+      />
+      <SelectField
+        label="Owner"
+        onChange={setOwner}
+        options={[{ value: NO_OWNER, label: "No owner yet" }, ...personSelectOptions(people)]}
+        value={owner}
+      />
+      <DateField label="Due date" onChange={setDueDate} value={dueDate} />
+      <TextAreaField
+        label="Reason"
+        onChange={setReason}
+        required
+        rows={2}
+        value={reason}
+      />
+      <RoutingHistory blockerId={blocker.id} />
     </ActionDialog>
   );
 }

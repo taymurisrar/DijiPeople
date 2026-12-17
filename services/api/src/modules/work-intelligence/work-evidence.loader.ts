@@ -51,6 +51,20 @@ export type PersonEvidence = {
   }>;
   /** Contribution entries that say the person was blocked or down. */
   downtimeIntervals: Interval[];
+  /**
+   * WP-38.S3: recorded equipment/asset outages that affect this person. Their intervals
+   * also sit in downtimeIntervals, so blocked time stays one union with no double
+   * count, and are the ONLY intervals that reduce net capacity.
+   */
+  downtimeEvents: Array<{
+    id: string;
+    assetName: string;
+    kind: string;
+    cause: string;
+    startsAt: Date;
+    endsAt: Date | null;
+  }>;
+  downtimeEventIntervals: Interval[];
 };
 
 const NOT_WORK_TYPES = ['ON_LEAVE', 'HOLIDAY'] as const;
@@ -64,6 +78,8 @@ function empty(): PersonEvidence {
     blockerIntervals: [],
     blockerRows: [],
     downtimeIntervals: [],
+    downtimeEvents: [],
+    downtimeEventIntervals: [],
   };
 }
 
@@ -82,7 +98,7 @@ export async function loadEvidence(
   const dayStart = new Date(
     Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()),
   );
-  const [entries, contributions, blockers] = await Promise.all([
+  const [entries, contributions, blockers, outages] = await Promise.all([
     prisma.timesheetEntry.findMany({
       where: {
         tenantId,
@@ -168,7 +184,48 @@ export async function loadEvidence(
       },
       take: 5_000,
     }),
+    prisma.workDowntimeEvent.findMany({
+      where: {
+        tenantId,
+        status: 'ACTIVE',
+        startsAt: { lt: to },
+        OR: [{ endsAt: null }, { endsAt: { gt: from } }],
+        affectedEmployeeIds: { hasSome: employeeIds },
+      },
+      select: {
+        id: true,
+        assetName: true,
+        kind: true,
+        cause: true,
+        startsAt: true,
+        endsAt: true,
+        affectedEmployeeIds: true,
+      },
+      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      take: 5_000,
+    }),
   ]);
+
+  for (const row of outages) {
+    const interval = {
+      start: row.startsAt.getTime(),
+      end: (row.endsAt ?? now).getTime(),
+    };
+    for (const id of row.affectedEmployeeIds) {
+      const person = byEmployee.get(id);
+      if (!person) continue;
+      person.downtimeEventIntervals.push(interval);
+      person.downtimeIntervals.push(interval);
+      person.downtimeEvents.push({
+        id: row.id,
+        assetName: row.assetName,
+        kind: row.kind,
+        cause: row.cause,
+        startsAt: row.startsAt,
+        endsAt: row.endsAt,
+      });
+    }
+  }
 
   for (const row of entries) {
     const person = byEmployee.get(row.employeeId);
@@ -254,7 +311,8 @@ export async function loadEvidence(
     truncated:
       entries.length === EVIDENCE_LIMIT ||
       contributions.length === EVIDENCE_LIMIT ||
-      blockers.length === 5_000,
+      blockers.length === 5_000 ||
+      outages.length === 5_000,
   };
 }
 
