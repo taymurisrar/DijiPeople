@@ -278,13 +278,20 @@ test.describe('Flow Z - project lifecycle', () => {
   // service narrows them to the projects they manage and the templates they created.
   test.describe('2b scoped manager', () => {
     test('runs the project they manage, is refused on one they do not, and cannot edit a template they did not create', async () => {
+      // The Manager reads projects in their own business-unit subtree (the
+      // projects read scope), so both projects are placed there: the refusal
+      // under test must be the lifecycle scope (403), not a read-scope 404.
       const assign = (projectId: string) =>
-        withGuiDb((db) =>
-          db.query(
+        withGuiDb(async (db) => {
+          await db.query(
+            `update "Project" set "businessUnitId" = (select "businessUnitId" from "Employee" where id = $2) where id = $1`,
+            [projectId, ws.employeeIds.manager],
+          );
+          await db.query(
             `insert into "ProjectAssignment" (id, "tenantId", "projectId", "employeeId", "updatedAt") select gen_random_uuid()::text, p."tenantId", p.id, $2, now() from "Project" p where p.id = $1`,
             [projectId, ws.employeeIds.manager],
-          ),
-        );
+          );
+        });
       const mine = (await ws.api('ceo', 'POST', '/api/projects', {
         name: `${P} managed`,
         status: 'ACTIVE',
