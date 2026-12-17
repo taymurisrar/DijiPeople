@@ -15,6 +15,7 @@ import {
   VERIFICATION_STATE_LABELS,
   overlapTone,
   percentLabel,
+  unavailableReasonLabel,
   type SourceRow,
   type UtilizationSources,
 } from "../_lib/utilization";
@@ -77,6 +78,7 @@ export function UtilizationSourcesDialog({
             {SOURCE_KIND_LABELS[row.kind]}
           </p>
           {row.label ? <p className="text-xs text-muted">{row.label}</p> : null}
+          {row.billable ? <StatusPill tone="info">Billable</StatusPill> : null}
         </div>
       ),
     },
@@ -181,6 +183,37 @@ export function UtilizationSourcesDialog({
                 value={percentLabel(data.figures.utilizationPercent)}
               />
             </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <SummaryTile
+                label="Overtime"
+                value={formatMinutes(data.figures.overtime.overtimeMinutes)}
+              />
+              <SummaryTile
+                label="Overtime of capacity"
+                value={
+                  data.figures.overtime.overtimePercentOfCapacity === null
+                    ? `Unavailable: ${unavailableReasonLabel(data.figures.overtime.unavailableReason) ?? "No denominator"}`
+                    : percentLabel(data.figures.overtime.overtimePercentOfCapacity)
+                }
+              />
+              <SummaryTile
+                label="Billable"
+                value={formatMinutes(data.figures.billable.billableMinutes)}
+              />
+              <SummaryTile
+                label="Billable share"
+                value={percentLabel(data.figures.billable.billablePercent)}
+              />
+            </div>
+            {Object.entries(data.figures.overtime.byDay).length ? (
+              <ul aria-label="Overtime by day" className="grid gap-1 text-sm">
+                {Object.entries(data.figures.overtime.byDay).map(([day, o]) => (
+                  <li key={day}>
+                    {`${formatDate(day)}: ${formatMinutes(o.overtimeMinutes)} (${formatMinutes(o.recognisedMinutes)} recognised, ${formatMinutes(o.capacityMinutes)} capacity, ${o.kind === "OFF_SCHEDULE" ? "not a scheduled day" : "past the scheduled day"})`}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             <p className="text-sm text-foreground" role="status">
               {data.reconciles
                 ? "Counted minutes add up to the recognised figure."

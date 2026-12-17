@@ -38,6 +38,19 @@ export type MarginLine = {
   margin: string | null;
 };
 
+export type MoneyBudget =
+  | {
+      available: true;
+      currency: string;
+      budget: string;
+      cost: string;
+      remaining: string;
+      burnPercent: number;
+      status: "WITHIN" | "AT_RISK" | "EXCEEDED";
+      costIsFloor: boolean;
+    }
+  | { available: false; reason: string };
+
 export type ProjectLaborCost = {
   projectId: string;
   projectName: string;
@@ -52,6 +65,7 @@ export type ProjectLaborCost = {
     byCurrency: CurrencyTotal[];
   };
   margin: MarginLine[];
+  budget: { cost: MoneyBudget; billableValue: MoneyBudget };
   truncated: boolean;
 };
 

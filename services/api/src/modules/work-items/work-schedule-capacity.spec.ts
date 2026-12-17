@@ -158,6 +158,8 @@ describe('netCapacity', () => {
     });
     expect(net.scheduledMinutes).toBe(2 * 240);
     expect(net.netMinutes).toBe(480);
+    // WP-15.S2: each day worked, by date; days the schedule does not work are absent.
+    expect(net.netByDay).toEqual({ '2026-11-30': 240, '2026-12-02': 240 });
     expect(net.basis).toBe('PARTLY_ASSUMED'); // hours derived from start/end
   });
 
@@ -214,6 +216,8 @@ describe('netCapacity', () => {
     expect(net.holidayDays).toBe(0); // the holiday is already leave
     expect(net.leaveMinutes).toBe(12 * 60);
     expect(net.netMinutes).toBe(0);
+    // Leave days stay in the map at zero: worked time there is overtime (WP-15.S2).
+    expect(net.netByDay).toEqual({ '2026-11-30': 0, '2026-12-01': 0 });
     expect(net.basis).toBe('SCHEDULE');
   });
 
@@ -225,6 +229,10 @@ describe('netCapacity', () => {
       calendar: noCalendar,
     });
     expect(net.netMinutes).toBe(5 * 480);
+    expect(Object.values(net.netByDay)).toEqual([480, 480, 480, 480, 480]);
+    expect(Object.values(net.netByDay).reduce((a, b) => a + b, 0)).toBe(
+      net.netMinutes,
+    );
     expect(net.basis).toBe('NO_SCHEDULE');
   });
 });

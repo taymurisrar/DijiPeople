@@ -1995,7 +1995,9 @@
         "WP-09.S3"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED"
+      "status": "IN_PROGRESS",
+      "evidence": "2026-12-17/18 PARTIAL: overtime (per day against the person's own net capacity), billable minutes (approved billable timesheet time; contributions unclassified), hours and money budget burn (money behind project-costs.read), ranged delivery forecast (Unavailable with a named reason). work-planning.e2e 16 tests with a no-leak scan; 8 mutations; BUG-4778/4779, REG-734/735, QA-PLANNING-001..003. Merged-tree e2e passed on 2026-12-18. NOT done: skill-aware capacity (needs EmployeeSkill schema, owner approval), retainer period, overtime pay multiplier, browser verification. Owner questions: EmployeeSkill schema, retainer meaning, OvertimePolicy multiplier, tier for overtime/billable columns, employee view of budget burn, timezone basis.",
+      "residual": "skill-aware capacity: schema approval pending"
     },
     {
       "id": "WP-38.S2",
@@ -2020,7 +2022,8 @@
         "WP-38.S2"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED"
+      "status": "ACCEPTED",
+      "evidence": "2026-12-18: POST /work-blockers/:id/route (team, queue, owner, due date, reason; compare-and-set; members of the routed team see and act on the blocker but cannot set its cause), GET /work-blockers/:id/routing (audited reroute history). /work-downtime (record, close, void, cause set by a reviewer who is not affected; scope follows EMPLOYEES access, out-of-reach people counted not named); work-downtime.read/manage (9 roles proved with roleCanReach). Outage intervals reduce net capacity as a union clipped to the working window and are in blockedMinutes once; recognised time unchanged. Week fixture: capacity 2400 less a 240 union outage = 2160, blocked 300, missing 1860. work-downtime-routing.e2e 24 tests; 7 mutations. BUG-4780, BUG-4782, REG-740, QA-WORK-001. Merged-tree e2e (12 suites, 202 tests) passed on 2026-12-18 before exact-SHA CI. NOT done: browser journey, planner/workload capacity reading downtime, asset register (assets are free text plus optional code). Owner questions: routed-team members seeing/acting on a blocker; who may record downtime; role-privilege resync for existing tenants."
     },
     {
       "id": "WP-03.S6",
@@ -2178,5 +2181,5 @@
     }
   },
   "reconciledAt": "2026-12-18",
-  "reconciliationNote": "2026-12-18 (SESSION-0139): integratedSha moved 8324e843 -> 52d93d02 (11 commits: ITEM-0251/0254 project-costs and project-lifecycle privileges, ADR-0033/0034, Flow Z fixture fix, ITEM-0252 semver/electron-updater disposition). No slice moved status in that range. Stale nextExecutable (WP-26.S3, WP-03.S3, WP-35.S2, WP-02.S1) removed: S3/S2/S1 were already INTEGRATED; WP-26.S3 stays IN_PROGRESS and waits on a human G4 review, not on an agent."
+  "reconciliationNote": "2026-12-18 (SESSION-0139): integratedSha moved 8324e843 -> 52d93d02 (11 commits: ITEM-0251/0254 project-costs and project-lifecycle privileges, ADR-0033/0034, Flow Z fixture fix, ITEM-0252 semver/electron-updater disposition). No slice moved status in that range. Stale nextExecutable (WP-26.S3, WP-03.S3, WP-35.S2, WP-02.S1) removed: S3/S2/S1 were already INTEGRATED; WP-26.S3 stays IN_PROGRESS and waits on a human G4 review, not on an agent. | 2026-12-18 later: WP-38.S3 ACCEPTED and WP-15.S2 partial, both merged on agent/dp-master-continue and awaiting exact-SHA CI before INTEGRATED."
 }

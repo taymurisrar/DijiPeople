@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
   IsIn,
+  IsInt,
   IsNumber,
   IsOptional,
   IsUUID,
@@ -89,4 +90,27 @@ export class LaborCostQueryDto {
 
   @IsDateString()
   to!: string;
+}
+
+export class ProjectBudgetQueryDto {
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @IsOptional()
+  @IsDateString()
+  to?: string;
+}
+
+export class ProjectForecastQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(366)
+  horizonDays?: number;
+
+  @IsOptional()
+  @IsDateString()
+  asOf?: string;
 }

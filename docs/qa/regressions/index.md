@@ -8168,3 +8168,31 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes — the summary count was below the list total for the routed-to owner. |
 | **Fixed** | 2026-12-18, branch `agent/dp-wp38-s3` |
 | **Active** | yes |
+
+### REG-734 - The default budget window of an old or not-yet-started project was refused
+
+| | |
+|---|---|
+| **Bug class** | `unclamped-default-window` |
+| **Module** | `services/api/src/modules/work-intelligence` |
+| **Bug record** | BUG-4778 |
+| **Root cause** | The default window began at the project start and was validated like an explicit one. |
+| **Regression test** | `services/api/test/work-planning.e2e-spec.ts` |
+| **Scenario** | QA-PLANNING-001 |
+| **Fails without the fix** | Yes - the old project answers 400 without the clamp. |
+| **Fixed** | 2026-12-17, branch `agent/dp-wp15-s2` |
+| **Active** | yes |
+
+### REG-735 - A forecast used the schedule of an employee who had left
+
+| | |
+|---|---|
+| **Bug class** | `departed-person-has-capacity` |
+| **Module** | `services/api/src/modules/work-intelligence` |
+| **Bug record** | BUG-4779 |
+| **Root cause** | Capacity came from schedule facts, which exist for a terminated employee. |
+| **Regression test** | `services/api/test/work-planning.e2e-spec.ts` |
+| **Scenario** | QA-PLANNING-002 |
+| **Fails without the fix** | Yes - a date is returned without the employment check. |
+| **Fixed** | 2026-12-17, branch `agent/dp-wp15-s2` |
+| **Active** | yes |

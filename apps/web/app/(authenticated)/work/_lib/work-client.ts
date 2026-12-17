@@ -34,6 +34,7 @@ export async function workRequest<T>(
     | "work-dashboards"
     | "labor-rates"
     | "work-labor-cost"
+    | "work-planning"
     | "contributions"
     | "daily-updates",
   path: string,

@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 540** · automated: 448 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 543** · automated: 451 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -300,6 +300,9 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-PAYROLL-003](../../../docs/qa/scenarios/QA-PAYROLL-003-payroll-calculation-is-claimed-atomically.md) | Payroll calculation is claimed atomically | payroll | SECURITY | MEDIUM | AUTOMATED | `services/api/test/payroll-cross-tenant.e2e-spec.ts` | BUG-3196 | REG-713 |
 | [QA-PAYROLL-004](../../../docs/qa/scenarios/QA-PAYROLL-004-payroll-eligibility-excludes-soft-deleted-employees.md) | Payroll eligibility excludes soft-deleted employees | payroll | SECURITY | MEDIUM | AUTOMATED | `services/api/src/modules/payroll/payroll-eligibility-soft-delete.spec.ts` | BUG-3202 | REG-719 |
 | [QA-PAYROLL-005](../../../docs/qa/scenarios/QA-PAYROLL-005-payslip-list-is-bounded-tenant-scoped-stably-ordered-and-sig.md) | Payslip list is bounded, tenant scoped, stably ordered and signals more pages | payroll | UNIT | MEDIUM | AUTOMATED | `services/api/src/modules/payslips/payslips.list-bounds.spec.ts` | BUG-3172 | REG-726 |
+| [QA-PLANNING-001](../../../docs/qa/scenarios/QA-PLANNING-001-project-planning-reads-a-project-s-life-to-date-however-old-.md) | Project planning reads a project's life to date however old or new it is | authorization | E2E | MEDIUM | AUTOMATED | `services/api/test/work-planning.e2e-spec.ts` | BUG-4778 | REG-734 |
+| [QA-PLANNING-002](../../../docs/qa/scenarios/QA-PLANNING-002-a-forecast-does-not-use-the-capacity-of-an-employee-who-has-.md) | A forecast does not use the capacity of an employee who has left | authorization | E2E | MEDIUM | AUTOMATED | `services/api/test/work-planning.e2e-spec.ts` | BUG-4779 | REG-735 |
+| [QA-PLANNING-003](../../../docs/qa/scenarios/QA-PLANNING-003-overtime-billable-minutes-budget-burn-and-the-delivery-forec.md) | Overtime, billable minutes, budget burn and the delivery forecast reconcile to hand-calculated figures | authorization | E2E | HIGH | AUTOMATED | `services/api/test/work-planning.e2e-spec.ts` | — | — |
 | [QA-PLATFORM-001](../../../docs/qa/scenarios/QA-PLATFORM-001-the-provisioning-queue-surfaces-every-stuck-run-to-an-operat.md) | The provisioning queue surfaces every stuck run to an operator | tenant-provisioning | DATABASE | HIGH | AUTOMATED | `services/api/test/provisioning-queue.e2e-spec.ts` | — | — |
 | [QA-PLATFORM-002](../../../docs/qa/scenarios/QA-PLATFORM-002-platform-admin-screens-carry-no-critical-or-serious-accessib.md) | Platform Admin screens carry no critical or serious accessibility violation | platform-admin | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-e-accessibility-and-layout.spec.ts` | BUG-0073, BUG-0074 | REG-068 |
 | [QA-PLATFORM-003](../../../docs/qa/scenarios/QA-PLATFORM-003-a-plan-form-field-the-api-will-reject-is-never-offered-as-ed.md) | A plan form field the API will reject is never offered as editable | platform-admin | UNIT | HIGH | AUTOMATED | `apps/admin/lib/runtime/plan-record-form.spec.ts` | BUG-0220 | REG-174 |
