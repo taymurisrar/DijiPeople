@@ -49,3 +49,48 @@ The flaw needs an attacker-controlled **range** string reaching `new Range`,
 An electron-updater release depending on `semver >=7.8.6`; sharp, jsonwebtoken
 or prebuild-install doing the same; any code path passing external data to
 `Range`/`satisfies`; or 2027-01-31 (the gate goes red on expiry).
+
+## Addendum 2026-12-18 — gate scoping and the `effect` expiry
+
+### The gate no longer trusts a package name
+
+`scripts/check-production-advisories.mjs` used to treat a disposition as covering
+a package: once `tar` was accepted, any later advisory on `tar` was accepted
+with it, unread. The accepted set is now
+`scripts/production-advisory-scope.json`: per package, the exact advisory id,
+the affected dependency and the affected version range (`id|dependency|range`),
+plus, for packages flagged only through another package, the exact `via` edges.
+The decision logic is `scripts/lib/advisory-policy.mjs`, tested by
+`scripts/advisory-policy.test.mjs` (in `test:governance`).
+
+Fails closed on: an unknown package; a **new advisory id** on a dispositioned
+package; the **same id with a widened range** or on a **different dependency**;
+a dispositioned package that starts depending on a **new flagged package**; an
+expired disposition; a critical. Also fails on a stale accepted advisory or
+`via` edge the audit no longer reports, so an acceptance cannot outlive its
+advisory. Mutation check: dropping the range from the key fails 2 of 11 tests.
+
+Adding an accepted advisory is a deliberate edit of the JSON plus the written
+argument and the owner decision, never a side effect of a feed update.
+
+### `effect` expires 2026-12-20 — not extended
+
+GHSA-7589-6fvf-x4pw (`effect <=3.22.0`, ReDoS in `Schema.TemplateLiteral`) is
+reached only through `prisma -> @prisma/config -> effect`, pinned exactly to
+3.20.0.
+
+Checked 2026-12-18 against the registry: every stable `@prisma/config` 7.x
+release (7.0.0 – 7.10.1, the last published) still pins `effect` 3.20.0. The
+only release line that could differ is `prisma@8.0.0-rc.45` (`latest` dist-tag),
+a **major release candidate** for a data layer built on the 7.x driver-adapter
+API — not a compatible upgrade and not adopted. No override can lift an exact
+pin (reproduced in the 2026-11-20 review).
+
+Nothing in `services/api/src` or the apps imports `effect`; the only caller is
+the Prisma CLI reading our own `prisma.config.ts` at build and migrate time.
+
+**Decision required from the owner before 2026-12-20.** The expiry in the gate
+was left unchanged. From 2026-12-21 the gate fails on `effect` (and CI with it)
+unless the owner either (a) approves a new dated disposition, or (b) approves
+evaluating the Prisma 8 line as its own work package. A risk acceptance is not
+extended by an agent.

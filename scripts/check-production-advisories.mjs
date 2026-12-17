@@ -29,9 +29,10 @@
  * Exit codes: 0 clean · 1 an undocumented or critical advisory · 2 audit failed
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { evaluateAdvisories } from './lib/advisory-policy.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const asJson = process.argv.includes('--json');
@@ -211,31 +212,24 @@ try {
   }
 }
 
-const found = Object.entries(report.vulnerabilities ?? {});
-const criticals = [];
-const undocumented = [];
+const scope = JSON.parse(
+  readFileSync(join(ROOT, 'scripts', 'production-advisory-scope.json'), 'utf8'),
+).packages;
 
-for (const [name, entry] of found) {
-  if (entry.severity === 'critical') {
-    criticals.push(name);
-    continue;
-  }
-  if (!DISPOSITIONED.has(name)) {
-    undocumented.push(`${entry.severity} ${name}`);
-    continue;
-  }
-  const expires = EXPIRES.get(name);
-  if (expires && new Date().toISOString().slice(0, 10) > expires) {
-    undocumented.push(`${entry.severity} ${name} (disposition expired ${expires})`);
-  }
-}
+const found = Object.entries(report.vulnerabilities ?? {});
+const { criticals, undocumented, unscoped, staleDispositions, staleAdvisories } =
+  evaluateAdvisories({
+    report,
+    accepted: scope,
+    prose: new Set(DISPOSITIONED.keys()),
+    expires: EXPIRES,
+    today: new Date().toISOString().slice(0, 10),
+  });
 
 // A disposition that no longer matches anything is worse than none: it reads as
 // a live risk acceptance for a package that has since been fixed or removed,
 // and it hides the fact that the argument was never revisited.
-const stale = [...DISPOSITIONED.keys()].filter(
-  (name) => !found.some(([found_]) => found_ === name),
-);
+const stale = staleDispositions;
 
 if (asJson) {
   console.log(
@@ -244,7 +238,9 @@ if (asJson) {
         totals: report.metadata?.vulnerabilities ?? {},
         criticals,
         undocumented,
+        unscoped,
         stale,
+        staleAdvisories,
       },
       null,
       2,
@@ -273,6 +269,27 @@ if (undocumented.length > 0) {
       'no argument behind it is an advisory nobody decided about.\n',
   );
   for (const entry of undocumented) console.error(`  ${entry}`);
+}
+
+if (unscoped.length > 0) {
+  failed = true;
+  console.error(
+    `\ncheck-production-advisories: ${unscoped.length} advisory(ies) outside the accepted\n` +
+      'scope. A disposition covers the advisory ids, affected dependency and version\n' +
+      'range recorded in scripts/production-advisory-scope.json, not the package\n' +
+      'name. A new or widened advisory on a dispositioned package is unknown, and\n' +
+      'unknown fails closed: fix it, or have the owner accept it by id.\n',
+  );
+  for (const entry of unscoped) console.error(`  ${entry}`);
+}
+
+if (staleAdvisories.length > 0) {
+  failed = true;
+  console.error(
+    `\ncheck-production-advisories: ${staleAdvisories.length} accepted advisory(ies) the audit no\n` +
+      'longer reports. Remove them from scripts/production-advisory-scope.json.\n',
+  );
+  for (const entry of staleAdvisories) console.error(`  ${entry}`);
 }
 
 if (stale.length > 0) {

@@ -317,6 +317,189 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * ITEM-0254 / ADR-0034 on a REAL database. The unit spec drives the backfill
+   * against a mock, which cannot prove that the stored rows come out as
+   * intended or that a re-run is a no-op. An existing tenant is simulated as
+   * one provisioned before project-lifecycle existed: its custom roles hold
+   * only the legacy projects.* grants.
+   */
+  describe('existing tenant: project-lifecycle backfill preserves permissions', () => {
+    let tenantId: string;
+    const roles: Record<
+      'createTeam' | 'updateNone' | 'explicitNone' | 'bystander',
+      string
+    > = {
+      createTeam: '',
+      updateNone: '',
+      explicitNone: '',
+      bystander: '',
+    };
+
+    async function legacyRole(
+      label: string,
+      legacyKeys: string[],
+      projectRows: Array<{
+        privilege: 'CREATE' | 'WRITE';
+        level: 'NONE' | 'TEAM' | 'TENANT';
+      }>,
+    ): Promise<string> {
+      const role = await prisma.role.create({
+        data: {
+          tenantId,
+          key: `bf-${label}-${suffix}`,
+          name: `Backfill ${label} ${suffix}`,
+          roleType: 'CUSTOM',
+          accessLevel: 'USER',
+        },
+      });
+      for (const key of legacyKeys) {
+        const permission = await prisma.permission.findFirstOrThrow({
+          where: { tenantId, key },
+        });
+        await prisma.rolePermission.create({
+          data: { tenantId, roleId: role.id, permissionId: permission.id },
+        });
+      }
+      for (const row of projectRows) {
+        await prisma.rolePrivilege.create({
+          data: {
+            tenantId,
+            roleId: role.id,
+            entityKey: 'projects',
+            privilege: row.privilege,
+            accessLevel: row.level,
+          },
+        });
+      }
+      return role.id;
+    }
+
+    const lifecycleRows = (roleId: string) =>
+      prisma.rolePrivilege.findMany({
+        where: { tenantId, roleId, entityKey: 'project-lifecycle' },
+        select: { privilege: true, accessLevel: true },
+        orderBy: { privilege: 'asc' },
+      });
+    const lifecycleGrants = async (roleId: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId,
+            permission: { key: { startsWith: 'project-lifecycle.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((row) => row.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('lifecycle');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before the split: the lifecycle permission rows do not exist yet.
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'project-lifecycle.' } },
+      });
+
+      roles.createTeam = await legacyRole(
+        'create-team',
+        ['projects.create'],
+        [{ privilege: 'CREATE', level: 'TEAM' }],
+      );
+      roles.updateNone = await legacyRole(
+        'update-none',
+        ['projects.update'],
+        [{ privilege: 'WRITE', level: 'NONE' }],
+      );
+      roles.explicitNone = await legacyRole(
+        'explicit-none',
+        ['projects.create'],
+        [{ privilege: 'CREATE', level: 'TENANT' }],
+      );
+      // An explicit NONE on the new entity is an admin decision and must survive.
+      await prisma.rolePrivilege.create({
+        data: {
+          tenantId,
+          roleId: roles.explicitNone,
+          entityKey: 'project-lifecycle',
+          privilege: 'CREATE',
+          accessLevel: 'NONE',
+        },
+      });
+      roles.bystander = await legacyRole('bystander', [], []);
+    });
+
+    it('grants only the matching action, at the matching row level', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+
+      expect(await lifecycleRows(roles.createTeam)).toEqual([
+        { privilege: 'CREATE', accessLevel: 'TEAM' },
+      ]);
+      expect(await lifecycleGrants(roles.createTeam)).toEqual([
+        'project-lifecycle.create',
+      ]);
+    });
+
+    it('grants nothing when the projects row is NONE, and nothing to a role without the legacy key', async () => {
+      expect(await lifecycleRows(roles.updateNone)).toEqual([]);
+      expect(await lifecycleGrants(roles.updateNone)).toEqual([]);
+      expect(await lifecycleRows(roles.bystander)).toEqual([]);
+      expect(await lifecycleGrants(roles.bystander)).toEqual([]);
+    });
+
+    it('never overwrites an explicit row an administrator already set', async () => {
+      expect(await lifecycleRows(roles.explicitNone)).toEqual([
+        { privilege: 'CREATE', accessLevel: 'NONE' },
+      ]);
+    });
+
+    it('keeps every legacy grant and projects row it started with', async () => {
+      const legacy = await prisma.rolePermission.findMany({
+        where: {
+          tenantId,
+          roleId: roles.createTeam,
+          permission: { key: 'projects.create' },
+        },
+      });
+      expect(legacy).toHaveLength(1);
+      const row = await prisma.rolePrivilege.findFirstOrThrow({
+        where: {
+          tenantId,
+          roleId: roles.createTeam,
+          entityKey: 'projects',
+          privilege: 'CREATE',
+        },
+      });
+      expect(row.accessLevel).toBe('TEAM');
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () => ({
+        privileges: await prisma.rolePrivilege.findMany({
+          where: { tenantId },
+          select: {
+            roleId: true,
+            entityKey: true,
+            privilege: true,
+            accessLevel: true,
+          },
+          orderBy: [
+            { roleId: 'asc' },
+            { entityKey: 'asc' },
+            { privilege: 'asc' },
+          ],
+        }),
+        permissions: await prisma.rolePermission.count({ where: { tenantId } }),
+      });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 

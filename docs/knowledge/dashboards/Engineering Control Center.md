@@ -7,7 +7,7 @@
 
 | | |
 |---|---|
-| Active sessions | **3** |
+| Active sessions | **4** |
 | Active parent tasks | 6 |
 | Active work packages | 5 |
 | Blocked work packages | 0 |
@@ -49,6 +49,7 @@ node scripts/agent-health.mjs          # AGENT_HEALTH_REGRESSIONS
 
 | Session | Task | Title | Status | Branch | Target | Leases | Schema |
 |---|---|---|---|---|---|---|---|
+| [[SESSION-0139-dp-master-continuation-wp-15-s2-wp-38-s3-wp-18-s2-wp-37-secu|SESSION-0139]] | — | DP-MASTER continuation: WP-15.S2, WP-38.S3, WP-18.S2, WP-37, security dispositions | ACTIVE | `agent/dp-master-continue` | `develop` | — | NO |
 | [[SESSION-0138-dp-master-wp-01-baseline-traceability-and-r1-foundation-slic|SESSION-0138]] | — | DP-MASTER WP-01 baseline, traceability and R1 foundation slices | ACTIVE | `agent/dp-master-wp01-baseline` | `develop` | — | NO |
 | [[SESSION-0137-dependency-alert-remediation-111-dependabot-alerts-p0-exposu|SESSION-0137]] | — | Dependency alert remediation: 111 Dependabot alerts, P0 exposure triage | ACTIVE | `agent/dependency-alert-remediation` | `develop` | — | NO |
 | [[SESSION-0130-starter-go-live-remediation-dp-qa-002-010-011-012-005-and-p2|SESSION-0130]] | — | Starter go-live remediation: DP-QA-002/010/011/012/005 and P2/P3 | ACTIVE | `agent/starter-golive-remediation` | `develop` | — | NO |

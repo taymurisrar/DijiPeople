@@ -19510,7 +19510,7 @@
  {
   "route": "services/api/src/modules/work-intelligence/work-labor-cost.controller.ts#GET work-labor-cost/projects/:projectId",
   "module": "work-intelligence",
-  "line": 35,
+  "line": 36,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19549,7 +19549,7 @@
  {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#POST projects/:projectId/apply-template",
   "module": "work-items",
-  "line": 47,
+  "line": 48,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19562,7 +19562,7 @@
  {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#GET projects/:projectId/wbs",
   "module": "work-items",
-  "line": 58,
+  "line": 59,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19575,7 +19575,7 @@
  {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#GET projects/:projectId/closure",
   "module": "work-items",
-  "line": 68,
+  "line": 69,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19588,7 +19588,7 @@
  {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#POST projects/:projectId/closure/start",
   "module": "work-items",
-  "line": 78,
+  "line": 79,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19601,7 +19601,7 @@
  {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#POST projects/:projectId/closure/close",
   "module": "work-items",
-  "line": 89,
+  "line": 90,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19614,7 +19614,7 @@
  {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#POST projects/:projectId/closure/reopen",
   "module": "work-items",
-  "line": 100,
+  "line": 101,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19627,7 +19627,7 @@
  {
   "route": "services/api/src/modules/work-items/project-templates.controller.ts#GET project-templates",
   "module": "work-items",
-  "line": 44,
+  "line": 46,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19640,7 +19640,7 @@
  {
   "route": "services/api/src/modules/work-items/project-templates.controller.ts#GET project-templates/:id",
   "module": "work-items",
-  "line": 54,
+  "line": 56,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19653,7 +19653,7 @@
  {
   "route": "services/api/src/modules/work-items/project-templates.controller.ts#POST project-templates",
   "module": "work-items",
-  "line": 64,
+  "line": 66,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19666,7 +19666,7 @@
  {
   "route": "services/api/src/modules/work-items/project-templates.controller.ts#PATCH project-templates/:id",
   "module": "work-items",
-  "line": 74,
+  "line": 76,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
