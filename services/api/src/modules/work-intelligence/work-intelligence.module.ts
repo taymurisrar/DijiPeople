@@ -6,6 +6,8 @@ import { LaborRatesController } from './labor-rates.controller';
 import { LaborRatesService } from './labor-rates.service';
 import { WorkLaborCostController } from './work-labor-cost.controller';
 import { WorkLaborCostService } from './work-labor-cost.service';
+import { WorkPlanningController } from './work-planning.controller';
+import { WorkPlanningService } from './work-planning.service';
 import { WorkUtilizationController } from './work-utilization.controller';
 import { WorkUtilizationService } from './work-utilization.service';
 
@@ -20,8 +22,14 @@ import { WorkUtilizationService } from './work-utilization.service';
     WorkUtilizationController,
     LaborRatesController,
     WorkLaborCostController,
+    WorkPlanningController,
   ],
-  providers: [WorkUtilizationService, LaborRatesService, WorkLaborCostService],
+  providers: [
+    WorkUtilizationService,
+    LaborRatesService,
+    WorkLaborCostService,
+    WorkPlanningService,
+  ],
   // Digests read the aggregate headline (WP-29.S1).
   exports: [WorkUtilizationService],
 })

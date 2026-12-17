@@ -212,6 +212,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
   },
   {
+    href: "/work/planning",
+    label: "Project Planning",
+    description: "Hours budget burn and the delivery forecast of a project.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_INTELLIGENCE,
+    requiredAnyPermissions: [PERMISSION_KEYS.PROJECTS_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",

@@ -9,6 +9,21 @@ import { buildWorkloadQuery, formatMinutes } from "./project-work";
 
 export type CapacityBasis = "SCHEDULE" | "PARTLY_ASSUMED" | "NO_SCHEDULE";
 
+export type OvertimeFigures = {
+  overtimeMinutes: number;
+  overtimeDays: number;
+  overtimePercentOfCapacity: number | null;
+  unavailableReason: "UNAVAILABLE_NO_CAPACITY" | null;
+};
+
+export type BillableFigures = {
+  billableMinutes: number;
+  nonBillableMinutes: number;
+  unclassifiedMinutes: number;
+  billablePercent: number | null;
+  unavailableReason: "UNAVAILABLE_NO_RECOGNISED_TIME" | null;
+};
+
 export type UtilizationPerson = {
   employeeId: string;
   name: string;
@@ -24,6 +39,8 @@ export type UtilizationPerson = {
   unavailableReason: "UNAVAILABLE_NO_CAPACITY" | null;
   overlapsRejected: number;
   overlapRemovedMinutes: number;
+  overtime: OvertimeFigures;
+  billable: BillableFigures;
   unrecognised: {
     pendingTimesheetMinutes: number;
     unverifiedContributionMinutes: number;
@@ -49,6 +66,7 @@ export type SourceRow = {
   minutes: number;
   countedMinutes: number;
   overlapDecision: string;
+  billable: boolean;
 };
 
 export type UtilizationSources = {
@@ -67,6 +85,18 @@ export type UtilizationSources = {
     holidayMinutes: number;
     overlapRemovedMinutes: number;
     overlapsRejected: number;
+    overtime: OvertimeFigures & {
+      byDay: Record<
+        string,
+        {
+          recognisedMinutes: number;
+          capacityMinutes: number;
+          overtimeMinutes: number;
+          kind: "BEYOND_SCHEDULE" | "OFF_SCHEDULE";
+        }
+      >;
+    };
+    billable: BillableFigures;
   };
   reconciles: boolean;
   rows: SourceRow[];
@@ -133,6 +163,7 @@ export function percentLabel(percent: number | null | undefined): string {
 
 export const UNAVAILABLE_REASON_LABELS: Record<string, string> = {
   UNAVAILABLE_NO_CAPACITY: "No capacity in this period",
+  UNAVAILABLE_NO_RECOGNISED_TIME: "No recognised time",
 };
 
 export function unavailableReasonLabel(reason: string | null): string | null {

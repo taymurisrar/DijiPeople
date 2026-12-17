@@ -152,6 +152,32 @@ export function UtilizationManager({
       render: (row) => formatMinutes(row.missingMinutes),
     },
     {
+      key: "overtime",
+      header: "Overtime",
+      sortable: true,
+      sortAccessor: (row) => row.overtime.overtimeMinutes,
+      render: (row) => formatMinutes(row.overtime.overtimeMinutes),
+    },
+    {
+      key: "billable",
+      header: "Billable",
+      sortable: true,
+      sortAccessor: (row) => row.billable.billableMinutes,
+      render: (row) =>
+        row.billable.billablePercent === null ? (
+          <StatusPill tone="muted">
+            {`${percentLabel(null)}: ${unavailableReasonLabel(row.billable.unavailableReason) ?? "No denominator"}`}
+          </StatusPill>
+        ) : (
+          <div className="grid gap-1">
+            <span>{formatMinutes(row.billable.billableMinutes)}</span>
+            <StatusPill tone="neutral">
+              {percentLabel(row.billable.billablePercent)}
+            </StatusPill>
+          </div>
+        ),
+    },
+    {
       key: "utilization",
       header: "Utilization",
       sortable: true,

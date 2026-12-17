@@ -20,6 +20,11 @@ import {
 } from "../_lib/labor-cost";
 import type { PersonOption } from "../_lib/people";
 import { formatMinutes } from "../_lib/project-work";
+import {
+  BUDGET_STATUS_LABELS,
+  budgetTone,
+  unavailableLabel,
+} from "../_lib/work-planning";
 import { defaultUtilizationPeriod } from "../_lib/utilization";
 import { workRequest } from "../_lib/work-client";
 import { LaborRateDialogs, type RatePending } from "./labor-rate-dialogs";
@@ -296,6 +301,13 @@ function CostResult({ cost }: { cost: ProjectLaborCost }) {
           More evidence exists than can be costed exactly; narrow the period.
         </p>
       ) : null}
+      <ul aria-label="Money budgets" className="grid gap-2">
+        <MoneyBudgetLine label="Cost budget" line={cost.budget.cost} />
+        <MoneyBudgetLine
+          label="Billable value budget"
+          line={cost.budget.billableValue}
+        />
+      </ul>
       {cost.margin.length ? (
         <ul
           aria-label="Cost, value and margin by currency"
@@ -323,5 +335,32 @@ function CostResult({ cost }: { cost: ProjectLaborCost }) {
         />
       )}
     </div>
+  );
+}
+
+function MoneyBudgetLine({
+  label,
+  line,
+}: {
+  label: string;
+  line: ProjectLaborCost["budget"]["cost"];
+}) {
+  return (
+    <li className="grid gap-1 rounded-xl border border-border p-3 text-sm sm:grid-cols-4">
+      <span className="font-medium text-foreground">{label}</span>
+      {line.available ? (
+        <>
+          <span>{`Budget: ${moneyLabel(line.budget, line.currency)}`}</span>
+          <span>
+            {`Used: ${moneyLabel(line.cost, line.currency)}${line.costIsFloor ? " or more" : ""}`}
+          </span>
+          <StatusPill tone={budgetTone(line.status)}>
+            {`${line.burnPercent}% ${BUDGET_STATUS_LABELS[line.status]}`}
+          </StatusPill>
+        </>
+      ) : (
+        <StatusPill tone="muted">{`Unavailable: ${unavailableLabel(line.reason)}`}</StatusPill>
+      )}
+    </li>
   );
 }

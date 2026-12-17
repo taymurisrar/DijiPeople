@@ -643,6 +643,12 @@ export type NetCapacity = {
    * caller is told so.
    */
   basis: 'SCHEDULE' | 'PARTLY_ASSUMED' | 'NO_SCHEDULE';
+  /**
+   * Net minutes of each day the person was scheduled to work (YYYY-MM-DD), after
+   * leave and holidays; they sum to netMinutes. A day absent from the map is a day
+   * the schedule does not work (WP-15.S2: overtime is judged day by day).
+   */
+  netByDay: Record<string, number>;
 };
 
 /**
@@ -667,6 +673,7 @@ export function netCapacity(input: {
     holidayDays: 0,
     scheduledDays: 0,
     basis: 'SCHEDULE',
+    netByDay: {},
   };
   let assumed = false;
   let noSchedule = 0;
@@ -701,18 +708,23 @@ export function netCapacity(input: {
     if (!expectation.working) continue;
     out.scheduledDays += 1;
     out.scheduledMinutes += expectation.minutes;
+    let removed = 0;
     const off = isDayOff(input.calendar, input.employeeId, day);
     if (off.off && off.reason === 'LEAVE') {
       out.leaveDays += 1;
       out.leaveMinutes += expectation.minutes;
+      removed = expectation.minutes;
     } else if (off.off) {
       out.holidayDays += 1;
       out.holidayMinutes += expectation.minutes;
+      removed = expectation.minutes;
     } else if (isHalfDayHoliday(input.calendar, input.employeeId, day)) {
       // Half of the day's scheduled minutes are gone; the person still works the rest.
       out.holidayDays += 0.5;
-      out.holidayMinutes += Math.round(expectation.minutes / 2);
+      removed = Math.round(expectation.minutes / 2);
+      out.holidayMinutes += removed;
     }
+    out.netByDay[day] = Math.max(0, expectation.minutes - removed);
   }
   out.netMinutes = Math.max(
     0,

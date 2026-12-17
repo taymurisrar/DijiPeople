@@ -8,6 +8,7 @@ import { ProjectsService } from '../projects/projects.service';
 import type { LaborCostQueryDto } from './dto/work-intelligence.dto';
 import { costOf, marginOf, type RateWindow } from './labor-rate-math';
 import { reconcileEvidence } from './utilization-math';
+import { moneyBudget } from './work-planning-math';
 import { loadEvidence } from './work-evidence.loader';
 import { parsePeriod } from './work-utilization.service';
 
@@ -187,6 +188,18 @@ export class WorkLaborCostService {
 
     const cost = costOf(costMinutes, ratesFor('COST'));
     const value = costOf(billableMinutes, ratesFor('BILLABLE'));
+    // WP-15.S2: the project's own money budgets (already authorised above), tenant-scoped.
+    const budgets = await this.prisma.project.findFirst({
+      where: { id: projectId, tenantId },
+      select: {
+        costBudgetAmount: true,
+        budgetAmount: true,
+        budgetCurrencyCode: true,
+        currencyCode: true,
+      },
+    });
+    const budgetCurrency =
+      budgets?.budgetCurrencyCode ?? budgets?.currencyCode ?? null;
 
     return {
       projectId,
@@ -210,6 +223,22 @@ export class WorkLaborCostService {
       },
       // One line per currency; margin is null where either side is missing.
       margin: marginOf(cost.byCurrency, value.byCurrency),
+      // Internal cost against the cost budget; billable value against the price
+      // budget. Neither converts currency, and a cost with unrated minutes is a floor.
+      budget: {
+        cost: moneyBudget(
+          budgets?.costBudgetAmount ?? null,
+          budgetCurrency,
+          cost.byCurrency,
+          cost.unratedMinutes,
+        ),
+        billableValue: moneyBudget(
+          budgets?.budgetAmount ?? null,
+          budgetCurrency,
+          value.byCurrency,
+          value.unratedMinutes,
+        ),
+      },
       truncated,
     };
   }

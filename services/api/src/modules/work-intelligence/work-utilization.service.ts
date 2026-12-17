@@ -23,6 +23,12 @@ import {
   reconcileEvidence,
   type Reconciliation,
 } from './utilization-math';
+import {
+  computeBillable,
+  computeOvertime,
+  type BillableFigures,
+  type OvertimeFigures,
+} from './work-planning-math';
 import type {
   UtilizationQueryDto,
   UtilizationSourcesQueryDto,
@@ -68,6 +74,8 @@ type PersonResult = {
   evidence: PersonEvidence;
   unrecognised: ReturnType<typeof unrecognisedFigures>;
   blocked: number;
+  overtime: OvertimeFigures;
+  billable: BillableFigures;
 };
 
 @Injectable()
@@ -169,6 +177,11 @@ export class WorkUtilizationService {
             capacityBasis: r.net.basis,
             overlapsRejected: r.reconciliation.overlapsRejected,
             overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
+            // WP-15.S2: minutes past each day's own capacity, and billable minutes.
+            // Minutes only: no rate, no cost, nothing that needs a privilege beyond
+            // the utilization it sits beside.
+            overtime: summariseOvertime(r.overtime),
+            billable: r.billable,
             // Evidence that exists but is not recognised, reported apart.
             unrecognised: r.unrecognised,
           };
@@ -229,6 +242,7 @@ export class WorkUtilizationService {
           minutes: row.minutes,
           countedMinutes: row.countedMinutes,
           overlapDecision: row.decision,
+          billable: row.billable,
         };
       }
       const source = contributionById.get(row.id)!;
@@ -244,6 +258,7 @@ export class WorkUtilizationService {
         minutes: row.minutes,
         countedMinutes: row.countedMinutes,
         overlapDecision: row.decision,
+        billable: false,
       };
     });
 
@@ -260,6 +275,7 @@ export class WorkUtilizationService {
         minutes: e.minutes,
         countedMinutes: 0,
         overlapDecision: 'NOT_RECOGNISED' as const,
+        billable: false,
       })),
       ...r.evidence.unverifiedContributions.map((e) => ({
         id: e.id,
@@ -275,6 +291,7 @@ export class WorkUtilizationService {
         ),
         countedMinutes: 0,
         overlapDecision: 'NOT_RECOGNISED' as const,
+        billable: false,
       })),
     ];
 
@@ -294,6 +311,7 @@ export class WorkUtilizationService {
       ),
       countedMinutes: 0,
       overlapDecision: 'BESIDE_EFFORT' as const,
+      billable: false,
     }));
 
     return {
@@ -310,6 +328,8 @@ export class WorkUtilizationService {
         holidayMinutes: r.net.holidayMinutes,
         overlapRemovedMinutes: r.reconciliation.overlapRemovedMinutes,
         overlapsRejected: r.reconciliation.overlapsRejected,
+        overtime: r.overtime,
+        billable: r.billable,
       },
       // The recognised rows' counted minutes add up to figures.recognisedMinutes.
       reconciles:
@@ -381,6 +401,12 @@ export class WorkUtilizationService {
         evidence: person,
         blocked,
         unrecognised: unrecognisedFigures(person, placed, period),
+        overtime: computeOvertime({
+          recognisedByDay: reconciliation.byDay,
+          netByDay: net.netByDay,
+          netCapacityMinutes: net.netMinutes,
+        }),
+        billable: computeBillable(reconciliation.rows),
         figures: computeUtilization({
           capacityMinutes: net.netMinutes,
           recognisedMinutes: reconciliation.recognisedMinutes,
@@ -392,11 +418,18 @@ export class WorkUtilizationService {
   }
 }
 
+/** The list view carries the totals; the per-day split is in the sources view. */
+function summariseOvertime(o: OvertimeFigures) {
+  const { byDay: _byDay, ...totals } = o;
+  return totals;
+}
+
 const DEFINITION = {
   denominator: 'NET_CAPACITY_FROM_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS',
   recognised: 'NON_OVERLAPPING_APPROVED_TIMESHEET_AND_VERIFIED_CONTRIBUTIONS',
   blocked: 'BESIDE_EFFORT_NEVER_SUBTRACTED_FROM_IT',
   missing: 'CAPACITY_NOT_RECOGNISED_AND_NOT_BLOCKED_MISSING_EVIDENCE_NOT_IDLE',
   rounding: 'WHOLE_PERCENT_MINUTES_ARE_THE_SOURCE_OF_TRUTH',
-  overtime: 'NOT_CAPPED',
+  overtime: 'RECOGNISED_MINUTES_PAST_EACH_DAYS_OWN_NET_CAPACITY_NEVER_CAPPED',
+  billable: 'APPROVED_TIMESHEET_BILLABLE_FLAG_CONTRIBUTIONS_ARE_UNCLASSIFIED',
 } as const;
