@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**383 models · 356 enums · 308 tenant-scoped · 13 with an entity note**
+**388 models · 359 enums · 313 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 51 models
+## People — 56 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -85,6 +85,11 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkItemOwnerChange` | yes | `work-items` | — |
 | `WorkProfile` | yes | `work-profiles` | — |
 | `WorkProfileVersion` | yes | `work-profiles` | — |
+| `WorkQualityDefectCategory` | yes | `work-items` | — |
+| `WorkQualityReview` | yes | `work-items` | — |
+| `WorkQualityRubric` | yes | `work-items` | — |
+| `WorkQualityRubricVersion` | yes | `work-items` | — |
+| `WorkQualitySamplingPlan` | yes | `work-items` | — |
 | `WorkQueue` | yes | `work-items` | — |
 | `WorkUnit` | yes | `work-profiles` | — |
 

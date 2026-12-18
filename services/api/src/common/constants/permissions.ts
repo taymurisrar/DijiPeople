@@ -205,6 +205,12 @@ export const PERMISSION_KEYS = {
   // work-items.write act; reading follows each reader's employee access level.
   WORK_DOWNTIME_READ: 'work-downtime.read',
   WORK_DOWNTIME_MANAGE: 'work-downtime.manage',
+  // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
+  // work, so it is not an ordinary work-items.write act; reading follows each
+  // reader's employee access level.
+  WORK_QUALITY_READ: 'work-quality.read',
+  WORK_QUALITY_REVIEW: 'work-quality.review',
+  WORK_QUALITY_MANAGE: 'work-quality.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -1991,6 +1997,24 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage work downtime',
     description:
       'Record, close and void equipment and asset downtime events, and review their cause.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_READ,
+    name: 'Read work quality',
+    description:
+      'View quality rubrics, sampling plans, reviews and quality figures for the people within your access scope.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_REVIEW,
+    name: 'Review work quality',
+    description:
+      'Sample finished work, and submit or waive quality reviews of work you did not do.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_MANAGE,
+    name: 'Manage work quality',
+    description:
+      'Author quality rubrics, defect categories and sampling plans, and draw a sample.',
   },
   {
     key: PERMISSION_KEYS.PROJECT_COSTS_READ,
