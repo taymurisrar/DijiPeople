@@ -497,7 +497,11 @@ export class WorkOperationsService {
       };
     }
 
-    const load = await this.allocation(user, now, new Set(people.map((p) => p.employeeId)));
+    const load = await this.allocation(
+      user,
+      now,
+      new Set(people.map((p) => p.employeeId)),
+    );
     const alerts: Alert[] = [];
     let noCapacity = 0;
     for (const p of people) {
@@ -668,7 +672,8 @@ export class WorkOperationsService {
     );
     const all = [...result.people].sort(
       (a, b) =>
-        a.name.localeCompare(b.name) || a.employeeId.localeCompare(b.employeeId),
+        a.name.localeCompare(b.name) ||
+        a.employeeId.localeCompare(b.employeeId),
     );
     const people = all.slice(0, ACCOUNTABILITY_ROWS);
     const ids = people.map((p) => p.employeeId);
@@ -719,7 +724,7 @@ export class WorkOperationsService {
     );
 
     const latest = latestEvidenceAt ? new Date(latestEvidenceAt) : null;
-    const rows = [];
+    const rows: Array<Record<string, unknown>> = [];
     for (const p of people) {
       const standing = utilizationStanding({
         people: 1,
@@ -730,16 +735,15 @@ export class WorkOperationsService {
         latestEvidenceAt: latest,
         now,
       });
-      const overdueWork =
-        hasWork.has(p.employeeId)
-          ? (
-              await this.items.list(user, {
-                ownerEmployeeId: p.employeeId,
-                pastDue: true,
-                take: 1,
-              } as never)
-            ).total
-          : 0;
+      const overdueWork = hasWork.has(p.employeeId)
+        ? (
+            await this.items.list(user, {
+              ownerEmployeeId: p.employeeId,
+              pastDue: true,
+              take: 1,
+            } as never)
+          ).total
+        : 0;
       const overdueBlockers = hasBlockerToClear.has(p.employeeId)
         ? (
             await this.blockers.list(user, {
@@ -783,9 +787,10 @@ export class WorkOperationsService {
       rows.push({
         employeeId: p.employeeId,
         name: p.name,
-        state: (onWorkTruncated && standing.state === 'OK'
-          ? 'PARTIAL'
-          : standing.state) as TileState,
+        state:
+          onWorkTruncated && standing.state === 'OK'
+            ? 'PARTIAL'
+            : standing.state,
         ...(reasons.length ? { reason: reasons.join(' ') } : {}),
         overdueWork: {
           value: overdueWork,
@@ -862,7 +867,8 @@ export class WorkOperationsService {
       state: (truncated ? 'PARTIAL' : 'OK') as TileState,
       ...(truncated
         ? {
-            reason: `${all.length > ACCOUNTABILITY_ROWS ? `The first ${ACCOUNTABILITY_ROWS} of ${all.length} people are listed. ` : ''}More people are in reach than one report can cover.`.trim(),
+            reason:
+              `${all.length > ACCOUNTABILITY_ROWS ? `The first ${ACCOUNTABILITY_ROWS} of ${all.length} people are listed. ` : ''}More people are in reach than one report can cover.`.trim(),
           }
         : {}),
       rows,
@@ -907,7 +913,10 @@ export class WorkOperationsService {
     const from = query.from
       ? new Date(query.from)
       : new Date(to.getTime() - TIMELINE_DEFAULT_DAYS * DAY_MS);
-    if (!(to > from) || to.getTime() - from.getTime() > TIMELINE_MAX_DAYS * DAY_MS) {
+    if (
+      !(to > from) ||
+      to.getTime() - from.getTime() > TIMELINE_MAX_DAYS * DAY_MS
+    ) {
       throw new AppError('WORK_OPERATIONS_PERIOD_INVALID');
     }
     const visible = await this.items.visibilityFilter(user);
@@ -1097,10 +1106,12 @@ export class WorkOperationsService {
         })
       : [];
     const meta = new Map(projects.map((p) => [p.id, p]));
-    const rows = [];
+    const rows: Array<
+      { projectName: string; projectId: string } & Record<string, unknown>
+    > = [];
     let unreadable = 0;
     for (const id of ids) {
-      let f;
+      let f: Awaited<ReturnType<WorkPlanningService['forecast']>>;
       try {
         f = await this.planning.forecast(user, id, {});
       } catch {
@@ -1130,7 +1141,7 @@ export class WorkOperationsService {
       }
       rows.push({
         projectId: id,
-        projectName: f.projectName,
+        projectName: meta.get(id)?.name ?? '',
         plannedEnd: end,
         openItems: f.openItems,
         unestimatedItems: f.unestimatedItems,
@@ -1162,7 +1173,9 @@ export class WorkOperationsService {
     return {
       asOf: now.toISOString(),
       ordering: 'NAME' as const,
-      state: (grouped.length > FORECAST_PROJECTS ? 'PARTIAL' : 'OK') as TileState,
+      state: (grouped.length > FORECAST_PROJECTS
+        ? 'PARTIAL'
+        : 'OK') as TileState,
       ...(grouped.length > FORECAST_PROJECTS
         ? {
             reason: `Only the first ${FORECAST_PROJECTS} projects with open work are forecast.`,

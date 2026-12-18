@@ -73,6 +73,7 @@ function useSection<T>(path: string | null, resource = "work-operations" as cons
     }
   }, [path, resource]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the one-shot loading state is intended
     void load();
   }, [load]);
   return { ...state, reload: load };

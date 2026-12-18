@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- supertest response bodies are untyped JSON */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-argument -- supertest response bodies are untyped JSON */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
@@ -71,7 +71,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
   const DAY = 86_400_000;
   const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
   const rw = [SecurityPrivilege.READ, SecurityPrivilege.WRITE];
-  const today00 = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  const today00 = new Date(
+    `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
+  );
   const isWeekday = (d: Date) => d.getUTCDay() >= 1 && d.getUTCDay() <= 5;
   /** Standard Monday-to-Friday days in [from, to). */
   const weekdays = (from: Date, to: Date) => {
@@ -86,7 +88,8 @@ describeWithDatabase()('Operations center (e2e)', () => {
   const windowTo = new Date(today00.getTime() + DAY);
   const capacityMinutes = weekdays(windowFrom, windowTo) * 480;
   // The allocation window: 30 days from today's start.
-  const netAhead = weekdays(today00, new Date(today00.getTime() + 30 * DAY)) * 480;
+  const netAhead =
+    weekdays(today00, new Date(today00.getTime() + 30 * DAY)) * 480;
 
   const get = (actor: HttpActor, path: string) =>
     request(app.getHttpServer())
@@ -175,12 +178,13 @@ describeWithDatabase()('Operations center (e2e)', () => {
       }
       for (const entry of tile.breakdown ?? []) {
         if (!entry.drill || entry.drill.route === '/work/operations') continue;
-        expect({ entry: `${tile.key}/${entry.key}`, value: entry.value }).toEqual(
-          {
-            entry: `${tile.key}/${entry.key}`,
-            value: await listTotal(actor, entry.drill),
-          },
-        );
+        expect({
+          entry: `${tile.key}/${entry.key}`,
+          value: entry.value,
+        }).toEqual({
+          entry: `${tile.key}/${entry.key}`,
+          value: await listTotal(actor, entry.drill),
+        });
         checked.push(`${tile.key}/${entry.key}`);
       }
     }
@@ -571,7 +575,10 @@ describeWithDatabase()('Operations center (e2e)', () => {
 
   describe('reach', () => {
     it('refuses the overview and accountability to someone whose reach is only themselves', async () => {
-      for (const path of ['/work-operations/overview', '/work-operations/accountability']) {
+      for (const path of [
+        '/work-operations/overview',
+        '/work-operations/accountability',
+      ]) {
         for (const actor of [ana, cy]) {
           const res = await get(actor, path);
           expect([path, res.status]).toEqual([path, 403]);
@@ -580,9 +587,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
           );
         }
       }
-      expect((await get(ana, '/work-operations/overview')).body.message).not.toMatch(
-        /Surname/,
-      );
+      expect(
+        (await get(ana, '/work-operations/overview')).body.message,
+      ).not.toMatch(/Surname/);
     });
 
     it('rejects an anonymous caller and unknown query fields', async () => {
@@ -623,7 +630,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
       const causes = tileOf(body, 'blockers_by_cause');
       expect(causes.value).toBe(3);
       expect(
-        Object.fromEntries((causes.breakdown ?? []).map((b) => [b.key, b.value])),
+        Object.fromEntries(
+          (causes.breakdown ?? []).map((b) => [b.key, b.value]),
+        ),
       ).toEqual({
         'cause:UNDETERMINED': 1,
         'cause:WORKER_CONTROLLABLE': 0,
@@ -635,7 +644,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
       const delays = tileOf(body, 'approval_delays');
       expect(delays.value).toBe(2);
       expect(
-        Object.fromEntries((delays.breakdown ?? []).map((b) => [b.key, b.value])),
+        Object.fromEntries(
+          (delays.breakdown ?? []).map((b) => [b.key, b.value]),
+        ),
       ).toEqual({ 'module:wopsa': 1, 'module:wopsb': 1 });
     });
 
@@ -731,7 +742,7 @@ describeWithDatabase()('Operations center (e2e)', () => {
         (a) => a.rule === 'OVER_ALLOCATION' && a.employeeId === emp.ana,
       );
       expect(hit).toBeDefined();
-            expect(hit!.evidence).toMatchObject({
+      expect(hit!.evidence).toMatchObject({
         // A1 at 1.5 x the net capacity ahead, plus the two project items estimated at
         // 2400 and 960 minutes; A2 and the unestimated project item have none.
         committedMinutes: (netAhead * 3) / 2 + 2400 + 960,
@@ -768,7 +779,10 @@ describeWithDatabase()('Operations center (e2e)', () => {
       );
       for (const actor of [ceo, mgr]) {
         const all = await alertsOf(actor);
-        const tile = tileOf(await ok(actor, '/work-operations/overview'), 'health_alerts');
+        const tile = tileOf(
+          await ok(actor, '/work-operations/overview'),
+          'health_alerts',
+        );
         expect(tile.value).toBe(all.alerts.length);
         for (const entry of tile.breakdown ?? []) {
           expect(entry.value).toBe(
@@ -810,9 +824,7 @@ describeWithDatabase()('Operations center (e2e)', () => {
       const body = await rowsOf(mgr);
       expect(body.ordering).toBe('NAME');
       const names = body.rows.map((r) => r.name);
-      expect(names).toEqual(
-        [...names].sort((a, b) => a.localeCompare(b)),
-      );
+      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
       expect(body.rows.map((r) => r.employeeId).sort()).toEqual(
         [emp.ana, emp.ceo, emp.dee, emp.mgr].sort(),
       );
@@ -845,7 +857,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
       });
       expect(row(emp.dee).overdueWork.value).toBe(0);
       for (const r of body.rows) {
-        expect(r.overdueWork.value).toBe(await listTotal(ceo, r.overdueWork.drill));
+        expect(r.overdueWork.value).toBe(
+          await listTotal(ceo, r.overdueWork.drill),
+        );
         expect(r.overdueBlockers.value).toBe(
           await listTotal(ceo, r.overdueBlockers.drill),
         );
@@ -857,7 +871,8 @@ describeWithDatabase()('Operations center (e2e)', () => {
         )) {
           const counted = {
             UNDETERMINED: r.openBlockersOnWork.byCause.undetermined,
-            WORKER_CONTROLLABLE: r.openBlockersOnWork.byCause.workerControllable,
+            WORKER_CONTROLLABLE:
+              r.openBlockersOnWork.byCause.workerControllable,
             TEAM_CONTROLLABLE: r.openBlockersOnWork.byCause.teamControllable,
             MANAGEMENT: r.openBlockersOnWork.byCause.management,
             EXTERNAL: r.openBlockersOnWork.byCause.external,
@@ -927,7 +942,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
       expect(res.body.employee.isSelf).toBe(false);
       expect((await timeline(mgr, `?employeeId=${emp.cy}`)).status).toBe(404);
       expect((await timeline(ana, `?employeeId=${emp.mgr}`)).status).toBe(404);
-      expect((await timeline(quiet, `?employeeId=${emp.ana}`)).status).toBe(404);
+      expect((await timeline(quiet, `?employeeId=${emp.ana}`)).status).toBe(
+        404,
+      );
     });
 
     it('does not cross tenants', async () => {
@@ -978,8 +995,12 @@ describeWithDatabase()('Operations center (e2e)', () => {
       expect(row('empty').state).toBe('UNAVAILABLE');
       expect(row('empty').forecast).toMatchObject({ available: false });
       expect(typeof row('empty').reason).toBe('string');
-      const names = body.projects.map((p: { projectName: string }) => p.projectName);
-      expect(names).toEqual([...names].sort((a: string, b: string) => a.localeCompare(b)));
+      const names = body.projects.map(
+        (p: { projectName: string }) => p.projectName,
+      );
+      expect(names).toEqual(
+        [...names].sort((a: string, b: string) => a.localeCompare(b)),
+      );
     });
 
     it('is refused without people reach or the project read permission', async () => {
@@ -1037,10 +1058,12 @@ describeWithDatabase()('Operations center (e2e)', () => {
             key: `wops-${label}-${suffix}`,
             name: `Ops ${label}`,
             features: {
-              create: Object.entries(features).map(([featureKey, isEnabled]) => ({
-                featureKey,
-                isEnabled,
-              })),
+              create: Object.entries(features).map(
+                ([featureKey, isEnabled]) => ({
+                  featureKey,
+                  isEnabled,
+                }),
+              ),
             },
           },
           select: { id: true },
@@ -1064,13 +1087,17 @@ describeWithDatabase()('Operations center (e2e)', () => {
           startDate: new Date(),
         },
       });
-      const stub = jest.spyOn(entitlements, 'mode').mockResolvedValue('ENFORCE');
+      const stub = jest
+        .spyOn(entitlements, 'mode')
+        .mockResolvedValue('ENFORCE');
       entitlements.invalidateAll();
       try {
         const refused = await get(ceo, '/work-operations/overview');
         expect(refused.status).toBe(403);
         expect(refused.body.errorCode).toBe('TENANT_FEATURE_NOT_ENTITLED');
-        expect((await get(outsider, '/work-operations/overview')).status).toBe(200);
+        expect((await get(outsider, '/work-operations/overview')).status).toBe(
+          200,
+        );
         const noForecast = await get(outsider, '/work-operations/forecast');
         expect(noForecast.status).toBe(403);
       } finally {
