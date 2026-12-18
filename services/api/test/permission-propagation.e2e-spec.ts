@@ -500,6 +500,130 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * DP-MASTER WP-37.S1 on a REAL database: an existing tenant provisioned before
+   * quality contracts existed has no work-quality permission rows. Re-running
+   * bootstrap must give the system roles exactly what the matrix says (a manager
+   * reads and reviews, HR also manages, an employee gets nothing), keep a custom
+   * role's explicit rows untouched, and be a no-op the second time.
+   */
+  describe('existing tenant: work-quality backfill', () => {
+    let tenantId: string;
+    let customRoleId: string;
+
+    const privilegesOf = async (roleKey: string) => {
+      const role = await prisma.role.findFirstOrThrow({
+        where: { tenantId, key: roleKey },
+        select: { id: true },
+      });
+      return (
+        await prisma.rolePrivilege.findMany({
+          where: { tenantId, roleId: role.id, entityKey: 'work-quality' },
+          select: { privilege: true, accessLevel: true },
+          orderBy: { privilege: 'asc' },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    };
+    const grantsOf = async (roleKey: string) => {
+      const role = await prisma.role.findFirstOrThrow({
+        where: { tenantId, key: roleKey },
+        select: { id: true },
+      });
+      return (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: role.id,
+            permission: { key: { startsWith: 'work-quality.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+    };
+
+    beforeAll(async () => {
+      tenantId = await createTenant('quality');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before quality contracts: no rows of any kind for them.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'work-quality' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: { tenantId, permission: { key: { startsWith: 'work-quality.' } } },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'work-quality.' } },
+      });
+      const custom = await prisma.role.create({
+        data: {
+          tenantId,
+          key: `wq-custom-${suffix}`,
+          name: `WQ custom ${suffix}`,
+          roleType: 'CUSTOM',
+          accessLevel: 'USER',
+        },
+        select: { id: true },
+      });
+      customRoleId = custom.id;
+      // An administrator's explicit decision on the new entity must survive.
+      await prisma.rolePrivilege.create({
+        data: {
+          tenantId,
+          roleId: customRoleId,
+          entityKey: 'work-quality',
+          privilege: 'READ',
+          accessLevel: 'NONE',
+        },
+      });
+    });
+
+    it('gives each system role what the matrix says, and an employee nothing', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).toEqual([
+        'APPROVE:PARENT_CHILD_BUSINESS_UNIT',
+        'READ:PARENT_CHILD_BUSINESS_UNIT',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'work-quality.read',
+        'work-quality.review',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'work-quality.manage',
+        'work-quality.read',
+        'work-quality.review',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual(['work-quality.read']);
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
+    });
+
+    it('never overwrites an explicit row an administrator already set', async () => {
+      const rows = await prisma.rolePrivilege.findMany({
+        where: { tenantId, roleId: customRoleId, entityKey: 'work-quality' },
+        select: { privilege: true, accessLevel: true },
+      });
+      expect(rows).toEqual([{ privilege: 'READ', accessLevel: 'NONE' }]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'work-quality' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 
