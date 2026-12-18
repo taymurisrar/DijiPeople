@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 import { RecruitmentService } from './recruitment.service';
 
 /*
@@ -6,7 +7,9 @@ import { RecruitmentService } from './recruitment.service';
  * failure never undoes or blocks the move.
  */
 
-function harness(emit: jest.Mock) {
+const TX = { marker: 'tx' };
+
+function harness(emit: jest.Mock, enqueued = false) {
   const repository = {
     findApplicationById: jest.fn().mockResolvedValue({
       id: 'app-1',
@@ -20,18 +23,27 @@ function harness(emit: jest.Mock) {
       pipelineId: null,
     }),
     updateApplication: jest.fn(),
-    createApplicationStageHistory: jest.fn(),
+    createApplicationStageHistory: jest
+      .fn()
+      .mockResolvedValue({ id: 'hist-1' }),
     updateCandidate: jest.fn(),
   };
+  const enqueue = jest.fn().mockResolvedValue(enqueued);
+  // `commitFails` models a crash/failure AFTER the callback ran but before COMMIT.
+  const state = { commitFails: false };
   const prisma = {
-    $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn({})),
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => {
+      const result = await fn(TX);
+      if (state.commitFails) throw new Error('commit failed');
+      return result;
+    }),
   };
   const service = Object.assign(Object.create(RecruitmentService.prototype), {
     recruitmentRepository: repository,
     prisma,
     notificationsService: {
       emit,
-      enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+      enqueueWorkflowEventInTransaction: enqueue,
     },
     logger: { warn: jest.fn() },
     resolvePipelineForJobOpening: jest.fn().mockResolvedValue(null),
@@ -39,7 +51,7 @@ function harness(emit: jest.Mock) {
     createApplicationHistorySnapshot: jest.fn(),
     findApplicationById: jest.fn().mockResolvedValue({ id: 'app-1' }),
   }) as RecruitmentService;
-  return { service, repository, prisma };
+  return { service, repository, prisma, enqueue, state };
 }
 
 const USER = { tenantId: 'tenant-1', userId: 'user-1' } as never;
@@ -80,5 +92,59 @@ describe('RecruitmentService.moveApplicationStage event', () => {
       } as never),
     ).resolves.toEqual({ id: 'app-1' });
     expect(repository.updateApplication).toHaveBeenCalled();
+  });
+});
+
+describe('RecruitmentService.moveApplicationStage transactional workflow enqueue (WP-03.S6)', () => {
+  it('writes the workflow event through the transaction client, then announces without re-dispatching', async () => {
+    const emit = jest.fn().mockResolvedValue(undefined);
+    const { service, enqueue } = harness(emit, true);
+    await service.moveApplicationStage(USER, 'app-1', {
+      stage: 'SCREENING',
+    } as never);
+
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue.mock.calls[0][0]).toBe(TX);
+    expect(enqueue.mock.calls[0][1]).toMatchObject({
+      eventKey: 'recruitment.application.stage.changed',
+      transitionId: 'stage:hist-1',
+    });
+    expect(emit.mock.calls[0][0]).toMatchObject({
+      workflowEnqueued: true,
+      transitionId: 'stage:hist-1',
+    });
+  });
+
+  it('a failure after the domain write but before commit leaves no announcement', async () => {
+    const emit = jest.fn().mockResolvedValue(undefined);
+    const { service, state } = harness(emit, true);
+    state.commitFails = true;
+    await expect(
+      service.moveApplicationStage(USER, 'app-1', {
+        stage: 'SCREENING',
+      } as never),
+    ).rejects.toThrow('commit failed');
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('when the event is not durable the post-commit path dispatches as before', async () => {
+    const emit = jest.fn().mockResolvedValue(undefined);
+    const { service } = harness(emit, false);
+    await service.moveApplicationStage(USER, 'app-1', {
+      stage: 'SCREENING',
+    } as never);
+    expect(emit.mock.calls[0][0].workflowEnqueued).toBe(false);
+  });
+
+  it('a failed enqueue rolls the stage move back instead of losing the event', async () => {
+    const emit = jest.fn().mockResolvedValue(undefined);
+    const { service, enqueue } = harness(emit, true);
+    enqueue.mockRejectedValueOnce(new Error('outbox write failed'));
+    await expect(
+      service.moveApplicationStage(USER, 'app-1', {
+        stage: 'SCREENING',
+      } as never),
+    ).rejects.toThrow('outbox write failed');
+    expect(emit).not.toHaveBeenCalled();
   });
 });

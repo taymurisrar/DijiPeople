@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**850 records** — 595 bugs under [`docs/bugs/`](../bugs/), 255 non-bug items under [`items/`](items/).
+**851 records** — 596 bugs under [`docs/bugs/`](../bugs/), 255 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,7 +13,7 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 252 |
+| Open (active work) | 253 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 16 |
@@ -28,7 +28,7 @@ see [`README.md`](README.md) for why.
 |---|---|
 | CRITICAL | 5 |
 | HIGH | 50 |
-| MEDIUM | 159 |
+| MEDIUM | 160 |
 | LOW | 34 |
 
 ## Open by type
@@ -39,7 +39,7 @@ see [`README.md`](README.md) for why.
 | AUTHORIZATION | 14 |
 | BUG | 77 |
 | DATABASE | 1 |
-| DATA_INTEGRITY | 18 |
+| DATA_INTEGRITY | 19 |
 | DOCUMENTATION | 1 |
 | FOLLOW_UP | 4 |
 | INFRA | 10 |
@@ -62,7 +62,7 @@ see [`README.md`](README.md) for why.
 | BLOCKED | 4 |
 | DEFERRED | 128 |
 | PRODUCT_DECISION | 16 |
-| FIXED | 179 |
+| FIXED | 180 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
@@ -643,6 +643,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4777](../../docs/bugs/BUG-4777-a-business-unit-reader-cannot-read-a-project-they-created-th.md) | A business-unit reader cannot read a project they created themselves | AUTHORIZATION | MEDIUM | P2 | FIXED | api:projects | FIX_NOW |
 | [BUG-4778](../../docs/bugs/BUG-4778-the-default-budget-window-of-an-old-or-not-yet-started-proje.md) | The default budget window of an old or not-yet-started project is refused | BUG | MEDIUM | P2 | FIXED | api:work-intelligence | FIX_NOW |
 | [BUG-4779](../../docs/bugs/BUG-4779-a-forecast-assumes-the-schedule-of-an-employee-who-has-left.md) | A forecast assumes the schedule of an employee who has left | BUG | MEDIUM | P2 | FIXED | api:work-intelligence | FIX_NOW |
+| [BUG-4783](../../docs/bugs/BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-.md) | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | P2 | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [ITEM-0002](../../docs/backlog/items/ITEM-0002-no-live-api-session-test-harness.md) | Live API session and database proof for admin sign-out | TEST_GAP | MEDIUM | P2 | DONE | services/api, apps/admin | DONE |
 | [ITEM-0003](../../docs/backlog/items/ITEM-0003-tenant-erasure-never-exercised-against-a-database.md) | Tenant erasure has no cross-tenant survival assertion | TEST_GAP | MEDIUM | P2 | DONE | api:tenant-control-plane | DONE |
 | [ITEM-0005](../../docs/backlog/items/ITEM-0005-customeraccount-leadid-has-no-unique-constraint.md) | CustomerAccount.leadId has no unique constraint, so double conversion is unprevented | TECH_DEBT | MEDIUM | P2 | DONE | services/api/prisma, api:super-admin | DONE |
