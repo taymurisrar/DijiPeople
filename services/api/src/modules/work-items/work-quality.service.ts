@@ -41,8 +41,6 @@ import {
   tally,
   validateReviewSubmission,
   validateRubricDefinition,
-  type QualityOutcome,
-  type Rate,
   type ReviewFact,
   type RubricDefinition,
 } from './work-quality-math';
@@ -166,7 +164,10 @@ export class WorkQualityService {
 
   async listRubrics(user: AuthenticatedUser, q: ListQualityRubricsDto) {
     const rows = await this.prisma.workQualityRubric.findMany({
-      where: { tenantId: user.tenantId, ...(q.activeOnly ? { isActive: true } : {}) },
+      where: {
+        tenantId: user.tenantId,
+        ...(q.activeOnly ? { isActive: true } : {}),
+      },
       orderBy: { key: 'asc' },
       take: 500,
       select: {
@@ -341,7 +342,12 @@ export class WorkQualityService {
     this.assertDefinition(dto.definition);
     await this.prisma.$transaction(async (tx) => {
       await this.lockRubric(tx, user.tenantId, rubricId);
-      const version = await this.findVersion(tx, user.tenantId, rubricId, versionId);
+      const version = await this.findVersion(
+        tx,
+        user.tenantId,
+        rubricId,
+        versionId,
+      );
       if (version.status !== 'DRAFT') {
         conflict(
           'WORK_QUALITY_VERSION_IMMUTABLE',
@@ -376,7 +382,12 @@ export class WorkQualityService {
           'An inactive rubric cannot publish a version.',
         );
       }
-      const version = await this.findVersion(tx, user.tenantId, rubricId, versionId);
+      const version = await this.findVersion(
+        tx,
+        user.tenantId,
+        rubricId,
+        versionId,
+      );
       if (version.status !== 'DRAFT') {
         conflict(
           'WORK_QUALITY_VERSION_IMMUTABLE',
@@ -394,7 +405,10 @@ export class WorkQualityService {
         },
       });
       if (flipped.count !== 1) {
-        conflict('WORK_QUALITY_VERSION_IMMUTABLE', 'Only a draft can be published.');
+        conflict(
+          'WORK_QUALITY_VERSION_IMMUTABLE',
+          'Only a draft can be published.',
+        );
       }
       await this.audit.log(
         {
@@ -418,7 +432,13 @@ export class WorkQualityService {
       where: { tenantId: user.tenantId },
       orderBy: { key: 'asc' },
       take: 500,
-      select: { id: true, key: true, name: true, description: true, isActive: true },
+      select: {
+        id: true,
+        key: true,
+        name: true,
+        description: true,
+        isActive: true,
+      },
     });
   }
 
@@ -427,7 +447,8 @@ export class WorkQualityService {
       where: { tenantId: user.tenantId, key: dto.key },
       select: { id: true },
     });
-    if (taken) conflict('WORK_QUALITY_KEY_TAKEN', 'That category key is in use.');
+    if (taken)
+      conflict('WORK_QUALITY_KEY_TAKEN', 'That category key is in use.');
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.workQualityDefectCategory.create({
         data: {
@@ -437,7 +458,13 @@ export class WorkQualityService {
           description: dto.description?.trim() || null,
           createdById: user.userId,
         },
-        select: { id: true, key: true, name: true, description: true, isActive: true },
+        select: {
+          id: true,
+          key: true,
+          name: true,
+          description: true,
+          isActive: true,
+        },
       });
       await this.audit.log(
         {
@@ -461,7 +488,13 @@ export class WorkQualityService {
   ) {
     const before = await this.prisma.workQualityDefectCategory.findFirst({
       where: { id, tenantId: user.tenantId },
-      select: { id: true, key: true, name: true, description: true, isActive: true },
+      select: {
+        id: true,
+        key: true,
+        name: true,
+        description: true,
+        isActive: true,
+      },
     });
     if (!before) throw new NotFoundException('Defect category was not found.');
     const data = {
@@ -542,7 +575,11 @@ export class WorkQualityService {
     });
   }
 
-  async updatePlan(user: AuthenticatedUser, id: string, dto: UpdateSamplingPlanDto) {
+  async updatePlan(
+    user: AuthenticatedUser,
+    id: string,
+    dto: UpdateSamplingPlanDto,
+  ) {
     const before = await this.prisma.workQualitySamplingPlan.findFirst({
       where: { id, tenantId: user.tenantId },
       select: PLAN_SELECT,
@@ -552,7 +589,9 @@ export class WorkQualityService {
     const data = {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       ...(dto.rubricId !== undefined ? { rubricId: dto.rubricId } : {}),
-      ...(dto.ratePercent !== undefined ? { ratePercent: dto.ratePercent } : {}),
+      ...(dto.ratePercent !== undefined
+        ? { ratePercent: dto.ratePercent }
+        : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
     };
     return this.prisma.$transaction(async (tx) => {
@@ -609,10 +648,17 @@ export class WorkQualityService {
     });
     if (!plan) throw new NotFoundException('Sampling plan was not found.');
     if (!plan.isActive || !plan.rubric.isActive) {
-      conflict('WORK_QUALITY_PLAN_INACTIVE', 'An inactive plan cannot draw a sample.');
+      conflict(
+        'WORK_QUALITY_PLAN_INACTIVE',
+        'An inactive plan cannot draw a sample.',
+      );
     }
     const version = await this.prisma.workQualityRubricVersion.findFirst({
-      where: { tenantId: user.tenantId, rubricId: plan.rubricId, status: 'PUBLISHED' },
+      where: {
+        tenantId: user.tenantId,
+        rubricId: plan.rubricId,
+        status: 'PUBLISHED',
+      },
       orderBy: { version: 'desc' },
       select: { id: true },
     });
@@ -623,7 +669,8 @@ export class WorkQualityService {
       );
     }
     const visible = await this.items.visibilityFilter(user);
-    if (visible === null) throw new NotFoundException('Sampling plan was not found.');
+    if (visible === null)
+      throw new NotFoundException('Sampling plan was not found.');
     const eligible = await this.prisma.workItem.findMany({
       where: {
         AND: [
@@ -647,7 +694,9 @@ export class WorkQualityService {
         'That period holds too much finished work to sample at once. Draw a shorter period.',
       );
     }
-    const chosen = eligible.filter((w) => isSampled(plan.id, w.id, plan.ratePercent));
+    const chosen = eligible.filter((w) =>
+      isSampled(plan.id, w.id, plan.ratePercent),
+    );
     const created = chosen.length
       ? await this.prisma.$transaction(async (tx) => {
           const result = await tx.workQualityReview.createMany({
@@ -719,7 +768,9 @@ export class WorkQualityService {
     const people =
       ids.length && scope
         ? await this.prisma.employee.findMany({
-            where: { AND: [{ tenantId: user.tenantId, id: { in: ids } }, scope] },
+            where: {
+              AND: [{ tenantId: user.tenantId, id: { in: ids } }, scope],
+            },
             select: { id: true, firstName: true, lastName: true },
           })
         : [];
@@ -788,7 +839,11 @@ export class WorkQualityService {
   async createAdHoc(user: AuthenticatedUser, dto: CreateAdHocReviewDto) {
     await this.assertRubric(user.tenantId, dto.rubricId);
     const version = await this.prisma.workQualityRubricVersion.findFirst({
-      where: { tenantId: user.tenantId, rubricId: dto.rubricId, status: 'PUBLISHED' },
+      where: {
+        tenantId: user.tenantId,
+        rubricId: dto.rubricId,
+        status: 'PUBLISHED',
+      },
       orderBy: { version: 'desc' },
       select: { id: true },
     });
@@ -803,10 +858,29 @@ export class WorkQualityService {
       visible === null
         ? null
         : await this.prisma.workItem.findFirst({
-            where: { AND: [{ tenantId: user.tenantId, id: dto.workItemId }, visible] },
+            where: {
+              AND: [{ tenantId: user.tenantId, id: dto.workItemId }, visible],
+            },
             select: { id: true, ownerEmployeeId: true },
           });
     if (!item) throw new NotFoundException('Work item not found.');
+    // One open ad hoc sample of an item at a time: repeating one would weigh the same
+    // work twice in a figure (the plan draw is held to this by its unique key).
+    const open = await this.prisma.workQualityReview.findFirst({
+      where: {
+        tenantId: user.tenantId,
+        workItemId: item.id,
+        planId: null,
+        status: 'PENDING',
+      },
+      select: { id: true },
+    });
+    if (open) {
+      conflict(
+        'WORK_QUALITY_ALREADY_SAMPLED',
+        'That work already has an ad hoc sample waiting for review.',
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.workQualityReview.create({
         data: {
@@ -837,9 +911,10 @@ export class WorkQualityService {
     const row = await this.visibleRow(user, id);
     this.assertOpen(row);
     await this.assertNotOwnWork(user, row);
-    const definition = row.rubricVersion.definition as unknown as RubricDefinition;
+    const definition = row.rubricVersion
+      .definition as unknown as RubricDefinition;
     const issues = validateReviewSubmission(definition, {
-      outcome: dto.outcome as QualityOutcome,
+      outcome: dto.outcome,
       results: dto.results,
       defectCategoryKey: dto.defectCategoryKey,
       note: dto.note,
@@ -855,7 +930,10 @@ export class WorkQualityService {
         select: { id: true },
       });
       if (!category) {
-        problem('WORK_QUALITY_CATEGORY_INVALID', 'That defect category was not found.');
+        problem(
+          'WORK_QUALITY_CATEGORY_INVALID',
+          'That defect category was not found.',
+        );
       }
     }
     return this.prisma.$transaction(async (tx) => {
@@ -1012,7 +1090,11 @@ export class WorkQualityService {
           return null;
       }
     };
-    const labels = await this.groupLabels(user.tenantId, q.groupBy, rows.map(keyOf));
+    const labels = await this.groupLabels(
+      user.tenantId,
+      q.groupBy,
+      rows.map(keyOf),
+    );
     const buckets = new Map<string, typeof rows>();
     if (q.groupBy) {
       for (const r of rows) {
@@ -1023,7 +1105,9 @@ export class WorkQualityService {
     const groups = [...buckets.entries()]
       .map(([key, list]) => ({
         key,
-        label: labels.get(key) ?? (key === 'none' ? 'None' : key === 'adhoc' ? 'Ad hoc' : key),
+        label:
+          labels.get(key) ??
+          (key === 'none' ? 'None' : key === 'adhoc' ? 'Ad hoc' : key),
         ...figures(tally(list.map(facts))),
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
@@ -1037,7 +1121,10 @@ export class WorkQualityService {
     }
     const categories = byCategory.size
       ? await this.prisma.workQualityDefectCategory.findMany({
-          where: { tenantId: user.tenantId, key: { in: [...byCategory.keys()] } },
+          where: {
+            tenantId: user.tenantId,
+            key: { in: [...byCategory.keys()] },
+          },
           select: { key: true, name: true },
         })
       : [];
@@ -1045,9 +1132,11 @@ export class WorkQualityService {
     const defectCategories = [...byCategory.entries()]
       .map(([key, count]) => ({
         key,
-        name: categoryName.get(key) ?? (key === 'uncategorised' ? 'Uncategorised' : key),
+        name:
+          categoryName.get(key) ??
+          (key === 'uncategorised' ? 'Uncategorised' : key),
         count,
-        share: rate(count, overall.reviewed, overall.sampled) as Rate,
+        share: rate(count, overall.reviewed, overall.sampled),
       }))
       .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
 
@@ -1066,7 +1155,11 @@ export class WorkQualityService {
     groupBy: QualityMetricsDto['groupBy'],
     keys: Array<string | null>,
   ) {
-    const ids = [...new Set(keys.filter((k): k is string => !!k && k !== 'none' && k !== 'adhoc'))];
+    const ids = [
+      ...new Set(
+        keys.filter((k): k is string => !!k && k !== 'none' && k !== 'adhoc'),
+      ),
+    ];
     const labels = new Map<string, string>();
     if (!ids.length) return labels;
     if (groupBy === 'plan') {
@@ -1099,7 +1192,10 @@ export class WorkQualityService {
     const from = new Date(fromRaw);
     const to = new Date(toRaw);
     if (!(to > from)) {
-      problem('WORK_QUALITY_PERIOD_INVALID', 'The period must end after it starts.');
+      problem(
+        'WORK_QUALITY_PERIOD_INVALID',
+        'The period must end after it starts.',
+      );
     }
     if (to.getTime() - from.getTime() > MAX_PERIOD_DAYS * 86_400_000) {
       problem(
@@ -1112,12 +1208,16 @@ export class WorkQualityService {
 
   private assertDefinition(definition: unknown) {
     const problems = validateRubricDefinition(definition);
-    if (problems.length) problem('WORK_QUALITY_DEFINITION_INVALID', problems.join(' '));
+    if (problems.length)
+      problem('WORK_QUALITY_DEFINITION_INVALID', problems.join(' '));
   }
 
   private assertOpen(row: { status: WorkQualityReviewStatus }) {
     if (row.status !== 'PENDING') {
-      conflict('WORK_QUALITY_REVIEW_CLOSED', 'This sample has already been closed.');
+      conflict(
+        'WORK_QUALITY_REVIEW_CLOSED',
+        'This sample has already been closed.',
+      );
     }
   }
 
@@ -1149,7 +1249,11 @@ export class WorkQualityService {
     ];
     const involved = employeeIds.length
       ? await this.prisma.employee.count({
-          where: { tenantId: user.tenantId, id: { in: employeeIds }, userId: user.userId },
+          where: {
+            tenantId: user.tenantId,
+            id: { in: employeeIds },
+            userId: user.userId,
+          },
         })
       : 0;
     if (involved > 0) {
@@ -1187,7 +1291,8 @@ export class WorkQualityService {
         where: { id: dto.queueId, tenantId },
         select: { id: true },
       });
-      if (!queue) problem('WORK_QUALITY_PLAN_SCOPE_INVALID', 'Queue not found.');
+      if (!queue)
+        problem('WORK_QUALITY_PLAN_SCOPE_INVALID', 'Queue not found.');
     }
   }
 

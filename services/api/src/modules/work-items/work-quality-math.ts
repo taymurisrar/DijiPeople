@@ -55,7 +55,8 @@ export function validateRubricDefinition(definition: unknown): string[] {
     const unknown = Object.keys(c).filter(
       (k) => !['key', 'label', 'required'].includes(k),
     );
-    if (unknown.length) problems.push(`${at} has an unknown field: ${unknown[0]}.`);
+    if (unknown.length)
+      problems.push(`${at} has an unknown field: ${unknown[0]}.`);
     if (typeof c.key !== 'string' || !KEY.test(c.key)) {
       problems.push(
         `${at} needs a key of lowercase letters, digits, - or _ (max 40).`,
@@ -88,7 +89,9 @@ export const BUCKETS = 10_000;
  * often. It is not secret: a sample is a fair cut, not a hidden one.
  */
 export function sampleBucket(planId: string, workItemId: string): number {
-  const digest = createHash('sha256').update(`${planId}:${workItemId}`).digest();
+  const digest = createHash('sha256')
+    .update(`${planId}:${workItemId}`)
+    .digest();
   return digest.readUInt32BE(0) % BUCKETS;
 }
 
@@ -141,7 +144,9 @@ export function validateReviewSubmission(
   const hasNote = (input.note ?? '').trim().length > 0;
   if (input.outcome === 'ACCEPTED') {
     if (failedRequired) {
-      problems.push('A sample with a failed required criterion is not accepted.');
+      problems.push(
+        'A sample with a failed required criterion is not accepted.',
+      );
     }
     if (input.defectCategoryKey) {
       problems.push('An accepted sample has no defect category.');

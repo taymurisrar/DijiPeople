@@ -554,7 +554,10 @@ describe('Permission propagation (e2e, DB-backed)', () => {
         where: { tenantId, entityKey: 'work-quality' },
       });
       await prisma.rolePermission.deleteMany({
-        where: { tenantId, permission: { key: { startsWith: 'work-quality.' } } },
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'work-quality.' } },
+        },
       });
       await prisma.permission.deleteMany({
         where: { tenantId, key: { startsWith: 'work-quality.' } },

@@ -59,7 +59,11 @@ describeWithDatabase()('Quality contracts (e2e)', () => {
     return body ? req.send(body) : req;
   };
   const workKeys = ['work-items.read', 'work-items.write'];
-  const reviewerKeys = [...workKeys, 'work-quality.read', 'work-quality.review'];
+  const reviewerKeys = [
+    ...workKeys,
+    'work-quality.read',
+    'work-quality.review',
+  ];
   const qualityKeys = [
     'work-quality.read',
     'work-quality.review',
@@ -786,6 +790,12 @@ describeWithDatabase()('Quality contracts (e2e)', () => {
         rubricId,
       });
       expect(adhoc.status).toBe(201);
+      // The same work cannot be sampled ad hoc twice while the first waits.
+      const twice = await call(hana, 'post', '/work-quality/reviews', {
+        workItemId: itemsB[0],
+        rubricId,
+      });
+      expect(twice.status).toBe(409);
 
       const res = await m(hana);
       expect(res.body.overall).toMatchObject({

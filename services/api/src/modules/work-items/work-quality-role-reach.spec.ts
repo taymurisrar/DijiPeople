@@ -80,10 +80,20 @@ describe('who reaches the work-quality routes', () => {
   });
 
   it('lets the CEO read but not review, and a manager review but not define', () => {
-    expect(roleCanReach(ROLE_KEYS.CEO, WorkQualityController, 'metrics')).toBe(true);
-    expect(roleCanReach(ROLE_KEYS.CEO, WorkQualityController, 'submit')).toBe(false);
-    expect(roleCanReach(ROLE_KEYS.MANAGER, WorkQualityController, 'submit')).toBe(true);
-    expect(roleCanReach(ROLE_KEYS.MANAGER, WorkQualityController, 'createPlan')).toBe(false);
-    expect(roleCanReach(ROLE_KEYS.EMPLOYEE, WorkQualityController, 'listReviews')).toBe(false);
+    expect(roleCanReach(ROLE_KEYS.CEO, WorkQualityController, 'metrics')).toBe(
+      true,
+    );
+    expect(roleCanReach(ROLE_KEYS.CEO, WorkQualityController, 'submit')).toBe(
+      false,
+    );
+    expect(
+      roleCanReach(ROLE_KEYS.MANAGER, WorkQualityController, 'submit'),
+    ).toBe(true);
+    expect(
+      roleCanReach(ROLE_KEYS.MANAGER, WorkQualityController, 'createPlan'),
+    ).toBe(false);
+    expect(
+      roleCanReach(ROLE_KEYS.EMPLOYEE, WorkQualityController, 'listReviews'),
+    ).toBe(false);
   });
 });

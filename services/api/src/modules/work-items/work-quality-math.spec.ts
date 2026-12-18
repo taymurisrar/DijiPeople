@@ -38,7 +38,10 @@ describe('validateRubricDefinition', () => {
     [{ criteria: [{ key: 'a', label: '', required: true }] }, 'label'],
     [{ criteria: [{ key: 'a', label: 'x' }] }, 'required'],
     [{ criteria: [{ key: 'a', label: 'x', required: true, w: 1 }] }, 'unknown'],
-    [{ criteria: [{ key: 'a', label: 'x', required: true }], extra: 1 }, 'Unknown'],
+    [
+      { criteria: [{ key: 'a', label: 'x', required: true }], extra: 1 },
+      'Unknown',
+    ],
   ])('rejects %j', (def, fragment) => {
     const problems = validateRubricDefinition(def);
     expect(problems.length).toBeGreaterThan(0);
@@ -54,7 +57,8 @@ describe('sampling', () => {
   });
 
   it('samples everything at 100% and follows the bucket below it', () => {
-    for (let n = 0; n < 50; n++) expect(isSampled('p', `i${n}`, 100)).toBe(true);
+    for (let n = 0; n < 50; n++)
+      expect(isSampled('p', `i${n}`, 100)).toBe(true);
     const b = sampleBucket('p', 'item-x');
     // The item is in at exactly the percentage that first covers its bucket.
     const percent = Math.floor(b / 100) + 1;
@@ -78,7 +82,9 @@ describe('validateReviewSubmission', () => {
   ];
 
   it('accepts a clean ACCEPTED review; the optional criterion may be skipped', () => {
-    expect(validateReviewSubmission(RUBRIC, { outcome: 'ACCEPTED', results: pass })).toEqual([]);
+    expect(
+      validateReviewSubmission(RUBRIC, { outcome: 'ACCEPTED', results: pass }),
+    ).toEqual([]);
   });
 
   it('requires every required criterion to be answered', () => {
@@ -110,7 +116,10 @@ describe('validateReviewSubmission', () => {
       pass[1],
     ];
     expect(
-      validateReviewSubmission(RUBRIC, { outcome: 'ACCEPTED', results: failedRequired }),
+      validateReviewSubmission(RUBRIC, {
+        outcome: 'ACCEPTED',
+        results: failedRequired,
+      }),
     ).not.toEqual([]);
     expect(
       validateReviewSubmission(RUBRIC, {
@@ -121,17 +130,39 @@ describe('validateReviewSubmission', () => {
   });
 
   it('needs a reason for REWORK and a category for DEFECT; none for ACCEPTED', () => {
-    expect(validateReviewSubmission(RUBRIC, { outcome: 'REWORK', results: pass }).join(' ')).toContain('failed criterion');
     expect(
-      validateReviewSubmission(RUBRIC, { outcome: 'REWORK', results: pass, note: 'wrong form' }),
+      validateReviewSubmission(RUBRIC, {
+        outcome: 'REWORK',
+        results: pass,
+      }).join(' '),
+    ).toContain('failed criterion');
+    expect(
+      validateReviewSubmission(RUBRIC, {
+        outcome: 'REWORK',
+        results: pass,
+        note: 'wrong form',
+      }),
     ).toEqual([]);
     const failed = [{ key: 'accuracy', result: 'FAIL' as const }, pass[0]];
-    expect(validateReviewSubmission(RUBRIC, { outcome: 'DEFECT', results: failed }).join(' ')).toContain('defect category');
     expect(
-      validateReviewSubmission(RUBRIC, { outcome: 'DEFECT', results: failed, defectCategoryKey: 'data-entry' }),
+      validateReviewSubmission(RUBRIC, {
+        outcome: 'DEFECT',
+        results: failed,
+      }).join(' '),
+    ).toContain('defect category');
+    expect(
+      validateReviewSubmission(RUBRIC, {
+        outcome: 'DEFECT',
+        results: failed,
+        defectCategoryKey: 'data-entry',
+      }),
     ).toEqual([]);
     expect(
-      validateReviewSubmission(RUBRIC, { outcome: 'ACCEPTED', results: pass, defectCategoryKey: 'x' }).join(' '),
+      validateReviewSubmission(RUBRIC, {
+        outcome: 'ACCEPTED',
+        results: pass,
+        defectCategoryKey: 'x',
+      }).join(' '),
     ).toContain('no defect category');
   });
 });
@@ -139,13 +170,16 @@ describe('validateReviewSubmission', () => {
 describe('quality figures: the denominator is REVIEWED samples', () => {
   // Hand-calculated: 10 sampled; 6 reviewed (3 accepted, 2 rework, 1 defect);
   // 3 pending; 1 waived.
-  const rows = [
-    ...Array(3).fill({ status: 'REVIEWED', outcome: 'ACCEPTED' }),
-    ...Array(2).fill({ status: 'REVIEWED', outcome: 'REWORK' }),
+  type Fact = Parameters<typeof tally>[0][number];
+  const times = (n: number, fact: Fact): Fact[] =>
+    Array.from({ length: n }, () => fact);
+  const rows: Fact[] = [
+    ...times(3, { status: 'REVIEWED', outcome: 'ACCEPTED' }),
+    ...times(2, { status: 'REVIEWED', outcome: 'REWORK' }),
     { status: 'REVIEWED', outcome: 'DEFECT' },
-    ...Array(3).fill({ status: 'PENDING', outcome: null }),
+    ...times(3, { status: 'PENDING', outcome: null }),
     { status: 'WAIVED', outcome: null },
-  ] as Parameters<typeof tally>[0];
+  ];
 
   it('counts pending and waived samples as neither failures nor denominator', () => {
     const c = tally(rows);
@@ -160,25 +194,58 @@ describe('quality figures: the denominator is REVIEWED samples', () => {
     });
     const f = figures(c);
     // 3/6 = 50.0, 2/6 = 33.3, 1/6 = 16.7 - not x/10.
-    expect(f.acceptedRate).toEqual({ available: true, percent: 50, numerator: 3, denominator: 6 });
-    expect(f.reworkRate).toEqual({ available: true, percent: 33.3, numerator: 2, denominator: 6 });
-    expect(f.defectRate).toEqual({ available: true, percent: 16.7, numerator: 1, denominator: 6 });
+    expect(f.acceptedRate).toEqual({
+      available: true,
+      percent: 50,
+      numerator: 3,
+      denominator: 6,
+    });
+    expect(f.reworkRate).toEqual({
+      available: true,
+      percent: 33.3,
+      numerator: 2,
+      denominator: 6,
+    });
+    expect(f.defectRate).toEqual({
+      available: true,
+      percent: 16.7,
+      numerator: 1,
+      denominator: 6,
+    });
     // Coverage: 6 reviewed of 9 reviewable (10 sampled less 1 waived) = 66.7.
-    expect(f.reviewCoverage).toEqual({ available: true, percent: 66.7, numerator: 6, denominator: 9 });
+    expect(f.reviewCoverage).toEqual({
+      available: true,
+      percent: 66.7,
+      numerator: 6,
+      denominator: 9,
+    });
   });
 
   it('is Unavailable, not 0% or 100%, when nothing has been reviewed', () => {
-    const f = figures(tally([{ status: 'PENDING', outcome: null }, { status: 'WAIVED', outcome: null }]));
+    const f = figures(
+      tally([
+        { status: 'PENDING', outcome: null },
+        { status: 'WAIVED', outcome: null },
+      ]),
+    );
     for (const r of [f.acceptedRate, f.reworkRate, f.defectRate]) {
       expect(r).toEqual({ available: false, reason: 'NO_REVIEWED_SAMPLES' });
     }
-    expect(f.reviewCoverage).toEqual({ available: true, percent: 0, numerator: 0, denominator: 1 });
+    expect(f.reviewCoverage).toEqual({
+      available: true,
+      percent: 0,
+      numerator: 0,
+      denominator: 1,
+    });
   });
 
   it('is Unavailable with its own reason when nothing was sampled', () => {
     const f = figures(tally([]));
     expect(f.acceptedRate).toEqual({ available: false, reason: 'NO_SAMPLES' });
-    expect(f.reviewCoverage).toEqual({ available: false, reason: 'NO_SAMPLES' });
+    expect(f.reviewCoverage).toEqual({
+      available: false,
+      reason: 'NO_SAMPLES',
+    });
     expect(rate(0, 0, 0)).toEqual({ available: false, reason: 'NO_SAMPLES' });
   });
 

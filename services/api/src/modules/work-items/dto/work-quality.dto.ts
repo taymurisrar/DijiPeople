@@ -18,10 +18,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  CRITERION_RESULTS,
-  QUALITY_OUTCOMES,
-} from '../work-quality-math';
+import { CRITERION_RESULTS, QUALITY_OUTCOMES } from '../work-quality-math';
 
 const KEY_PATTERN = /^[a-z][a-z0-9_-]{0,39}$/;
 const trim = ({ value }: { value: unknown }) =>
