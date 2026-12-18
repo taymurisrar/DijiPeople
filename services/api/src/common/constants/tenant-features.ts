@@ -124,6 +124,10 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   WorkLaborCostController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
   // WP-15.S2: project budget burn and the delivery forecast.
   WorkPlanningController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  // WP-18.S2: the operations center is work-management; only its forecast wraps the
+  // work-intelligence planning forecast, so it is Enterprise.
+  WorkOperationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkOperationsForecastController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */
