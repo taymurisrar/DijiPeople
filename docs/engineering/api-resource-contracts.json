@@ -1196,6 +1196,20 @@
       "classifiedBy": "DP-MASTER WP-37.S1"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/employee-skills.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S2 residuals: audited skill records with verify and revoke actions; employees read their own via /me"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/work-retainers.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S2 residuals: hours consumption (no value) and Enterprise retainer terms"
+    },
+    {
       "controller": "services/api/src/modules/work-operations/work-operations.controller.ts",
       "type": "read-only",
       "requires": [],

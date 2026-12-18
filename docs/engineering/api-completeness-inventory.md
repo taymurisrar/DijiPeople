@@ -45,7 +45,7 @@ Controllers: **145** · routes: **1620** · public: **66** · routes with a date
 
 ## Classification
 
-- action: 61
+- action: 63
 - read-only: 22
 - standard-mutable: 31
 - sensitive: 29
