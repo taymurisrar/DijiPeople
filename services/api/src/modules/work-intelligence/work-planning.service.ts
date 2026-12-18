@@ -25,7 +25,20 @@ import {
   focusFactorOf,
   forecastDelivery,
   hoursBudget,
+  parseSkills,
+  skillCoverage,
 } from './work-planning-math';
+import {
+  personDayStart,
+  personZone,
+  WorkZoneService,
+} from './work-zone.service';
+import {
+  labelAsDate,
+  shiftLabel,
+  zoneDayKey,
+  zonedMidnight,
+} from './work-zone';
 
 /*
  * DP-MASTER WP-15.S2. Project budget burn (hours) and the delivery forecast, both on
@@ -81,6 +94,7 @@ export class WorkPlanningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
+    private readonly zones: WorkZoneService,
   ) {}
 
   /**
@@ -232,9 +246,18 @@ export class WorkPlanningService {
       );
     }
     const asOf = query.asOf ? new Date(query.asOf) : new Date();
-    const startsOn = new Date(utcDay(asOf.getTime()) + DAY);
+    // WP-15.S2: "tomorrow" is the next day on the TENANT's wall clock, not the next
+    // UTC day. The capacity loop counts calendar labels, so the window is held as
+    // labels (UTC-midnight Dates) and the evidence window as real zoned instants.
+    const tenantZone = await this.zones.tenantZone(tenantId);
+    const startsOnLabel = shiftLabel(zoneDayKey(asOf.getTime(), tenantZone), 1);
+    const startsOn = labelAsDate(startsOnLabel);
     const horizonEnd = new Date(startsOn.getTime() + horizonDays * DAY);
     const historyFrom = new Date(startsOn.getTime() - HISTORY_DAYS * DAY);
+    const startsOnInstant = new Date(zonedMidnight(startsOnLabel, tenantZone));
+    const historyFromInstant = new Date(
+      zonedMidnight(shiftLabel(startsOnLabel, -HISTORY_DAYS), tenantZone),
+    );
 
     const items = await this.prisma.workItem.findMany({
       where: {
@@ -293,6 +316,8 @@ export class WorkPlanningService {
         'BLOCKED_WORK_IS_ASSUMED_TO_CLEAR',
         'EACH_PERSON_WORKS_ONLY_THEIR_OWN_REMAINING_ESTIMATE',
         'CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS',
+        'DAYS_ARE_THE_TENANT_WALL_CLOCK_DAYS_NOT_UTC_DAYS',
+        'SKILL_COVERAGE_IS_REPORTED_BESIDE_THE_DATE_NOT_USED_TO_REASSIGN_WORK',
       ],
       truncated: itemsTruncated || peopleTruncated,
     };
@@ -304,13 +329,23 @@ export class WorkPlanningService {
           available: false as const,
           reason: 'UNAVAILABLE_NO_ESTIMATES' as const,
         },
+        skills: {
+          available: false as const,
+          reason: 'UNAVAILABLE_NO_PEOPLE' as const,
+        },
       };
     }
 
     const [calendar, schedules, history] = await Promise.all([
       loadCalendarFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
       loadScheduleFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
-      loadEvidence(this.prisma, tenantId, ids, historyFrom, startsOn),
+      loadEvidence(
+        this.prisma,
+        tenantId,
+        ids,
+        historyFromInstant,
+        startsOnInstant,
+      ),
     ]);
 
     // A person who has left, or whose record is deleted, has no capacity to forecast
@@ -347,10 +382,12 @@ export class WorkPlanningService {
       });
       const evidence = history.byEmployee.get(id)!;
       const recognised = reconcileEvidence({
-        from: historyFrom,
-        to: startsOn,
+        from: historyFromInstant,
+        to: startsOnInstant,
         timesheet: evidence.approvedTimesheet,
         contributions: evidence.verifiedContributions,
+        timeZone: personZone(schedules, id, startsOn, tenantZone),
+        dayStartMinutes: personDayStart(schedules, id, startsOn),
       }).recognisedMinutes;
       return {
         id,
@@ -364,11 +401,55 @@ export class WorkPlanningService {
       ...base,
       remainingMinutes: people.reduce((s, p) => s + p.remainingMinutes, 0),
       forecast: forecastDelivery(people),
+      // WP-15.S2 residual 1: the skills the project needs against the people doing
+      // the work. Beside the date, not folded into it: a gap is named, never a zero.
+      skills: await this.skillsFor(tenantId, projectId, startsOn, people),
       truncated: base.truncated || history.truncated,
     };
   }
 
-  private async peopleOnProject(
+  private async skillsFor(
+    tenantId: string,
+    projectId: string,
+    on: Date,
+    people: Array<{ id: string; netByDay: Record<string, number> }>,
+  ) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, tenantId },
+      select: { requiredSkills: true },
+    });
+    const required = parseSkills(project?.requiredSkills);
+    if (!required.length) {
+      return skillCoverage(required, []);
+    }
+    const rows = await this.prisma.employeeSkill.findMany({
+      where: {
+        tenantId,
+        employeeId: { in: people.map((p) => p.id) },
+        verificationStatus: { not: 'REVOKED' },
+        effectiveFrom: { lte: on },
+        OR: [{ effectiveTo: null }, { effectiveTo: { gte: on } }],
+      },
+      select: { employeeId: true, skill: true, verificationStatus: true },
+      take: 5000,
+    });
+    return skillCoverage(
+      required,
+      people.map((p) => {
+        const own = rows.filter((r) => r.employeeId === p.id);
+        return {
+          id: p.id,
+          skills: own.map((r) => r.skill),
+          verifiedSkills: own
+            .filter((r) => r.verificationStatus === 'VERIFIED')
+            .map((r) => r.skill),
+          netMinutes: Object.values(p.netByDay).reduce((a, b) => a + b, 0),
+        };
+      }),
+    );
+  }
+
+  async peopleOnProject(
     tenantId: string,
     projectId: string,
     from: Date,

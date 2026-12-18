@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { LaborCostQueryDto } from './dto/work-intelligence.dto';
+import { RetainerAsOfQueryDto } from './dto/work-retainers.dto';
 import { WorkLaborCostService } from './work-labor-cost.service';
 
 /*
@@ -42,5 +43,17 @@ export class WorkLaborCostController {
     @Query() query: LaborCostQueryDto,
   ) {
     return this.service.project(user, projectId, query);
+  }
+
+  /** Retainer value consumed in the period holding asOf (WP-15.S2). */
+  @Get('projects/:projectId/retainer')
+  @Permissions('project-costs.read')
+  @RequirePermission(ENTITY_KEYS.PROJECT_COSTS, 'read')
+  retainer(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('projectId', new ParseUUIDPipe()) projectId: string,
+    @Query() query: RetainerAsOfQueryDto,
+  ) {
+    return this.service.retainerValue(user, projectId, query.asOf);
   }
 }

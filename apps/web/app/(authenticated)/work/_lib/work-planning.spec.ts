@@ -18,7 +18,9 @@ describe("project planning helpers", () => {
 
   it("refuses a half window, a backwards window and one over 1100 days", () => {
     expect(validateBudgetWindow({ from: "", to: "" })).toBeNull();
-    expect(validateBudgetWindow({ from: "2026-12-01", to: "" })).toMatch(/both/);
+    expect(validateBudgetWindow({ from: "2026-12-01", to: "" })).toMatch(
+      /both/,
+    );
     expect(
       validateBudgetWindow({ from: "2026-12-03", to: "2026-12-01" }),
     ).toMatch(/on or after/);
@@ -34,6 +36,15 @@ describe("project planning helpers", () => {
     expect(unavailableLabel("UNAVAILABLE_NO_BUDGET")).toBe("No budget set");
     expect(unavailableLabel("SOMETHING_NEW")).toBe("Unavailable");
     expect(unavailableLabel(null)).toBe("Unavailable");
+  });
+
+  it("names the skill and retainer unavailable reasons in words", () => {
+    expect(unavailableLabel("UNAVAILABLE_NO_SKILL_RECORDS")).toBe(
+      "No skills are recorded for these people",
+    );
+    expect(unavailableLabel("UNAVAILABLE_NO_RETAINER")).toBe(
+      "No retainer in force",
+    );
   });
 
   it("pairs each status with a tone but never relies on the tone alone", () => {

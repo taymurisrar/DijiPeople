@@ -279,28 +279,56 @@ describe('skills', () => {
     const result = skillCoverage(
       ['react', 'sql', 'go'],
       [
-        { id: 'A', skills: ['react', 'sql'], netMinutes: 2400 },
+        {
+          id: 'A',
+          skills: ['react', 'sql'],
+          verifiedSkills: ['react'],
+          netMinutes: 2400,
+        },
         { id: 'B', skills: ['react'], netMinutes: 1200 },
       ],
     );
     expect(result).toEqual({
       available: true,
       skills: [
-        { skill: 'react', qualifiedPeople: 2, netMinutes: 3600 },
-        { skill: 'sql', qualifiedPeople: 1, netMinutes: 2400 },
-        { skill: 'go', qualifiedPeople: 0, netMinutes: 0 },
+        {
+          skill: 'react',
+          qualifiedPeople: 2,
+          verifiedPeople: 1,
+          netMinutes: 3600,
+        },
+        {
+          skill: 'sql',
+          qualifiedPeople: 1,
+          verifiedPeople: 0,
+          netMinutes: 2400,
+        },
+        { skill: 'go', qualifiedPeople: 0, verifiedPeople: 0, netMinutes: 0 },
       ],
       gaps: ['go'],
     });
   });
 
+  it('is unavailable, not a gap, when nobody has any skill recorded', () => {
+    // Unknown skills must not read as "nobody is qualified".
+    expect(
+      skillCoverage(
+        ['react'],
+        [
+          { id: 'A', skills: [], netMinutes: 2400 },
+          { id: 'B', skills: [], netMinutes: 1200 },
+        ],
+      ),
+    ).toEqual({ available: false, reason: 'UNAVAILABLE_NO_SKILL_RECORDS' });
+  });
+
   it('is unavailable without requirements or people', () => {
-    expect(skillCoverage([], [{ id: 'A', skills: [], netMinutes: 1 }])).toEqual(
-      {
-        available: false,
-        reason: 'UNAVAILABLE_NO_REQUIRED_SKILLS',
-      },
-    );
+    expect(
+      skillCoverage([], [{ id: 'A', skills: ['x'], netMinutes: 1 }]),
+    ).toEqual({
+      available: false,
+      reason: 'UNAVAILABLE_NO_REQUIRED_SKILLS',
+    });
     expect(skillCoverage(['x'], [])).toEqual({
       available: false,
       reason: 'UNAVAILABLE_NO_PEOPLE',

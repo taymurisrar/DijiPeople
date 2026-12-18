@@ -44,10 +44,8 @@ export class OvertimePolicyResolverService {
   }
 }
 
-function scoreOvertimePolicy(
-  policy: Prisma.OvertimePolicyGetPayload<{
-    include: typeof overtimePolicyInclude;
-  }>,
+export function scoreOvertimePolicy(
+  policy: { employeeLevelId: string | null; businessUnitId: string | null },
   input: { employeeLevelId?: string | null; businessUnitId?: string | null },
 ) {
   const levelMatches = Boolean(

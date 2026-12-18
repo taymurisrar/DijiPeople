@@ -6,7 +6,7 @@
   "discovery_source_head": "00511803ebb0e1343ff35535996df1af98c95834",
   "reconciliation_base_head": "d919e1aab71807e6c6df972ebe09226660aac614",
   "inventory_summary": {
-    "total_records": 853,
+    "total_records": 851,
     "bugs": 118,
     "backlog_items": 76,
     "open_bucket": 4,
@@ -26522,46 +26522,36 @@
       "verification_result": "NOT_VERIFIED"
     },
     {
-      "record_id": "BUG-4783",
-      "type": "DATA_INTEGRITY",
-      "title": "Workflow event enqueued after commit can be lost by a crash between commit and enqueue",
+      "record_id": "BUG-4784",
+      "type": "BUG",
+      "title": "Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime",
       "severity": "MEDIUM",
       "priority": "P2",
       "current_status": "FIXED",
       "architect_disposition": "FIX_NOW",
       "source": {
-        "record_path": "docs/bugs/BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-.md",
+        "record_path": "docs/bugs/BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-.md",
         "provenance": "QA_RUN",
-        "detected_in_sha": "ba3bb8d7",
+        "detected_in_sha": "471aeaab",
         "created_at": "2026-12-18",
         "updated_at": "2026-12-18",
         "resolved_at": "2026-12-18"
       },
       "affected_modules": [
-        "workflows",
-        "notifications",
-        "leave",
-        "loans",
-        "claims",
-        "recruitment"
+        "services/api/src/modules/work-intelligence"
       ],
       "regressions": [
-        "REG-741"
+        "REG-742"
       ],
       "qa_scenarios": [
-        "QA-WORKFLOW-002"
+        "QA-PLANNING-004"
       ],
       "test_plan": [],
       "current_evidence": {
         "paths": [
-          "workflows",
-          "notifications",
-          "leave",
-          "loans",
-          "claims",
-          "recruitment"
+          "services/api/src/modules/work-intelligence"
         ],
-        "verification_scope": "See docs/bugs/BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-.md — Evidence, Reproduction and Acceptance Criteria."
+        "verification_scope": "See docs/bugs/BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-.md — Evidence, Reproduction and Acceptance Criteria."
       },
       "dependencies": {
         "record_ids": [],
@@ -37273,74 +37263,6 @@
       "current_evidence": {
         "paths": [],
         "verification_scope": "See docs/backlog/items/ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica.md — Evidence, Reproduction and Acceptance Criteria."
-      },
-      "dependencies": {
-        "record_ids": [],
-        "note": ""
-      },
-      "related_bugs": [],
-      "related_backlog": [],
-      "active_session_conflict": "NONE",
-      "owner_decision_required": "NO",
-      "verification_result": "NOT_VERIFIED"
-    },
-    {
-      "record_id": "ITEM-0256",
-      "type": "TECH_DEBT",
-      "title": "Evaluate Prisma 8 (stable) against the PrismaPg driver-adapter data layer; retire the effect disposition",
-      "severity": "",
-      "priority": "P2",
-      "current_status": "TRIAGE_REQUIRED",
-      "architect_disposition": "TRIAGE_REQUIRED",
-      "source": {
-        "record_path": "docs/backlog/items/ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter.md",
-        "provenance": "ARCHITECT",
-        "detected_in_sha": "",
-        "created_at": "2026-12-18",
-        "updated_at": "2026-12-18",
-        "resolved_at": ""
-      },
-      "affected_modules": [],
-      "regressions": [],
-      "qa_scenarios": [],
-      "test_plan": [],
-      "current_evidence": {
-        "paths": [],
-        "verification_scope": "See docs/backlog/items/ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter.md — Evidence, Reproduction and Acceptance Criteria."
-      },
-      "dependencies": {
-        "record_ids": [],
-        "note": ""
-      },
-      "related_bugs": [],
-      "related_backlog": [],
-      "active_session_conflict": "NONE",
-      "owner_decision_required": "NO",
-      "verification_result": "NOT_VERIFIED"
-    },
-    {
-      "record_id": "ITEM-0257",
-      "type": "TEST_GAP",
-      "title": "Track and root-cause Browser Flow W flakiness (work-intelligence journey)",
-      "severity": "",
-      "priority": "P2",
-      "current_status": "TRIAGE_REQUIRED",
-      "architect_disposition": "TRIAGE_REQUIRED",
-      "source": {
-        "record_path": "docs/backlog/items/ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige.md",
-        "provenance": "ARCHITECT",
-        "detected_in_sha": "",
-        "created_at": "2026-12-18",
-        "updated_at": "2026-12-18",
-        "resolved_at": ""
-      },
-      "affected_modules": [],
-      "regressions": [],
-      "qa_scenarios": [],
-      "test_plan": [],
-      "current_evidence": {
-        "paths": [],
-        "verification_scope": "See docs/backlog/items/ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige.md — Evidence, Reproduction and Acceptance Criteria."
       },
       "dependencies": {
         "record_ids": [],

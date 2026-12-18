@@ -128,6 +128,9 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   // work-intelligence planning forecast, so it is Enterprise.
   WorkOperationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   WorkOperationsForecastController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  WorkRetainersController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkRetainerSetupController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  EmployeeSkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */

@@ -8209,4 +8209,16 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Scenario** | QA-WORKFLOW-002 |
 | **Fails without the fix** | Yes - the event is not written in the producer transaction, so rollback and fault-injection cases cannot hold. |
 | **Fixed** | 2026-12-18, branch `agent/dp-wp03-s6` |
+### REG-742 - Overtime, forecast and retainer days were cut at UTC midnight
+
+| | |
+|---|---|
+| **Bug class** | `utc-day-shortcut` |
+| **Module** | `services/api/src/modules/work-intelligence` |
+| **Bug record** | BUG-4784 |
+| **Root cause** | Evidence minutes were bucketed by the UTC calendar day with no notion of the person's zone or an overnight shift. |
+| **Regression test** | `services/api/src/modules/work-intelligence/work-zone.spec.ts` |
+| **Scenario** | QA-PLANNING-004 |
+| **Fails without the fix** | Yes - mutation M4 (work-day start shifted the wrong way) fails 4 tests; a midnight cut reads 360 invented overtime minutes. |
+| **Fixed** | 2026-12-18, branch `agent/dp-wp15-residual` |
 | **Active** | yes |
