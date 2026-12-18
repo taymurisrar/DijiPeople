@@ -235,6 +235,9 @@ describeWithDatabase()(
       try {
         for (const id of [tenantId, otherTenantId]) {
           await prisma.laborRate.deleteMany({ where: { tenantId: id } });
+          await prisma.workDowntimeEvent.deleteMany({
+            where: { tenantId: id },
+          });
           await prisma.contributionEntry.deleteMany({
             where: { tenantId: id },
           });
@@ -703,6 +706,60 @@ describeWithDatabase()(
           'BLOCKED_WORK_IS_ASSUMED_TO_CLEAR',
         ]),
       );
+    });
+
+    /*
+     * WP-38.S3 (owner decision A): the planner reads recorded downtime through the same
+     * shared capacity function /work-utilization uses. Ana has no schedule here, so her
+     * day is the standard Monday-Friday 09:00-17:00 UTC (480). A full-day outage on
+     * Monday 12-07 leaves 0 that day: 12-08 holds 480 and 12-09 reaches 960 >= 800, so the
+     * earliest date moves from 12-08 to 12-09 and the paced date one working day later.
+     */
+    it("a recorded outage removes the person's capacity from the forecast, as utilization does", async () => {
+      const outage = await prisma.workDowntimeEvent.create({
+        data: {
+          tenantId,
+          assetName: 'Press 7',
+          kind: 'EQUIPMENT_FAILURE',
+          reason: 'Pump failed',
+          startsAt: new Date('2026-12-07T09:00:00.000Z'),
+          endsAt: new Date('2026-12-07T17:00:00.000Z'),
+          affectedEmployeeIds: [emp.ana],
+          affectedWorkItemIds: [],
+          reportedById: ana.id,
+        },
+        select: { id: true },
+      });
+      try {
+        const res = await call(
+          pat,
+          `/work-planning/projects/${projectF}/forecast?asOf=2026-12-06T10:00:00.000Z`,
+        );
+        expect(res.status).toBe(200);
+        expect(res.body.forecast).toEqual({
+          available: true,
+          earliestDate: '2026-12-09',
+          likelyDate: '2026-12-29',
+          likelyUnavailableReason: null,
+          remainingMinutes: 800,
+        });
+        expect(res.body.assumptions).toContain(
+          'CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_HOLIDAYS_AND_RECORDED_OUTAGES',
+        );
+        // The same outage, voided, leaves the forecast exactly as it was.
+        await prisma.workDowntimeEvent.update({
+          where: { id: outage.id },
+          data: { status: 'VOIDED' },
+        });
+        const back = await call(
+          pat,
+          `/work-planning/projects/${projectF}/forecast?asOf=2026-12-06T10:00:00.000Z`,
+        );
+        expect(back.body.forecast.earliestDate).toBe('2026-12-08');
+        expect(back.body.forecast.likelyDate).toBe('2026-12-28');
+      } finally {
+        await prisma.workDowntimeEvent.deleteMany({ where: { id: outage.id } });
+      }
     });
 
     it('is unavailable when nothing is estimated or the horizon cannot hold the work', async () => {

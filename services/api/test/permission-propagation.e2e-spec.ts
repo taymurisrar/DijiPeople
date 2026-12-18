@@ -627,6 +627,137 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * DP-MASTER WP-38.S3 (owner decision D) on a REAL database: a tenant provisioned
+   * before equipment downtime existed has no work-downtime permission rows. Re-running
+   * bootstrap gives the system roles exactly what the matrix says (managers and HR
+   * read and manage, the CEO reads, an employee gets nothing), keeps a custom role's
+   * explicit decision, and is a no-op the second time.
+   */
+  describe('existing tenant: work-downtime backfill', () => {
+    let tenantId: string;
+    let customRoleId: string;
+
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            entityKey: 'work-downtime',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'work-downtime.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('downtime');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before downtime existed: no rows of any kind for it.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'work-downtime' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'work-downtime.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'work-downtime.' } },
+      });
+      const custom = await prisma.role.create({
+        data: {
+          tenantId,
+          key: `wd-custom-${suffix}`,
+          name: `WD custom ${suffix}`,
+          roleType: 'CUSTOM',
+          accessLevel: 'USER',
+        },
+        select: { id: true },
+      });
+      customRoleId = custom.id;
+      await prisma.rolePrivilege.create({
+        data: {
+          tenantId,
+          roleId: customRoleId,
+          entityKey: 'work-downtime',
+          privilege: 'READ',
+          accessLevel: 'NONE',
+        },
+      });
+    });
+
+    it('starts with no downtime definitions for the tenant', async () => {
+      expect(
+        await prisma.permission.count({
+          where: { tenantId, key: { startsWith: 'work-downtime.' } },
+        }),
+      ).toBe(0);
+    });
+
+    it('gives each system role what the matrix says, and an employee nothing', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      for (const role of [ROLE_KEYS.MANAGER, ROLE_KEYS.HR]) {
+        expect(await grantsOf(role)).toEqual([
+          'work-downtime.manage',
+          'work-downtime.read',
+        ]);
+      }
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual(['work-downtime.read']);
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).toEqual(
+        expect.arrayContaining(['READ:PARENT_CHILD_BUSINESS_UNIT']),
+      );
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).not.toEqual([]);
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
+    });
+
+    it('never overwrites an explicit row an administrator already set', async () => {
+      const rows = await prisma.rolePrivilege.findMany({
+        where: { tenantId, roleId: customRoleId, entityKey: 'work-downtime' },
+        select: { privilege: true, accessLevel: true },
+      });
+      expect(rows).toEqual([{ privilege: 'READ', accessLevel: 'NONE' }]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'work-downtime' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 

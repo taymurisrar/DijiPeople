@@ -10,7 +10,12 @@ import {
 } from './work-calendar';
 import { dayKey } from './work-item-capacity';
 import { describeDay, shiftWindow } from './work-roster-rules';
-import { expectationOn, type PersonSchedule } from './work-schedule-capacity';
+import {
+  expectationOn,
+  netCapacity,
+  type NetCapacity,
+  type PersonSchedule,
+} from './work-schedule-capacity';
 
 /*
  * DP-MASTER WP-38.S3. How much of a person's NET CAPACITY an equipment or asset
@@ -46,6 +51,11 @@ export function downtimeCapacityMinutes(input: {
   schedule: PersonSchedule | undefined;
   calendar: CalendarFacts;
   intervals: Interval[];
+  /**
+   * Zone used to place the standard working day when no schedule applies. Schedules
+   * carry their own zone; the fallback is the tenant's, and only then UTC.
+   */
+  fallbackTimezone?: string;
 }): DowntimeCapacity {
   const union = mergeIntervals(input.intervals);
   const out: DowntimeCapacity = { minutes: 0, byDay: {} };
@@ -75,7 +85,7 @@ export function downtimeCapacityMinutes(input: {
       window = shiftWindow(day, {
         startTime: STANDARD_START,
         endTime: STANDARD_END,
-        timezone: 'UTC',
+        timezone: input.fallbackTimezone || 'UTC',
       });
     }
     if (!window) continue; // cannot be placed on the clock, so removes nothing
@@ -99,4 +109,43 @@ export function downtimeCapacityMinutes(input: {
     }
   }
   return out;
+}
+
+/**
+ * THE one place net capacity and recorded downtime meet (WP-38.S3 owner decision A).
+ * /work-utilization, the delivery planner and workload capacity all call this, so a
+ * person's capacity for a week is the same number everywhere and there is no second
+ * formula to drift. capacityMinutes = net schedule capacity less the UNION of recorded
+ * outages clipped to the working window; capacityByDay is the same, day by day.
+ * Recognised effort is not an input and is never touched.
+ */
+export type CapacityNetOfDowntime = {
+  net: NetCapacity;
+  downtime: DowntimeCapacity;
+  capacityMinutes: number;
+  capacityByDay: Record<string, number>;
+};
+
+export function capacityNetOfDowntime(input: {
+  from: Date;
+  to: Date;
+  employeeId: string;
+  schedule: PersonSchedule | undefined;
+  calendar: CalendarFacts;
+  intervals: Interval[];
+  /** Zone for a day with no schedule; the tenant's own zone, never a silent UTC. */
+  fallbackTimezone?: string;
+}): CapacityNetOfDowntime {
+  const net = netCapacity(input);
+  const downtime = downtimeCapacityMinutes(input);
+  const capacityByDay: Record<string, number> = {};
+  for (const [day, minutes] of Object.entries(net.netByDay)) {
+    capacityByDay[day] = Math.max(0, minutes - (downtime.byDay[day] ?? 0));
+  }
+  return {
+    net,
+    downtime,
+    capacityMinutes: Math.max(0, net.netMinutes - downtime.minutes),
+    capacityByDay,
+  };
 }

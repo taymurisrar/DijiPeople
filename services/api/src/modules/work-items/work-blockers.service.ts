@@ -128,15 +128,22 @@ export class WorkBlockersService {
     return row;
   }
 
-  private async ownsBlocker(user: AuthenticatedUser, row: Row) {
-    // WP-38.S3: a blocker routed to a team is the team's to see and clear, as one that
-    // names a person is that person's. Membership is the caller's own access context.
-    if (
-      row.routedTeamId &&
+  /** WP-38.S3: a member of the team the blocker is routed to (the caller's own access context). */
+  private isRoutedMember(user: AuthenticatedUser, row: Row) {
+    return (
+      !!row.routedTeamId &&
       (user.accessContext?.teamIds ?? []).includes(row.routedTeamId)
-    ) {
-      return true;
-    }
+    );
+  }
+
+  /** Reading: a blocker routed to a team is the team's to see, as one that names a person is theirs. */
+  private async ownsBlocker(user: AuthenticatedUser, row: Row) {
+    if (this.isRoutedMember(user, row)) return true;
+    return this.isBlockerOwner(user, row);
+  }
+
+  /** The person the blocker waits on - NOT merely a member of the routed team. */
+  private async isBlockerOwner(user: AuthenticatedUser, row: Row) {
     if (!row.ownerEmployeeId) return false;
     const employee = await this.prisma.employee.findFirst({
       where: {
@@ -149,14 +156,40 @@ export class WorkBlockersService {
     return !!employee;
   }
 
-  /** May this user change the blocker: write on the item, or the one it waits on. */
-  private async canAct(user: AuthenticatedUser, row: Row) {
+  /**
+   * MANAGE a blocker: reroute it, change its owner, resolve or cancel it. Only the
+   * person it waits on, someone with write authority over the item (in-reach managers,
+   * HR, administrators). A routed-team member is deliberately NOT enough (WP-38.S3 owner
+   * decision B): a team that receives a blocker may work it, not reassign or close it.
+   */
+  private async canManage(user: AuthenticatedUser, row: Row) {
     try {
       await this.items.assertWrite(user, row.workItemId);
       return true;
     } catch {
-      return this.ownsBlocker(user, row);
+      return this.isBlockerOwner(user, row);
     }
+  }
+
+  /**
+   * 404 for someone who cannot manage and is not on the routed team (nothing to say);
+   * 403 for a routed-team member, who can see it and must be told why they cannot.
+   */
+  private async assertManage(user: AuthenticatedUser, row: Row) {
+    if (await this.canManage(user, row)) return;
+    if (this.isRoutedMember(user, row)) {
+      throw new ForbiddenException({
+        code: 'WORK_BLOCKER_MANAGE_RESTRICTED',
+        message:
+          'Routing, ownership and resolution are for the blocker owner, a manager in reach, HR or an administrator.',
+      });
+    }
+    throw new NotFoundException('Blocker was not found.');
+  }
+
+  /** WORK a blocker: status updates (escalate, restate), which a routed-team member may do. */
+  private async canWork(user: AuthenticatedUser, row: Row) {
+    return (await this.canManage(user, row)) || this.isRoutedMember(user, row);
   }
 
   async raise(
@@ -367,8 +400,7 @@ export class WorkBlockersService {
    */
   async route(user: AuthenticatedUser, id: string, dto: RouteBlockerDto) {
     const before = await this.visibleBlocker(user, id);
-    if (!(await this.canAct(user, before)))
-      throw new NotFoundException('Blocker was not found.');
+    await this.assertManage(user, before);
     if (before.status !== WorkBlockerStatus.OPEN) {
       throw new ConflictException({
         code: 'WORK_BLOCKER_NOT_OPEN',
@@ -588,8 +620,18 @@ export class WorkBlockersService {
 
   async update(user: AuthenticatedUser, id: string, dto: UpdateBlockerDto) {
     const before = await this.visibleBlocker(user, id);
-    if (!(await this.canAct(user, before)))
+    if (!(await this.canWork(user, before)))
       throw new NotFoundException('Blocker was not found.');
+    if (
+      dto.ownerEmployeeId !== undefined &&
+      !(await this.canManage(user, before))
+    ) {
+      throw new ForbiddenException({
+        code: 'WORK_BLOCKER_OWNER_RESTRICTED',
+        message:
+          'Only the blocker owner, a manager in reach, HR or an administrator can change its owner.',
+      });
+    }
     if (before.status !== WorkBlockerStatus.OPEN) {
       throw new ConflictException({
         code: 'WORK_BLOCKER_NOT_OPEN',
@@ -648,7 +690,7 @@ export class WorkBlockersService {
           'Only someone with authority over this work can set the cause.',
       });
     }
-    if (before.ownerEmployeeId && (await this.ownsBlocker(user, before))) {
+    if (before.ownerEmployeeId && (await this.isBlockerOwner(user, before))) {
       throw new ForbiddenException({
         code: 'WORK_BLOCKER_CAUSE_SELF',
         message: 'The person a blocker waits on cannot set its cause.',
@@ -701,7 +743,7 @@ export class WorkBlockersService {
 
   async escalate(user: AuthenticatedUser, id: string, note?: string) {
     const before = await this.visibleBlocker(user, id);
-    if (!(await this.canAct(user, before)))
+    if (!(await this.canWork(user, before)))
       throw new NotFoundException('Blocker was not found.');
     if (before.status !== WorkBlockerStatus.OPEN) {
       throw new ConflictException({
@@ -769,8 +811,7 @@ export class WorkBlockersService {
   ) {
     if (resolvedByDecisionId) {
       const before = await this.visibleBlocker(user, id);
-      if (!(await this.canAct(user, before)))
-        throw new NotFoundException('Blocker was not found.');
+      await this.assertManage(user, before);
       await this.decisions.assertResolvesBlocker(
         user,
         id,
@@ -884,8 +925,7 @@ export class WorkBlockersService {
     resolvedByDecisionId?: string,
   ) {
     const before = await this.visibleBlocker(user, id);
-    if (!(await this.canAct(user, before)))
-      throw new NotFoundException('Blocker was not found.');
+    await this.assertManage(user, before);
     const closer = await this.prisma.employee.findFirst({
       where: { tenantId: user.tenantId, userId: user.userId },
       select: { id: true },
