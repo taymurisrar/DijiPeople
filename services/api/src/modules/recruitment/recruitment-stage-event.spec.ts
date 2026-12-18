@@ -29,7 +29,10 @@ function harness(emit: jest.Mock) {
   const service = Object.assign(Object.create(RecruitmentService.prototype), {
     recruitmentRepository: repository,
     prisma,
-    notificationsService: { emit },
+    notificationsService: {
+      emit,
+      enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+    },
     logger: { warn: jest.fn() },
     resolvePipelineForJobOpening: jest.fn().mockResolvedValue(null),
     validateApplicationStageMove: jest.fn(),

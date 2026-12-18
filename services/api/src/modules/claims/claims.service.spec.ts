@@ -122,7 +122,10 @@ function serviceFixture(claim: ReturnType<typeof claimRecord>) {
     action: jest.fn(),
     cancel: jest.fn(),
   };
-  const notifications = { emit: jest.fn().mockResolvedValue({}) };
+  const notifications = {
+    emit: jest.fn().mockResolvedValue({}),
+    enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+  };
   return {
     tx,
     resolver,

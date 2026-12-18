@@ -427,6 +427,7 @@ export class LoansService {
         currencyCode: loan.currencyCode,
       },
     });
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.approvalsService.createWorkflow(
         {
@@ -442,26 +443,23 @@ export class LoansService {
         },
         tx,
       );
-      return tx.loanRequest.update({
+      const submitted = await tx.loanRequest.update({
         where: { id },
         data: { status: LoanRequestStatus.SUBMITTED },
         include: loanInclude,
       });
+      // WP-03.S6: the workflow event commits with the submission, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildLoanSubmittedEvent(user, submitted, route),
+        );
+      return submitted;
     });
     await this.audit(user, 'LOAN_REQUEST_SUBMITTED', id, loan, updated);
     await this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'LOAN_APPROVAL_REQUESTED',
-      moduleKey: 'loan',
-      actorUserId: user.userId,
-      relatedEntityType: 'loanRequest',
-      relatedEntityId: updated.id,
-      transitionId: `submitted:${new Date(updated.updatedAt).getTime()}`,
-      relatedRecordNumber: updated.requestNumber,
-      metadata: {
-        approvalAssigneeUserIds: route[0]?.candidateUserIds ?? [],
-        targetUrl: `/loans/${updated.id}`,
-      },
+      ...buildLoanSubmittedEvent(user, updated, route),
+      workflowEnqueued,
     });
     return mapLoan(updated);
   }
@@ -1506,6 +1504,30 @@ function maskBankAccount<
     ...decrypted,
     accountNumber: mask(decrypted.accountNumber),
     iban: mask(decrypted.iban),
+  };
+}
+/**
+ * The "loan submitted" transition, built once so the event written inside the
+ * submission's transaction and the one announced after it are the same event.
+ */
+function buildLoanSubmittedEvent(
+  user: AuthenticatedUser,
+  loan: { id: string; requestNumber: string; updatedAt: Date },
+  route: Array<{ candidateUserIds?: string[] }>,
+) {
+  return {
+    tenantId: user.tenantId,
+    eventKey: 'LOAN_APPROVAL_REQUESTED',
+    moduleKey: 'loan',
+    actorUserId: user.userId,
+    relatedEntityType: 'loanRequest',
+    relatedEntityId: loan.id,
+    transitionId: `submitted:${new Date(loan.updatedAt).getTime()}`,
+    relatedRecordNumber: loan.requestNumber,
+    metadata: {
+      approvalAssigneeUserIds: route[0]?.candidateUserIds ?? [],
+      targetUrl: `/loans/${loan.id}`,
+    },
   };
 }
 function mapLoan<

@@ -77,6 +77,7 @@ describe('BUG-2016 — a terminal leave transition resolves its approval notific
   };
   let notificationsService: {
     emit: jest.Mock;
+    enqueueWorkflowEventInTransaction: jest.Mock;
     resolveActionRequired: jest.Mock;
   };
   let employeesRepository: {
@@ -93,6 +94,7 @@ describe('BUG-2016 — a terminal leave transition resolves its approval notific
     };
     notificationsService = {
       emit: jest.fn().mockResolvedValue({ created: 0, items: [] }),
+      enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
       resolveActionRequired: jest.fn().mockResolvedValue({ resolved: 1 }),
     };
     employeesRepository = {

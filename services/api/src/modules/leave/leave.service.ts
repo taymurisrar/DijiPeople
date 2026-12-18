@@ -529,6 +529,7 @@ export class LeaveService {
           )
         : [];
 
+    let workflowEnqueued = false;
     const leaveRequest = await this.prisma.$transaction(async (tx) => {
       /*
        * DP-QA-020. The check above is read-then-write, so three simultaneous
@@ -586,6 +587,19 @@ export class LeaveService {
         );
       }
 
+      // WP-03.S6: the workflow event commits with the request, or not at all.
+      const approverEvent = this.buildPendingApproverEvent(
+        created,
+        currentUser,
+      );
+      if (approverEvent) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            approverEvent,
+          );
+      }
+
       return created;
     });
 
@@ -606,7 +620,11 @@ export class LeaveService {
       afterSnapshot: mapped,
     });
 
-    await this.notifyPendingApprovers(leaveRequest, currentUser);
+    await this.notifyPendingApprovers(
+      leaveRequest,
+      currentUser,
+      workflowEnqueued,
+    );
     await this.syncGenericLeaveApproval(leaveRequest, currentUser, 'SUBMITTED');
 
     return mapped;
@@ -782,6 +800,18 @@ export class LeaveService {
   private async notifyPendingApprovers(
     leaveRequest: LeaveRequestWithRelations,
     currentUser: AuthenticatedUser,
+    workflowEnqueued = false,
+  ) {
+    const event = this.buildPendingApproverEvent(leaveRequest, currentUser);
+    if (!event) {
+      return;
+    }
+    await this.notificationsService.emit({ ...event, workflowEnqueued });
+  }
+
+  private buildPendingApproverEvent(
+    leaveRequest: LeaveRequestWithRelations,
+    currentUser: AuthenticatedUser,
   ) {
     const nextStepOrder = leaveRequest.approvalSteps.find(
       (step) => step.status === LeaveApprovalStepStatus.PENDING,
@@ -796,10 +826,10 @@ export class LeaveService {
       .map((step) => step.approverUserId as string);
 
     if (recipientUserIds.length === 0) {
-      return;
+      return null;
     }
 
-    await this.notificationsService.emit({
+    return {
       tenantId: currentUser.tenantId,
       eventKey: 'leave.request.submitted.approver',
       moduleKey: 'leave',
@@ -815,7 +845,7 @@ export class LeaveService {
         approvalAssigneeUserIds: recipientUserIds,
         targetUrl: `/leaves/${leaveRequest.id}`,
       },
-    });
+    };
   }
 
   async listMyLeaveRequests(
@@ -1808,6 +1838,7 @@ export class LeaveService {
         ? await this.resolveMaximumNegativeBalance(leaveRequest)
         : null;
 
+    let workflowEnqueued = false;
     await this.prisma.$transaction(async (tx) => {
       await this.leaveRepository.updateLeaveApprovalStep(
         currentUser.tenantId,
@@ -1885,6 +1916,26 @@ export class LeaveService {
           );
         }
       }
+
+      // WP-03.S6: the decision and its workflow event commit together. The
+      // transition is identified by the decision and the instant it was taken,
+      // read here so it is the committed row's own value.
+      const decided = await tx.leaveRequest.findFirst({
+        where: { id: leaveRequestId, tenantId: currentUser.tenantId },
+        select: { updatedAt: true },
+      });
+      if (decided) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            this.buildDecisionEvent(
+              leaveRequest,
+              currentUser,
+              action,
+              decided.updatedAt,
+            ),
+          );
+      }
     });
 
     const updated = await this.findLeaveRequestOrThrow(
@@ -1922,6 +1973,25 @@ export class LeaveService {
       leaveRequestId,
     );
     await this.notificationsService.emit({
+      ...this.buildDecisionEvent(
+        updated,
+        currentUser,
+        action,
+        new Date(updated.updatedAt),
+      ),
+      workflowEnqueued,
+    });
+
+    return this.mapLeaveRequest(updated, currentUser);
+  }
+
+  private buildDecisionEvent(
+    request: LeaveRequestWithRelations,
+    currentUser: AuthenticatedUser,
+    action: 'approve' | 'reject',
+    decidedAt: Date,
+  ) {
+    return {
       tenantId: currentUser.tenantId,
       eventKey:
         action === 'approve'
@@ -1930,18 +2000,16 @@ export class LeaveService {
       moduleKey: 'leave',
       actorUserId: currentUser.userId,
       relatedEntityType: 'leaveRequest',
-      relatedEntityId: updated.id,
-      relatedRecordNumber: updated.id,
+      relatedEntityId: request.id,
+      relatedRecordNumber: request.id,
       // The decision and the instant it was taken identify the transition.
-      transitionId: `${action}:${new Date(updated.updatedAt).getTime()}`,
+      transitionId: `${action}:${decidedAt.getTime()}`,
       metadata: {
-        employeeName: `${updated.employee.firstName} ${updated.employee.lastName}`,
-        leaveTypeName: updated.leaveType.name,
-        targetUrl: `/leaves/${updated.id}`,
+        employeeName: `${request.employee.firstName} ${request.employee.lastName}`,
+        leaveTypeName: request.leaveType.name,
+        targetUrl: `/leaves/${request.id}`,
       },
-    });
-
-    return this.mapLeaveRequest(updated, currentUser);
+    };
   }
 
   private async syncGenericLeaveApproval(

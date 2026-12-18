@@ -111,7 +111,7 @@ describe('BUG-1970 — the self-approval prohibition outranks the elevated-role 
       {} as never,
       { log: jest.fn() } as never,
       { resolveApprovalRoute: jest.fn() } as never,
-      { emit: jest.fn() } as never,
+      { emit: jest.fn(), enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false) } as never,
       {} as never,
       {} as never,
     );

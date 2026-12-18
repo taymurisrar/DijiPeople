@@ -589,6 +589,7 @@ export class ClaimsService {
       );
     }
     const approval = await this.findApprovalRequest(user.tenantId, claimId);
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.approvalsService.action(
         {
@@ -599,7 +600,7 @@ export class ClaimsService {
         },
         tx,
       );
-      return tx.claimRequest.update({
+      const rejected = await tx.claimRequest.update({
         where: { id: claimId },
         data: {
           status: ClaimRequestStatus.REJECTED,
@@ -608,6 +609,13 @@ export class ClaimsService {
         },
         include: claimInclude,
       });
+      // WP-03.S6: the workflow event commits with the rejection, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildClaimRejectedEvent(user, claimId, rejected),
+        );
+      return rejected;
     });
     await this.audit(
       user,
@@ -618,19 +626,8 @@ export class ClaimsService {
       updated,
     );
     await this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'CLAIM_REJECTED',
-      moduleKey: 'claim',
-      actorUserId: user.userId,
-      relatedEntityType: 'claimRequest',
-      relatedEntityId: claimId,
-      transitionId: `rejected:${new Date(updated.updatedAt).getTime()}`,
-      metadata: {
-        recipientUserIds: updated.employee.userId
-          ? [updated.employee.userId]
-          : [],
-        targetUrl: `/claims/${claimId}`,
-      },
+      ...buildClaimRejectedEvent(user, claimId, updated),
+      workflowEnqueued,
     });
     return mapClaim(updated);
   }
@@ -996,6 +993,27 @@ export class ClaimsService {
       afterSnapshot,
     });
   }
+}
+
+/** One "claim rejected" transition, shared by the in-transaction and post-commit paths. */
+function buildClaimRejectedEvent(
+  user: AuthenticatedUser,
+  claimId: string,
+  claim: { updatedAt: Date; employee: { userId: string | null } },
+) {
+  return {
+    tenantId: user.tenantId,
+    eventKey: 'CLAIM_REJECTED',
+    moduleKey: 'claim',
+    actorUserId: user.userId,
+    relatedEntityType: 'claimRequest',
+    relatedEntityId: claimId,
+    transitionId: `rejected:${new Date(claim.updatedAt).getTime()}`,
+    metadata: {
+      recipientUserIds: claim.employee.userId ? [claim.employee.userId] : [],
+      targetUrl: `/claims/${claimId}`,
+    },
+  };
 }
 
 function mapClaim(claim: ClaimWithRelations) {
