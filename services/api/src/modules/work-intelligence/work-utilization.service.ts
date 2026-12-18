@@ -110,6 +110,15 @@ export class WorkUtilizationService {
     };
   }
 
+  /**
+   * The full result plus the newest recognised evidence time (WP-18.S2: the health
+   * alerts read overtime and missing time from the same figures the utilization page
+   * shows, and say when that evidence is old). It adds no formula of its own.
+   */
+  async withEvidence(user: AuthenticatedUser, query: UtilizationQueryDto) {
+    return this.run(user, query);
+  }
+
   private async run(user: AuthenticatedUser, query: UtilizationQueryDto) {
     const period = parsePeriod(query.from, query.to, MAX_PERIOD_DAYS);
     const scope = employeeScopeWhere(user, SecurityPrivilege.READ);

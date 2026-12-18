@@ -199,6 +199,21 @@ export class ListBlockersDto {
   @IsUUID()
   projectId?: string;
 
+  /** WP-18.S2: blockers this person must act on (the operations center drills here). */
+  @IsOptional()
+  @IsUUID()
+  ownerEmployeeId?: string;
+
+  /** WP-18.S2: blockers on work this person owns, whoever must clear them. */
+  @IsOptional()
+  @IsUUID()
+  workOwnerEmployeeId?: string;
+
+  /** WP-18.S2: who or what the delay is judged to be down to. */
+  @IsOptional()
+  @IsIn(BLOCKER_CAUSES as unknown as string[])
+  cause?: (typeof BLOCKER_CAUSES)[number];
+
   /** Routed to this team / queue (WP-38.S3). */
   @IsOptional()
   @IsUUID()
