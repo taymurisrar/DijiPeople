@@ -79,7 +79,10 @@ describe('leave decisions outside the assigned approver (DP-QA-018)', () => {
       {} as never,
       { log: jest.fn() } as never,
       { resolveApprovalRoute: jest.fn() } as never,
-      { emit: jest.fn(), enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false) } as never,
+      {
+        emit: jest.fn(),
+        enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+      } as never,
       {} as never,
       {} as never,
     );
@@ -219,7 +222,11 @@ describe('approved leave cancellation (DP-QA-019)', () => {
       {} as never,
       { log: jest.fn() } as never,
       { resolveApprovalRoute: jest.fn() } as never,
-      { emit: jest.fn(), enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false), resolveActionRequired: jest.fn() } as never,
+      {
+        emit: jest.fn(),
+        enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+        resolveActionRequired: jest.fn(),
+      } as never,
       {} as never,
       {} as never,
     );
