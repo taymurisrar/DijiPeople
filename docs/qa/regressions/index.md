@@ -8196,3 +8196,17 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - a date is returned without the employment check. |
 | **Fixed** | 2026-12-17, branch `agent/dp-wp15-s2` |
 | **Active** | yes |
+
+### REG-741 - A workflow event written after commit could be lost between commit and enqueue
+
+| | |
+|---|---|
+| **Bug class** | `state-not-recorded` |
+| **Module** | `services/api/src/modules/notifications` |
+| **Bug record** | BUG-4783 |
+| **Root cause** | Producers announced the transition after their transaction committed, so a crash between the two lost the event. |
+| **Regression test** | `services/api/test/workflow-transactional-enqueue.e2e-spec.ts` |
+| **Scenario** | QA-WORKFLOW-002 |
+| **Fails without the fix** | Yes - the event is not written in the producer transaction, so rollback and fault-injection cases cannot hold. |
+| **Fixed** | 2026-12-18, branch `agent/dp-wp03-s6` |
+| **Active** | yes |

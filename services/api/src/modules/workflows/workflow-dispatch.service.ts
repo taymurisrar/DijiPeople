@@ -89,6 +89,11 @@ export class WorkflowDispatchService {
     );
   }
 
+  /** Nudge the outbox worker after a producer's transaction has committed. */
+  kick(): void {
+    this.worker.kick();
+  }
+
   /**
    * Write the event in the caller's transaction. Throws when durable delivery is
    * not available (mode, or no transition id), because a transactional caller

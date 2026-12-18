@@ -1343,6 +1343,28 @@ export class RecruitmentService {
       );
     }
 
+    const eventAtUtc = new Date().toISOString();
+    let workflowEnqueued = false;
+    const stageEvent = (stageHistoryId: string) => ({
+      tenantId: currentUser.tenantId,
+      eventKey: 'recruitment.application.stage.changed',
+      moduleKey: 'recruitment',
+      actorUserId: currentUser.userId,
+      relatedEntityType: 'application',
+      relatedEntityId: applicationId,
+      // One stage move is one history row, however often it is announced.
+      transitionId: `stage:${stageHistoryId}`,
+      metadata: {
+        applicationId,
+        candidateId: application.candidateId,
+        jobOpeningId: application.jobOpeningId ?? null,
+        fromStage: application.stage,
+        toStage: dto.stage,
+        eventAtUtc,
+        targetUrl: `/recruitment/applications/${applicationId}`,
+      },
+    });
+    let stageHistoryId: string | null = null;
     await this.prisma.$transaction(async (tx) => {
       await this.createApplicationHistorySnapshot({
         tenantId: currentUser.tenantId,
@@ -1371,19 +1393,21 @@ export class RecruitmentService {
         tx,
       );
 
-      await this.recruitmentRepository.createApplicationStageHistory(
-        {
-          tenantId: currentUser.tenantId,
-          applicationId,
-          fromStage: application.stage,
-          toStage: dto.stage,
-          note: dto.notes?.trim() ?? dto.rejectionReason?.trim(),
-          changedByUserId: currentUser.userId,
-          createdById: currentUser.userId,
-          updatedById: currentUser.userId,
-        },
-        tx,
-      );
+      const stageHistory =
+        await this.recruitmentRepository.createApplicationStageHistory(
+          {
+            tenantId: currentUser.tenantId,
+            applicationId,
+            fromStage: application.stage,
+            toStage: dto.stage,
+            note: dto.notes?.trim() ?? dto.rejectionReason?.trim(),
+            changedByUserId: currentUser.userId,
+            createdById: currentUser.userId,
+            updatedById: currentUser.userId,
+          },
+          tx,
+        );
+      stageHistoryId = stageHistory.id;
 
       await this.recruitmentRepository.updateCandidate(
         currentUser.tenantId,
@@ -1400,6 +1424,14 @@ export class RecruitmentService {
           tx,
         });
       }
+
+      // WP-03.S6: the workflow event commits with the stage move, or not at
+      // all (a no-op unless WORKFLOW_EXECUTION_MODE=durable).
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          stageEvent(stageHistory.id),
+        );
     });
 
     // DP-MASTER/WP-04.S1 (A01). Announced only after the transaction commits, so
@@ -1407,21 +1439,8 @@ export class RecruitmentService {
     // contact details travel in the event: recipients resolve inside the tenant.
     try {
       await this.notificationsService.emit({
-        tenantId: currentUser.tenantId,
-        eventKey: 'recruitment.application.stage.changed',
-        moduleKey: 'recruitment',
-        actorUserId: currentUser.userId,
-        relatedEntityType: 'application',
-        relatedEntityId: applicationId,
-        metadata: {
-          applicationId,
-          candidateId: application.candidateId,
-          jobOpeningId: application.jobOpeningId ?? null,
-          fromStage: application.stage,
-          toStage: dto.stage,
-          eventAtUtc: new Date().toISOString(),
-          targetUrl: `/recruitment/applications/${applicationId}`,
-        },
+        ...stageEvent(stageHistoryId ?? 'unrecorded'),
+        workflowEnqueued,
       });
     } catch (error) {
       this.logger.warn(

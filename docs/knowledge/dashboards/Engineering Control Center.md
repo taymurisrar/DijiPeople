@@ -30,12 +30,12 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 252 |
-| No next action | 252 |
+| No acceptance criteria | 253 |
+| No next action | 253 |
 | Aging — 7d / 30d / 90d | 245 / 216 / 146 |
 | Architecture and technical debt | 11 |
 | Security gaps | 37 |
-| Database gaps | 19 |
+| Database gaps | 20 |
 
 Ranked next-best actions weigh blast radius rather than severity alone, and
 are computed on demand so the reasons travel with the ranking:
@@ -328,7 +328,7 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 252 |
+| Open total | 253 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 16 |
