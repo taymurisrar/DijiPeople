@@ -71,7 +71,7 @@ REG-740, QA-WORK-001.
 
 ## Related
 
-- Scenarios — [[QA-WORK-001]]
+- Scenarios — [[QA-PLANNING-004]], [[QA-WORK-001]]
 - Bugs — [[BUG-4780]], [[BUG-4782]]
 - Regressions — REG-740 (see the regression register)
 

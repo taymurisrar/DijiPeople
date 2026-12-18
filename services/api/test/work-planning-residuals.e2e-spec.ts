@@ -422,9 +422,10 @@ describeWithDatabase()('Work planning residuals (e2e)', () => {
       );
       expect(res.status).toBe(200);
       expect(res.body.skills.available).toBe(true);
-      const by = Object.fromEntries(
-        res.body.skills.skills.map((s: { skill: string }) => [s.skill, s]),
-      );
+      const by: Record<string, unknown> = {};
+      for (const s of res.body.skills.skills as Array<{ skill: string }>) {
+        by[s.skill] = s;
+      }
       expect(by.react).toMatchObject({ qualifiedPeople: 1, verifiedPeople: 1 });
       expect(by.sql).toMatchObject({ qualifiedPeople: 0 });
       expect(res.body.skills.gaps).toEqual(['sql']);
@@ -560,7 +561,7 @@ describeWithDatabase()('Work planning residuals (e2e)', () => {
             `/work-retainers/projects/${projectS}/consumption`,
           )
         ).status,
-      ).toBe(403);
+      ).toBe(404);
       expect(
         (await send(zed, 'get', `/work-retainer-setup/projects/${projectS}`))
           .status,

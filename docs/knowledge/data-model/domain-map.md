@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**388 models · 359 enums · 313 tenant-scoped · 13 with an entity note**
+**390 models · 363 enums · 315 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 56 models
+## People — 58 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -59,6 +59,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `EmployeeHistory` | yes | `employees` | — |
 | `EmployeeLevel` | yes | `employee-levels` | — |
 | `EmployeePreviousEmployment` | yes | `employees` | — |
+| `EmployeeSkill` | yes | `work-intelligence` | — |
 | `EmployeeWorkProfileAssignment` | yes | `work-profiles` | — |
 | `EmploymentType` | yes | `employment-types` | — |
 | `LaborRate` | yes | `work-intelligence` | — |
@@ -68,6 +69,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `OpenShift` | yes | `work-items` | — |
 | `Organization` | yes | `organization` | — |
 | `ProjectClosure` | yes | `work-items` | — |
+| `ProjectRetainer` | yes | `work-intelligence` | — |
 | `ProjectTemplate` | yes | `work-items` | — |
 | `RosterEntry` | yes | `work-items` | — |
 | `ShiftSwapRequest` | yes | `work-items` | — |
