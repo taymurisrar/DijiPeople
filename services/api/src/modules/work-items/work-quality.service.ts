@@ -950,8 +950,8 @@ export class WorkQualityService {
   // ============================================================== metrics
 
   /**
-   * Quality over the samples DRAWN in the period (a cohort, so a sample reviewed later
-   * is still the same sample). Every rate is a share of reviewed samples; with none it
+   * Quality over the samples of work finished in the period (a cohort, so a sample
+   * reviewed later is still the same sample). Every rate is a share of reviewed samples; with none it
    * is Unavailable and says why. Only reviews the caller may see are counted.
    */
   async metrics(user: AuthenticatedUser, q: QualityMetricsDto) {
@@ -960,7 +960,18 @@ export class WorkQualityService {
     const rows = await this.prisma.workQualityReview.findMany({
       where: {
         AND: [
-          { tenantId: user.tenantId, createdAt: { gte: from, lte: to } },
+          { tenantId: user.tenantId },
+          // The period is the period of the WORK judged: when it finished, or, for an
+          // item that has not finished, when it was sampled.
+          {
+            OR: [
+              { workItem: { completedAt: { gte: from, lte: to } } },
+              {
+                workItem: { completedAt: null },
+                createdAt: { gte: from, lte: to },
+              },
+            ],
+          },
           access,
           ...(q.planId ? [{ planId: q.planId }] : []),
         ],

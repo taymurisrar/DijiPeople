@@ -1500,6 +1500,8 @@ export function matrixPrivilegeToPermissionKey(
     'hierarchy:read': 'hierarchy.read',
     'hierarchy:write': 'hierarchy.update',
     'hierarchy:manage': 'hierarchy.update',
+    // WP-37.S1: the review act is named for what it is, not for the matrix action.
+    'work-quality:approve': 'work-quality.review',
     'leave-requests:read': 'leave-requests.read',
     'leave-requests:create': 'leave-requests.create',
     'leave-requests:approve': 'leave-requests.approve',
