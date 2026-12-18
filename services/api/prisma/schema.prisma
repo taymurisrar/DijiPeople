@@ -2133,6 +2133,11 @@ model Tenant {
   workQueues                      WorkQueue[]
   workDowntimeEvents              WorkDowntimeEvent[]
   workBlockerReroutes             WorkBlockerReroute[]
+  workQualityRubrics              WorkQualityRubric[]
+  workQualityRubricVersions       WorkQualityRubricVersion[]
+  workQualityDefectCategories     WorkQualityDefectCategory[]
+  workQualitySamplingPlans        WorkQualitySamplingPlan[]
+  workQualityReviews              WorkQualityReview[]
   dailyUpdatePolicy               DailyUpdatePolicy?
   dutyTemplates                   DutyTemplate[]
   dailyUpdateScopes               DailyUpdateScopePolicy[]
@@ -15592,6 +15597,7 @@ model WorkItem {
   dutyOccurrence       DutyOccurrence?
   ownerChanges         WorkItemOwnerChange[]
   blockers             WorkItemBlocker[]
+  qualityReviews       WorkQualityReview[]
   owner                Employee?        @relation("WorkItemOwner", fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
   project              Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
   parent               WorkItem?        @relation("WorkItemSubtasks", fields: [parentId], references: [id], onDelete: SetNull)
@@ -16071,6 +16077,156 @@ model WorkDowntimeEvent {
   @@index([tenantId, status, startsAt])
   @@index([tenantId, scheduleId, status])
   @@index([tenantId, reportedById])
+}
+
+enum WorkQualityVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum WorkQualityReviewStatus {
+  /// Sampled, not yet looked at. Never a failure: it is simply not in the denominator.
+  PENDING
+  REVIEWED
+  /// A reviewer judged the sample could not be reviewed (evidence missing, item voided).
+  /// Kept with its reason and reported on its own; never a failure either.
+  WAIVED
+}
+
+enum WorkQualityOutcome {
+  ACCEPTED
+  REWORK
+  DEFECT
+}
+
+/// DP-MASTER WP-37.S1. A quality rubric or checklist: a stable key and a history of
+/// immutable published versions, mirroring WorkProfile. The criteria live in the version.
+model WorkQualityRubric {
+  id          String                     @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  isActive    Boolean                    @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+  tenant      Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions    WorkQualityRubricVersion[]
+  plans       WorkQualitySamplingPlan[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+model WorkQualityRubricVersion {
+  id            String                   @id @default(uuid())
+  tenantId      String
+  rubricId      String
+  /// Monotonic per rubric.
+  version       Int
+  status        WorkQualityVersionStatus @default(DRAFT)
+  /// { criteria: [{ key, label, required }] } - validated by work-quality-rubric.ts.
+  /// Immutable once PUBLISHED: a review pins the version it was scored against.
+  definition    Json
+  checksum      String?
+  publishedAt   DateTime?
+  publishedById String?
+  createdById   String?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rubric        WorkQualityRubric        @relation(fields: [rubricId], references: [id], onDelete: Cascade)
+  reviews       WorkQualityReview[]
+
+  @@unique([rubricId, version])
+  @@index([tenantId, rubricId, status])
+}
+
+/// A tenant's defect taxonomy. A review stores the category KEY, so deactivating a
+/// category never rewrites history.
+model WorkQualityDefectCategory {
+  id          String   @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+/// Which finished work is sampled for review, and how much of it. Sampling is a
+/// deterministic function of (plan, work item), so the same period always draws the
+/// same sample and a redraw adds nothing.
+model WorkQualitySamplingPlan {
+  id          String              @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  rubricId    String
+  /// Optional filters on the finished work eligible for sampling.
+  workTypeKey String?
+  teamId      String?
+  queueId     String?
+  /// 1..100: the share of eligible finished work to sample.
+  ratePercent Int
+  isActive    Boolean             @default(true)
+  /// Compare-and-set counter for edits.
+  version     Int                 @default(0)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rubric      WorkQualityRubric   @relation(fields: [rubricId], references: [id], onDelete: Restrict)
+  reviews     WorkQualityReview[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+  @@index([tenantId, rubricId])
+}
+
+/// One sampled work item and what a reviewer found. Immutable once REVIEWED.
+model WorkQualityReview {
+  id                String                   @id @default(uuid())
+  tenantId          String
+  workItemId        String
+  /// Null for an ad hoc sample.
+  planId            String?
+  rubricVersionId   String
+  /// Whose work it was when it was sampled; a later reassignment cannot rewrite it.
+  subjectEmployeeId String?
+  status            WorkQualityReviewStatus  @default(PENDING)
+  outcome           WorkQualityOutcome?
+  defectCategoryKey String?
+  /// [{ key, result: PASS|FAIL|NOT_APPLICABLE }] against the pinned version.
+  results           Json?
+  note              String?
+  waivedReason      String?
+  sampledById       String?
+  reviewerUserId    String?
+  reviewedAt        DateTime?
+  /// Compare-and-set counter: two reviewers submitting at once change it once.
+  version           Int                      @default(0)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  tenant            Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workItem          WorkItem                 @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  plan              WorkQualitySamplingPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  rubricVersion     WorkQualityRubricVersion @relation(fields: [rubricVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, planId, workItemId])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, workItemId])
+  @@index([tenantId, subjectEmployeeId, status])
+  @@index([tenantId, planId, status])
 }
 
 enum WorkBlockerCategory {

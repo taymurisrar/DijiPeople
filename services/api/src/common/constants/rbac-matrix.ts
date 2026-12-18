@@ -76,6 +76,8 @@ export const ENTITY_KEYS = {
   LABOR_RATES: 'labor-rates',
   // DP-MASTER WP-38.S3: equipment/asset downtime events; READ and MANAGE only.
   WORK_DOWNTIME: 'work-downtime',
+  // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
+  WORK_QUALITY: 'work-quality',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -317,6 +319,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.WORK_DOWNTIME,
     label: 'Work Downtime',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_QUALITY,
+    label: 'Work Quality',
     category: 'Operations',
   },
   {
@@ -742,6 +749,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'labor-rates:READ': SecurityAccessLevel.TENANT,
     // WP-38.S3: the CEO reads downtime across the tenant; recording it stays below.
     'work-downtime:READ': SecurityAccessLevel.TENANT,
+    // WP-37.S1: the CEO reads quality figures across the tenant; reviewing stays below.
+    'work-quality:READ': SecurityAccessLevel.TENANT,
     // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
     'project-costs:READ': SecurityAccessLevel.TENANT,
   }),
@@ -767,6 +776,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-38.S3: a manager records and reviews downtime for their reporting line.
     'work-downtime:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'work-downtime:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-37.S1: a manager reads and reviews samples of their reporting line; defining
+    // rubrics and plans stays with HR and the administrators.
+    'work-quality:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-quality:APPROVE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -928,6 +941,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'labor-rates:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'work-downtime:READ': SecurityAccessLevel.ORGANIZATION,
     'work-downtime:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-quality:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-quality:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'work-quality:MANAGE': SecurityAccessLevel.ORGANIZATION,
   }),
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
     // A recruiter reaches the Reports workspace, but every row it returns is
