@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 544** · automated: 452 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 546** · automated: 454 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -557,4 +557,6 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |
 | [QA-WORK-001](../../../docs/qa/scenarios/QA-WORK-001-cross-team-blocker-routing-and-downtime-reconcile-with-net-c.md) | Cross-team blocker routing and downtime reconcile with net capacity and blocked time | work-management | E2E | HIGH | AUTOMATED | `services/api/test/work-downtime-routing.e2e-spec.ts` | BUG-4780, BUG-4782 | REG-740 |
 | [QA-WORK-002](../../../docs/qa/scenarios/QA-WORK-002-the-operations-center-reconciles-every-figure-to-its-source-.md) | The operations center reconciles every figure to its source list and withholds judgements nobody made | work-management | SECURITY | HIGH | AUTOMATED | `services/api/test/work-operations.e2e-spec.ts` | — | — |
+| [QA-WORK-004](../../../docs/qa/scenarios/QA-WORK-004-quality-figures-stand-on-reviewed-samples-a-missing-sample-i.md) | Quality figures stand on reviewed samples; a missing sample is Unavailable, never a failure | work-quality | E2E | HIGH | AUTOMATED | `services/api/test/work-quality.e2e-spec.ts` | — | — |
 | [QA-WORKFLOW-001](../../../docs/qa/scenarios/QA-WORKFLOW-001-workflow-run-history-renders-for-a-workflow-that-has-runs-se.md) | Workflow run history renders for a workflow that has runs (server component boundary) | approvals | BROWSER_E2E | HIGH | PARTIAL | `apps/web/app/(authenticated)/settings/approvals/_components/workflow-run-history.spec.ts` | BUG-4775 | REG-731 |
+| [QA-WORKFLOW-002](../../../docs/qa/scenarios/QA-WORKFLOW-002-workflow-event-commits-or-rolls-back-with-the-producer-trans.md) | Workflow event commits or rolls back with the producer transaction | outbox | INTEGRATION | MEDIUM | AUTOMATED | `services/api/test/workflow-transactional-enqueue.e2e-spec.ts` | BUG-4783 | REG-741 |

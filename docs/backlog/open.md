@@ -16,6 +16,8 @@ The Architect reads this before planning any substantial change —
 | [ITEM-0241](../../docs/backlog/items/ITEM-0241-no-restore-has-been-drilled-no-measured-rto-rpo-for-the-prod.md) | No restore has been drilled; no measured RTO/RPO for the production database | INFRA | HIGH | P1 | TRIAGE_REQUIRED | services/api | TRIAGE_REQUIRED |
 | [ITEM-0239](../../docs/backlog/items/ITEM-0239-datajob-queue-has-no-health-signal-platform-health-covers-th.md) | DataJob queue has no health signal; platform health covers the outbox only | INFRA | MEDIUM | P2 | TRIAGE_REQUIRED | services/api | TRIAGE_REQUIRED |
 | [ITEM-0240](../../docs/backlog/items/ITEM-0240-platform-health-degradation-raises-no-alert-health-is-pull-o.md) | Platform health degradation raises no alert; health is pull-only behind a platform login | INFRA | MEDIUM | P2 | TRIAGE_REQUIRED | services/api | TRIAGE_REQUIRED |
+| [ITEM-0256](../../docs/backlog/items/ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter.md) | Evaluate Prisma 8 (stable) against the PrismaPg driver-adapter data layer; retire the effect disposition | TECH_DEBT | — | P2 | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
+| [ITEM-0257](../../docs/backlog/items/ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige.md) | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | P2 | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
 
 ## CRITICAL
 
@@ -289,3 +291,5 @@ The Architect reads this before planning any substantial change —
 | [ITEM-0230](../../docs/backlog/items/ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr.md) | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | P2 | IN_PROGRESS | contracts | FIX_NOW |
 | [ITEM-0233](../../docs/backlog/items/ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript.md) | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | P2 | READY | billing | PLAN_REQUIRED |
 | [ITEM-0245](../../docs/backlog/items/ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st.md) | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | P2 | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
+| [ITEM-0256](../../docs/backlog/items/ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter.md) | Evaluate Prisma 8 (stable) against the PrismaPg driver-adapter data layer; retire the effect disposition | TECH_DEBT | — | P2 | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
+| [ITEM-0257](../../docs/backlog/items/ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige.md) | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | P2 | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |

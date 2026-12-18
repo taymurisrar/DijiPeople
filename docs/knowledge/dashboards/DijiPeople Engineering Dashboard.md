@@ -9,12 +9,12 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 253 |
+| Open total | 255 |
 | Blocked | 4 |
 | Awaiting a product decision | 16 |
 | Deferred | 128 |
 | Completed | 450 |
-| Awaiting Architect triage | 3 |
+| Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
 
@@ -126,6 +126,7 @@
 | [[ITEM-0116-53-bug-fixes-are-regression-covered-but-have-never-been-qa-r|ITEM-0116]] | 53 bug fixes are regression-covered but have never been QA-retested | TEST_GAP | MEDIUM | READY | — | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
 | [[ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st|ITEM-0245]] | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
+| [[ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige|ITEM-0257]] | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
 
 ## Current Infrastructure Gaps
 
@@ -877,6 +878,8 @@
 | [[ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr|ITEM-0230]] | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | IN_PROGRESS | contracts | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
 | [[ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st|ITEM-0245]] | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
+| [[ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter|ITEM-0256]] | Evaluate Prisma 8 (stable) against the PrismaPg driver-adapter data layer; retire the effect disposition | TECH_DEBT | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
+| [[ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige|ITEM-0257]] | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
 
 ## Key Architecture Decisions
 
@@ -924,7 +927,7 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 596 |
-| Backlog items | 255 |
+| Backlog items | 257 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |
@@ -934,7 +937,7 @@
 | Decision notes (ADR + generated) | 38 |
 | Implementation records | 7 |
 
-**Awaiting Architect triage: 3.** A record nobody has
+**Awaiting Architect triage: 5.** A record nobody has
 triaged is work nobody has decided about — the number that should stay near
 zero between tasks.
 
