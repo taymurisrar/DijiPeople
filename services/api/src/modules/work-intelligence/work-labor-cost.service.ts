@@ -1,14 +1,29 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
+import { Prisma, SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
 import { ProjectsService } from '../projects/projects.service';
+import { scoreOvertimePolicy } from '../time-payroll/overtime-policy-resolver.service';
+import { loadCalendarFacts } from '../work-items/work-calendar';
+import {
+  loadScheduleFacts,
+  netCapacity,
+} from '../work-items/work-schedule-capacity';
 import type { LaborCostQueryDto } from './dto/work-intelligence.dto';
 import { costOf, marginOf, type RateWindow } from './labor-rate-math';
 import { reconcileEvidence } from './utilization-math';
-import { moneyBudget } from './work-planning-math';
+import { premiumForDay, type DayKind } from './overtime-premium-math';
+import { computeOvertime, moneyBudget } from './work-planning-math';
+import { periodBounds } from './retainer-math';
+import { WorkRetainersService } from './work-retainers.service';
+import {
+  personDayStart,
+  personZone,
+  WorkZoneService,
+} from './work-zone.service';
+import { zoneDayKey } from './work-zone';
 import { loadEvidence } from './work-evidence.loader';
 import { parsePeriod } from './work-utilization.service';
 
@@ -29,12 +44,15 @@ import { parsePeriod } from './work-utilization.service';
  * The response is a project aggregate: it carries no per-person rate or cost.
  */
 const MAX_PERIOD_DAYS = 366;
+const day10 = (d: Date) => d.toISOString().slice(0, 10);
 
 @Injectable()
 export class WorkLaborCostService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projects: ProjectsService,
+    private readonly zones: WorkZoneService,
+    private readonly retainers: WorkRetainersService,
   ) {}
 
   /**
@@ -121,18 +139,122 @@ export class WorkLaborCostService {
       period.to,
     );
 
+    // WP-15.S2 residual 3. Overtime premium applies only where the tenant has an
+    // active OvertimePolicy; with none, nothing below differs from WP-15.S1 (days are
+    // still UTC days and no premium is read or computed).
+    const policies = await this.prisma.overtimePolicy.findMany({
+      where: {
+        tenantId,
+        isActive: true,
+        effectiveFrom: { lt: period.to },
+        OR: [{ effectiveTo: null }, { effectiveTo: { gte: dayStart } }],
+      },
+      select: {
+        employeeLevelId: true,
+        businessUnitId: true,
+        rateMultiplier: true,
+        normalOtMultiplier: true,
+        weekendOtMultiplier: true,
+        holidayOtMultiplier: true,
+        minimumOtMinutes: true,
+        effectiveFrom: true,
+        effectiveTo: true,
+      },
+      take: 200,
+    });
+    const premium = policies.length
+      ? await this.premiumFacts(tenantId, people, period)
+      : null;
+    const premiumEquivalent = new Map<string, Record<string, Prisma.Decimal>>();
+    let premiumAppliedMinutes = new Prisma.Decimal(0);
+
     const costMinutes = new Map<string, Record<string, number>>();
     const billableMinutes = new Map<string, Record<string, number>>();
     let recognised = 0;
     let billable = 0;
     for (const id of people) {
       const person = byEmployee.get(id)!;
+      const zone = premium
+        ? personZone(premium.schedules, id, period.from, premium.tenantZone)
+        : 'UTC';
       const reconciliation = reconcileEvidence({
         from: period.from,
         to: period.to,
         timesheet: person.approvedTimesheet,
         contributions: person.verifiedContributions,
+        ...(premium
+          ? {
+              timeZone: zone,
+              dayStartMinutes: personDayStart(
+                premium.schedules,
+                id,
+                period.from,
+              ),
+            }
+          : {}),
       });
+      if (premium) {
+        const own = premium.employees.get(id);
+        const net = netCapacity({
+          from: period.from,
+          to: period.to,
+          employeeId: id,
+          schedule: premium.schedules.get(id),
+          calendar: premium.calendar,
+        });
+        const overtime = computeOvertime({
+          recognisedByDay: reconciliation.byDay,
+          netByDay: net.netByDay,
+          netCapacityMinutes: net.netMinutes,
+        });
+        const projectByDay: Record<string, number> = {};
+        for (const r of reconciliation.rows) {
+          if (r.projectId !== projectId) continue;
+          for (const [d, m] of Object.entries(r.countedByDay)) {
+            projectByDay[d] = (projectByDay[d] ?? 0) + m;
+          }
+        }
+        if (own?.overtimeEligible) {
+          for (const [d, o] of Object.entries(overtime.byDay)) {
+            const projectMinutes = projectByDay[d] ?? 0;
+            if (projectMinutes <= 0) continue;
+            const policy = policies
+              .filter(
+                (p) =>
+                  day10(p.effectiveFrom) <= d &&
+                  (!p.effectiveTo || day10(p.effectiveTo) >= d),
+              )
+              .map((p) => ({ p, score: scoreOvertimePolicy(p, own) }))
+              .filter((x) => x.score > 0)
+              .sort((a, b) => b.score - a.score)[0]?.p;
+            const attendance = premium.attendance.get(`${id}|${d}`);
+            if (!policy || !attendance) continue;
+            const dayKind: DayKind = attendance.isHoliday
+              ? 'HOLIDAY'
+              : net.netByDay[d] === undefined
+                ? 'WEEKEND'
+                : 'NORMAL';
+            const result = premiumForDay({
+              overtimeMinutes: o.overtimeMinutes,
+              approvedOvertimeMinutes: attendance.approvedOvertimeMinutes,
+              projectMinutes,
+              personRecognisedMinutes: o.recognisedMinutes,
+              policy,
+              dayKind,
+            });
+            if (result.extraEquivalentMinutes.gt(0)) {
+              const byDay = premiumEquivalent.get(id) ?? {};
+              byDay[d] = (byDay[d] ?? new Prisma.Decimal(0)).plus(
+                result.extraEquivalentMinutes,
+              );
+              premiumEquivalent.set(id, byDay);
+              premiumAppliedMinutes = premiumAppliedMinutes.plus(
+                result.appliedMinutes,
+              );
+            }
+          }
+        }
+      }
       const cost: Record<string, number> = {};
       const value: Record<string, number> = {};
       for (const row of reconciliation.rows) {
@@ -186,7 +308,11 @@ export class WorkLaborCostService {
       return map;
     };
 
-    const cost = costOf(costMinutes, ratesFor('COST'));
+    const cost = costOf(
+      costMinutes,
+      ratesFor('COST'),
+      premium ? premiumEquivalent : undefined,
+    );
     const value = costOf(billableMinutes, ratesFor('BILLABLE'));
     // WP-15.S2: the project's own money budgets (already authorised above), tenant-scoped.
     const budgets = await this.prisma.project.findFirst({
@@ -213,7 +339,16 @@ export class WorkLaborCostService {
       cost: {
         // Minutes on person-days with no COST rate in force; never costed at zero.
         unratedMinutes: cost.unratedMinutes,
+        // Includes the overtime premium increment when a policy applied (below).
         byCurrency: cost.byCurrency,
+        // WP-15.S2: base minutes are costed once; only the increment is added here.
+        overtimePremium: {
+          applied: cost.overtimePremium.length > 0,
+          policyConfigured: policies.length > 0,
+          appliedMinutes: Number(premiumAppliedMinutes.toFixed(2)),
+          byCurrency: cost.overtimePremium,
+          basis: 'ELIGIBLE_APPROVED_OVERTIME_ONLY_INCREMENT_OVER_BASE_RATE',
+        },
       },
       billable: {
         basis: 'APPROVED_TIMESHEET_BILLABLE_FLAG',
@@ -240,6 +375,131 @@ export class WorkLaborCostService {
         ),
       },
       truncated,
+    };
+  }
+
+  /** Everything the premium needs, loaded once for the people on the project. */
+  private async premiumFacts(
+    tenantId: string,
+    people: string[],
+    period: { from: Date; to: Date },
+  ) {
+    const [tenantZone, calendar, schedules, employees, days] =
+      await Promise.all([
+        this.zones.tenantZone(tenantId),
+        loadCalendarFacts(
+          this.prisma,
+          tenantId,
+          people,
+          period.from,
+          period.to,
+        ),
+        loadScheduleFacts(
+          this.prisma,
+          tenantId,
+          people,
+          period.from,
+          period.to,
+        ),
+        this.prisma.employee.findMany({
+          where: { tenantId, id: { in: people } },
+          select: {
+            id: true,
+            employeeLevelId: true,
+            businessUnitId: true,
+            employmentTypeRef: { select: { overtimeEligible: true } },
+          },
+          take: 2000,
+        }),
+        this.prisma.attendanceDay.findMany({
+          where: {
+            tenantId,
+            employeeId: { in: people },
+            attendanceDate: { gte: period.from, lt: period.to },
+            approvedOvertimeMinutes: { gt: 0 },
+          },
+          select: {
+            employeeId: true,
+            attendanceDate: true,
+            approvedOvertimeMinutes: true,
+            isHoliday: true,
+          },
+          take: 20_000,
+        }),
+      ]);
+    return {
+      tenantZone,
+      calendar,
+      schedules,
+      employees: new Map(
+        employees.map((e) => [
+          e.id,
+          {
+            employeeLevelId: e.employeeLevelId,
+            businessUnitId: e.businessUnitId,
+            overtimeEligible: e.employmentTypeRef?.overtimeEligible === true,
+          },
+        ]),
+      ),
+      attendance: new Map(
+        days.map((d) => [
+          `${d.employeeId}|${d.attendanceDate.toISOString().slice(0, 10)}`,
+          {
+            approvedOvertimeMinutes: d.approvedOvertimeMinutes,
+            isHoliday: d.isHoliday,
+          },
+        ]),
+      ),
+    };
+  }
+
+  /**
+   * WP-15.S2 residual 2: money consumed against the retainer's allocated value for
+   * the period holding `asOf`. Enterprise and project-costs.read only; the value and
+   * the billable figures it is compared with come from the same costing as project().
+   */
+  async retainerValue(
+    user: AuthenticatedUser,
+    projectId: string,
+    asOf?: string,
+  ) {
+    await this.resolveProject(user, projectId);
+    const zone = await this.zones.tenantWorkZone(user.tenantId);
+    const label = asOf ?? zoneDayKey(Date.now(), zone);
+    const { retainer, period } = await this.retainers.resolvePeriod(
+      user.tenantId,
+      projectId,
+      label,
+    );
+    if (!retainer || !period) {
+      return {
+        projectId,
+        value: {
+          available: false as const,
+          reason: 'UNAVAILABLE_NO_RETAINER' as const,
+        },
+      };
+    }
+    const costed = await this.project(user, projectId, {
+      from: period.startsAt.toISOString(),
+      to: period.endsAt.toISOString(),
+    });
+    const bounds = periodBounds(
+      retainer.anchorDate.toISOString().slice(0, 10),
+      retainer.intervalMonths,
+      period.index,
+    );
+    return {
+      projectId,
+      period: { startsOn: bounds.startLabel, endsBefore: bounds.endLabel },
+      value: moneyBudget(
+        retainer.allocatedValue,
+        retainer.currency,
+        costed.billable.byCurrency,
+        costed.billable.unratedMinutes,
+      ),
+      basis:
+        'BILLABLE_VALUE_OF_APPROVED_BILLABLE_TIMESHEET_AT_THE_BILLABLE_RATE',
     };
   }
 }

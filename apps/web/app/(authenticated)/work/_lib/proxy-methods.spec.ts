@@ -33,6 +33,10 @@ const NEEDED: Record<string, string[]> = {
   "work-discussions": ["GET", "POST", "PATCH"],
   // GET budget and forecast; both are reads.
   "work-planning": ["GET"],
+  // GET retainer hours consumption (a read).
+  "work-retainers": ["GET"],
+  // GET skills, POST record/verify/revoke, PATCH edit, DELETE remove.
+  "employee-skills": ["GET", "POST", "PATCH", "DELETE"],
   // GET the grid, PUT assign a day, DELETE clear it back to the pattern.
   "work-roster": ["GET", "PUT", "DELETE"],
   // GET the board, POST open/claim/withdraw.

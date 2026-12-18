@@ -30,6 +30,11 @@ import {
   type BillableFigures,
   type OvertimeFigures,
 } from './work-planning-math';
+import {
+  personDayStart,
+  personZone,
+  WorkZoneService,
+} from './work-zone.service';
 import type {
   UtilizationQueryDto,
   UtilizationSourcesQueryDto,
@@ -83,7 +88,10 @@ type PersonResult = {
 
 @Injectable()
 export class WorkUtilizationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly zones: WorkZoneService,
+  ) {}
 
   async utilization(user: AuthenticatedUser, query: UtilizationQueryDto) {
     return (await this.run(user, query)).result;
@@ -395,7 +403,12 @@ export class WorkUtilizationService {
       loadEvidence(this.prisma, tenantId, employeeIds, period.from, period.to),
     ]);
     const byPerson = new Map<string, PersonResult>();
+    // WP-15.S2: a person's days are cut on their own work-schedule wall clock (else the
+    // tenant's), so an overnight shift stays one working day and overtime is judged
+    // per local day, not per UTC day.
+    const tenantZone = await this.zones.tenantZone(tenantId);
     for (const id of employeeIds) {
+      const zone = personZone(schedules, id, period.from, tenantZone);
       const person = evidence.byEmployee.get(id)!;
       const net = netCapacity({
         from: period.from,
@@ -409,6 +422,8 @@ export class WorkUtilizationService {
         to: period.to,
         timesheet: person.approvedTimesheet,
         contributions: person.verifiedContributions,
+        timeZone: zone,
+        dayStartMinutes: personDayStart(schedules, id, period.from),
       });
       const blocked = blockedMinutes(person, period);
       const downtime = downtimeCapacityMinutes({
@@ -471,6 +486,7 @@ const DEFINITION = {
     'RECORDED_OUTAGES_REMOVE_WORKING_MINUTES_FROM_NET_CAPACITY_AS_A_UNION_NEVER_FROM_RECOGNISED_EFFORT',
   missing: 'CAPACITY_NOT_RECOGNISED_AND_NOT_BLOCKED_MISSING_EVIDENCE_NOT_IDLE',
   rounding: 'WHOLE_PERCENT_MINUTES_ARE_THE_SOURCE_OF_TRUTH',
-  overtime: 'RECOGNISED_MINUTES_PAST_EACH_DAYS_OWN_NET_CAPACITY_NEVER_CAPPED',
+  overtime:
+    'RECOGNISED_MINUTES_PAST_EACH_DAYS_OWN_NET_CAPACITY_NEVER_CAPPED_DAYS_ARE_THE_SCHEDULE_ZONE_WALL_CLOCK',
   billable: 'APPROVED_TIMESHEET_BILLABLE_FLAG_CONTRIBUTIONS_ARE_UNCLASSIFIED',
 } as const;

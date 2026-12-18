@@ -2430,6 +2430,8 @@ model Tenant {
   @@index([demoBatchId])
   @@index([environmentType])
   @@index([environmentGroupId])
+  employeeSkills EmployeeSkill[]
+  projectRetainers ProjectRetainer[]
   @@index([customerAccountId, environmentType])
 }
 
@@ -5336,6 +5338,7 @@ model Employee {
   @@index([tenantId, isDraftProfile])
   @@index([tenantId, sourceCandidateId])
   @@index([tenantId, sourceApplicationId])
+  skills EmployeeSkill[]
   @@index([tenantId, sourceJobOpeningId])
   workProfileAssignments         EmployeeWorkProfileAssignment[]
   ownedWorkItems                 WorkItem[]                    @relation("WorkItemOwner")
@@ -6997,6 +7000,7 @@ model Project {
   @@index([tenantId, currencyCode])
   @@index([tenantId, holidayCalendarId])
   @@index([tenantId, workScheduleId])
+  retainers ProjectRetainer[]
   @@index([tenantId, status])
 }
 
@@ -16820,4 +16824,91 @@ model ProjectClosure {
   project            Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, status])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-15.S2 residuals. Skills a person holds (verified, effective-dated)
+// and recurring retainer periods on a project. Both tenant-owned.
+// ---------------------------------------------------------------------------
+
+enum SkillProficiency {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum SkillVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  REVOKED
+}
+
+/// One skill one person holds over a window. `skill` is the normalised key (lower
+/// case, single spaces) that project requiredSkills text is matched against;
+/// `displayName` keeps what a human typed.
+model EmployeeSkill {
+  id                 String                  @id @default(uuid())
+  tenantId           String
+  employeeId         String
+  skill              String
+  displayName        String
+  proficiency        SkillProficiency
+  verificationStatus SkillVerificationStatus @default(UNVERIFIED)
+  verifiedAt         DateTime?
+  verifiedById       String?
+  effectiveFrom      DateTime                @db.Date
+  effectiveTo        DateTime?               @db.Date
+  createdById        String?
+  updatedById        String?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  tenant             Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee           Employee                @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, skill, effectiveFrom])
+  @@index([tenantId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, skill])
+}
+
+enum RetainerPeriod {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+  EVERY_N_MONTHS
+}
+
+enum RetainerCarryOver {
+  NONE
+  UNUSED_HOURS_ONE_PERIOD
+}
+
+/// A recurring allowance on a RETAINER project. Periods are whole calendar months
+/// counted from `anchorDate` in the effective work-schedule timezone. The hours and
+/// the value live on one row but are read through different privileges: the value
+/// only behind project-costs.read (ADR-0033).
+model ProjectRetainer {
+  id               String            @id @default(uuid())
+  tenantId         String
+  projectId        String
+  period           RetainerPeriod
+  intervalMonths   Int
+  anchorDate       DateTime          @db.Date
+  allocatedMinutes Int?
+  allocatedValue   Decimal?          @db.Decimal(14, 2)
+  currency         String?
+  carryOver        RetainerCarryOver @default(NONE)
+  effectiveFrom    DateTime          @db.Date
+  effectiveTo      DateTime?         @db.Date
+  createdById      String?
+  updatedById      String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, projectId, effectiveFrom])
+  @@index([tenantId])
+  @@index([tenantId, projectId])
 }

@@ -97,18 +97,38 @@ export function rateOn(rates: RateWindow[], day: string): RateWindow | null {
 }
 
 export type CostResult = {
-  /** Per currency, hourly amount x hours, rounded once to two places. */
+  /**
+   * Per currency, hourly amount x hours, rounded once to two places. When overtime
+   * premium applies it is INCLUDED here (base once + increment), still rounded once.
+   */
   byCurrency: Array<{ currency: string; amount: string; minutes: number }>;
   /** Minutes on days where no rate was in force. */
   unratedMinutes: number;
+  /**
+   * WP-15.S2: the overtime premium increment inside byCurrency (total less base, so
+   * the two always add up). Empty when no premium was applied.
+   */
+  overtimePremium: Array<{ currency: string; amount: string }>;
 };
 
-/** minutesByDay[person] : day -> minutes; ratesByPerson : that person's rates. */
+/**
+ * minutesByDay[person] : day -> minutes; ratesByPerson : that person's rates.
+ *
+ * `premiumEquivalent` is optional: person -> day -> extra base-rate-equivalent minutes
+ * (overtime minutes x (multiplier - 1)). The base minutes of that day are costed once at
+ * the rate in force; only the increment is added on top, never the minutes again at
+ * the full multiplied rate. A day without a rate adds no premium (its minutes are
+ * already reported as unrated).
+ */
 export function costOf(
   minutesByPerson: Map<string, Record<string, number>>,
   ratesByPerson: Map<string, RateWindow[]>,
+  premiumEquivalent?: Map<string, Record<string, Prisma.Decimal>>,
 ): CostResult {
-  const totals = new Map<string, { raw: Prisma.Decimal; minutes: number }>();
+  const totals = new Map<
+    string,
+    { raw: Prisma.Decimal; premium: Prisma.Decimal; minutes: number }
+  >();
   let unrated = 0;
   for (const [person, byDay] of minutesByPerson) {
     const rates = ratesByPerson.get(person) ?? [];
@@ -121,28 +141,41 @@ export function costOf(
       }
       const bucket = totals.get(rate.currency) ?? {
         raw: new Prisma.Decimal(0),
+        premium: new Prisma.Decimal(0),
         minutes: 0,
       };
       // hourly amount x minutes, divided by 60 only once the sum is known.
       bucket.raw = bucket.raw.plus(
         new Prisma.Decimal(rate.amount).times(minutes),
       );
+      const extra = premiumEquivalent?.get(person)?.[day];
+      if (extra && extra.gt(0)) {
+        bucket.premium = bucket.premium.plus(
+          new Prisma.Decimal(rate.amount).times(extra),
+        );
+      }
       bucket.minutes += minutes;
       totals.set(rate.currency, bucket);
     }
   }
+  const money = (raw: Prisma.Decimal) =>
+    raw.div(60).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+  const sorted = [...totals.entries()].sort(([x], [y]) => x.localeCompare(y));
   return {
-    byCurrency: [...totals.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
+    byCurrency: sorted.map(([currency, bucket]) => ({
+      currency,
+      amount: money(bucket.raw.plus(bucket.premium)).toFixed(2),
+      minutes: bucket.minutes,
+    })),
+    unratedMinutes: unrated,
+    overtimePremium: sorted
+      .filter(([, bucket]) => bucket.premium.gt(0))
       .map(([currency, bucket]) => ({
         currency,
-        amount: bucket.raw
-          .div(60)
-          .toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)
+        amount: money(bucket.raw.plus(bucket.premium))
+          .minus(money(bucket.raw))
           .toFixed(2),
-        minutes: bucket.minutes,
       })),
-    unratedMinutes: unrated,
   };
 }
 

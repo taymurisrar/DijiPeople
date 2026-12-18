@@ -1,3 +1,4 @@
+import { nextWorkDayBoundary, zoneWorkDayKey } from './work-zone';
 import {
   mergeIntervals,
   subtractIntervals,
@@ -82,21 +83,34 @@ function startOfUtcDay(ms: number): number {
   return Math.floor(ms / DAY) * DAY;
 }
 
-/** The pieces of [start, end) cut at each UTC midnight and clipped to the period. */
+/**
+ * The pieces of [start, end) cut at each midnight of the zone (UTC unless a zone is
+ * given, WP-15.S2: the effective work-schedule zone) and clipped to the period.
+ */
 function splitByDay(
   start: number,
   end: number,
   from: number,
   to: number,
+  zone = 'UTC',
+  dayStart = 0,
 ): Array<{ day: string; interval: Interval }> {
   const s = Math.max(start, from);
   const e = Math.min(end, to);
   const pieces: Array<{ day: string; interval: Interval }> = [];
   let cursor = s;
   while (cursor < e) {
-    const next = Math.min(startOfUtcDay(cursor) + DAY, e);
+    const next = Math.min(
+      zone === 'UTC' && dayStart === 0
+        ? startOfUtcDay(cursor) + DAY
+        : nextWorkDayBoundary(cursor, zone, dayStart),
+      e,
+    );
     pieces.push({
-      day: dayKeyOf(cursor),
+      day:
+        zone === 'UTC' && dayStart === 0
+          ? dayKeyOf(cursor)
+          : zoneWorkDayKey(cursor, zone, dayStart),
       interval: { start: cursor, end: next },
     });
     cursor = next;
@@ -123,7 +137,16 @@ export function reconcileEvidence(input: {
   to: Date;
   timesheet: TimesheetEvidence[];
   contributions: ContributionEvidence[];
+  /** IANA zone the days are cut in; UTC when absent (the WP-15.S1 behaviour). */
+  timeZone?: string;
+  /**
+   * Minutes after local midnight at which a work day begins (default 0). An overnight
+   * schedule sets it to the shift's end so one shift is one day, not two.
+   */
+  dayStartMinutes?: number;
 }): Reconciliation {
+  const zone = input.timeZone ?? 'UTC';
+  const dayStart = input.dayStartMinutes ?? 0;
   const from = input.from.getTime();
   const to = input.to.getTime();
 
@@ -181,6 +204,8 @@ export function reconcileEvidence(input: {
         entry.endTime!.getTime(),
         from,
         to,
+        zone,
+        dayStart,
       )) {
         work.evidencedMs += piece.interval.end - piece.interval.start;
         dayBucket(piece.day).ts.push({ work, interval: piece.interval });
@@ -210,6 +235,8 @@ export function reconcileEvidence(input: {
       entry.endsAt.getTime(),
       from,
       to,
+      zone,
+      dayStart,
     )) {
       work.evidencedMs += piece.interval.end - piece.interval.start;
       dayBucket(piece.day).con.push({ work, interval: piece.interval });

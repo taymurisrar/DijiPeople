@@ -17,6 +17,8 @@ import {
   validateBudgetWindow,
   type ProjectBudget,
   type ProjectForecast,
+  type RetainerConsumption,
+  type RetainerValue,
 } from "../_lib/work-planning";
 import { percentLabel } from "../_lib/utilization";
 import { workRequest } from "../_lib/work-client";
@@ -39,6 +41,10 @@ export function ProjectPlanningManager({
   const [window, setWindow] = useState({ from: "", to: "" });
   const [budget, setBudget] = useState<ProjectBudget | null>(null);
   const [forecast, setForecast] = useState<ProjectForecast | null>(null);
+  const [retainer, setRetainer] = useState<RetainerConsumption | null>(null);
+  const [retainerValue, setRetainerValue] = useState<RetainerValue | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,18 +63,32 @@ export function ProjectPlanningManager({
     const base = `/projects/${encodeURIComponent(projectId)}`;
     const query = buildBudgetQuery(window);
     try {
-      const [b, f] = await Promise.all([
+      const [b, f, r, v] = await Promise.all([
         workRequest<ProjectBudget>(
           "work-planning",
           `${base}/budget${query ? `?${query}` : ""}`,
         ),
         workRequest<ProjectForecast>("work-planning", `${base}/forecast`),
+        // Retainer hours are work-management; a tenant or caller without them just
+        // has no retainer panel, which is not a failure of the figures above.
+        workRequest<RetainerConsumption>(
+          "work-retainers",
+          `${base}/consumption`,
+        ).catch(() => null),
+        // The value is project-costs.read only: a 403 simply omits the value row.
+        workRequest<RetainerValue>("work-labor-cost", `${base}/retainer`).catch(
+          () => null,
+        ),
       ]);
       setBudget(b);
       setForecast(f);
+      setRetainer(r);
+      setRetainerValue(v);
     } catch (e) {
       setBudget(null);
       setForecast(null);
+      setRetainer(null);
+      setRetainerValue(null);
       setError(e instanceof Error ? e.message : "The request failed.");
     } finally {
       setLoading(false);
@@ -138,6 +158,9 @@ export function ProjectPlanningManager({
 
       {budget ? <BudgetPanel budget={budget} /> : null}
       {forecast ? <ForecastPanel forecast={forecast} /> : null}
+      {retainer && retainer.retainer.available ? (
+        <RetainerPanel consumption={retainer} value={retainerValue} />
+      ) : null}
     </div>
   );
 }
@@ -249,7 +272,11 @@ function ForecastPanel({ forecast }: { forecast: ProjectForecast }) {
         ) : (
           <StatusPill tone="muted">{`Unavailable: ${unavailableLabel(result.reason)}`}</StatusPill>
         )}
-        <ul aria-label="Forecast assumptions" className="grid gap-1 text-sm text-muted">
+        <SkillsPanel coverage={forecast.skills} />
+        <ul
+          aria-label="Forecast assumptions"
+          className="grid gap-1 text-sm text-muted"
+        >
           {forecast.assumptions.map((a) => (
             <li key={a}>{ASSUMPTION_LABELS[a] ?? a}</li>
           ))}
@@ -258,6 +285,100 @@ function ForecastPanel({ forecast }: { forecast: ProjectForecast }) {
           <p className="text-sm text-muted" role="status">
             More work exists than can be forecast exactly.
           </p>
+        ) : null}
+      </div>
+    </SectionCard>
+  );
+}
+
+function SkillsPanel({
+  coverage,
+}: {
+  coverage: ProjectForecast["skills"] | undefined;
+}) {
+  if (!coverage) return null;
+  if (!coverage.available) {
+    return (
+      <StatusPill tone="muted">{`Skills: ${unavailableLabel(coverage.reason)}`}</StatusPill>
+    );
+  }
+  return (
+    <ul aria-label="Skill coverage" className="grid gap-1 text-sm">
+      {coverage.skills.map((s) => (
+        <li className="flex flex-wrap items-center gap-2" key={s.skill}>
+          <span className="font-medium">{s.skill}</span>
+          <StatusPill tone={s.qualifiedPeople === 0 ? "danger" : "good"}>
+            {s.qualifiedPeople === 0
+              ? "No one qualified"
+              : `${s.qualifiedPeople} qualified, ${s.verifiedPeople} verified`}
+          </StatusPill>
+          <span className="text-muted">{formatMinutes(s.netMinutes)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RetainerPanel({
+  consumption,
+  value,
+}: {
+  consumption: RetainerConsumption;
+  value: RetainerValue | null;
+}) {
+  const r = consumption.retainer;
+  if (!r.available) return null;
+  const balance = r.balance;
+  const money = value?.value;
+  return (
+    <SectionCard title="Retainer period">
+      <div className="grid min-w-0 gap-4" data-testid="retainer-result">
+        <p className="text-sm text-muted">{`${r.period.startsOn} to ${r.period.endsBefore} (${consumption.zone})`}</p>
+        {balance.available ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SummaryTile
+              label="Allocated"
+              value={formatMinutes(balance.allocatedMinutes)}
+            />
+            <SummaryTile
+              label="Carried over"
+              value={formatMinutes(balance.carriedOverMinutes)}
+            />
+            <SummaryTile
+              label="Consumed"
+              value={formatMinutes(balance.consumedMinutes)}
+            />
+            <SummaryTile
+              label={balance.remainingMinutes < 0 ? "Overrun" : "Remaining"}
+              value={formatMinutes(Math.abs(balance.remainingMinutes))}
+            />
+          </div>
+        ) : (
+          <StatusPill tone="muted">{`Unavailable: ${unavailableLabel(balance.reason)}`}</StatusPill>
+        )}
+        {money ? (
+          money.available ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <SummaryTile
+                label="Value allowed"
+                value={`${money.budget} ${money.currency}`}
+              />
+              <SummaryTile
+                label="Value used"
+                value={`${money.cost} ${money.currency}`}
+              />
+              <SummaryTile
+                label="Value status"
+                value={
+                  <StatusPill tone={budgetTone(money.status)}>
+                    {BUDGET_STATUS_LABELS[money.status]}
+                  </StatusPill>
+                }
+              />
+            </div>
+          ) : (
+            <StatusPill tone="muted">{`Value unavailable: ${unavailableLabel(money.reason)}`}</StatusPill>
+          )
         ) : null}
       </div>
     </SectionCard>

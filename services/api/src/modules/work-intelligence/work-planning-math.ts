@@ -222,6 +222,12 @@ export function moneyBudget(
 const MAX_SKILLS = 20;
 const MAX_SKILL_LENGTH = 60;
 
+/** One skill name as stored and matched: trimmed, lower case, single spaces. */
+export function normaliseSkill(text: string): string | null {
+  const skill = text.trim().toLowerCase().replace(/\s+/g, ' ');
+  return skill && skill.length <= MAX_SKILL_LENGTH ? skill : null;
+}
+
 /** `requiredSkills` is free text. Split it, normalise case, de-duplicate, bound it. */
 export function parseSkills(text: string | null | undefined): string[] {
   const seen = new Set<string>();
@@ -239,27 +245,45 @@ export type SkillCoverage =
       skills: Array<{
         skill: string;
         qualifiedPeople: number;
+        /** Of those, people whose skill a verifier confirmed (the rest are claims). */
+        verifiedPeople: number;
         /** Net capacity of the people who hold this skill; people are not split. */
         netMinutes: number;
       }>;
       /** Skills nobody holds: a gap, reported rather than hidden. */
       gaps: string[];
     }
-  | Unavailable<'UNAVAILABLE_NO_REQUIRED_SKILLS' | 'UNAVAILABLE_NO_PEOPLE'>;
+  | Unavailable<
+      | 'UNAVAILABLE_NO_REQUIRED_SKILLS'
+      | 'UNAVAILABLE_NO_PEOPLE'
+      /** Nobody on the work has any skill recorded: unknown, which is not a gap. */
+      | 'UNAVAILABLE_NO_SKILL_RECORDS'
+    >;
 
 export function skillCoverage(
   required: string[],
-  people: Array<{ id: string; skills: string[]; netMinutes: number }>,
+  people: Array<{
+    id: string;
+    skills: string[];
+    /** Subset of `skills` a verifier confirmed; absent means none are. */
+    verifiedSkills?: string[];
+    netMinutes: number;
+  }>,
 ): SkillCoverage {
   if (!required.length)
     return { available: false, reason: 'UNAVAILABLE_NO_REQUIRED_SKILLS' };
   if (!people.length)
     return { available: false, reason: 'UNAVAILABLE_NO_PEOPLE' };
+  // A requirement can only be called a gap when someone's skills are actually known.
+  if (!people.some((p) => p.skills.length > 0))
+    return { available: false, reason: 'UNAVAILABLE_NO_SKILL_RECORDS' };
   const skills = required.map((skill) => {
     const holders = people.filter((p) => p.skills.includes(skill));
     return {
       skill,
       qualifiedPeople: holders.length,
+      verifiedPeople: holders.filter((p) => p.verifiedSkills?.includes(skill))
+        .length,
       netMinutes: holders.reduce((sum, p) => sum + p.netMinutes, 0),
     };
   });

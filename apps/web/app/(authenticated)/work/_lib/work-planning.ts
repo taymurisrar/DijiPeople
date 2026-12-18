@@ -53,6 +53,61 @@ export type DeliveryForecast =
     }
   | Unavailable;
 
+export type SkillCoverage =
+  | {
+      available: true;
+      skills: Array<{
+        skill: string;
+        qualifiedPeople: number;
+        verifiedPeople: number;
+        netMinutes: number;
+      }>;
+      gaps: string[];
+    }
+  | Unavailable;
+
+export type RetainerBalance =
+  | {
+      available: true;
+      allocatedMinutes: number;
+      carriedOverMinutes: number;
+      consumedMinutes: number;
+      remainingMinutes: number;
+      hours: HoursBudget;
+    }
+  | Unavailable;
+
+export type RetainerConsumption = {
+  projectId: string;
+  projectName: string;
+  zone: string;
+  retainer:
+    | Unavailable
+    | {
+        available: true;
+        period: { startsOn: string; endsBefore: string; lengthHours: number };
+        carryOver: string;
+        balance: RetainerBalance;
+      };
+  truncated?: boolean;
+};
+
+/** Present only for a caller who holds project-costs.read on an Enterprise tenant. */
+export type RetainerValue = {
+  value:
+    | Unavailable
+    | {
+        available: true;
+        currency: string;
+        budget: string;
+        cost: string;
+        remaining: string;
+        burnPercent: number;
+        status: BudgetStatus;
+        costIsFloor: boolean;
+      };
+};
+
 export type ProjectForecast = {
   projectId: string;
   projectName: string;
@@ -64,6 +119,7 @@ export type ProjectForecast = {
   remainingMinutes: number;
   assumptions: string[];
   forecast: DeliveryForecast;
+  skills: SkillCoverage;
   truncated: boolean;
 };
 
@@ -91,6 +147,11 @@ export const UNAVAILABLE_LABELS: Record<string, string> = {
   UNAVAILABLE_NO_CAPACITY: "No capacity in this period",
   UNAVAILABLE_NO_BUDGET_CURRENCY: "No budget currency",
   UNAVAILABLE_CURRENCY_MISMATCH: "Cost is in another currency",
+  UNAVAILABLE_NO_REQUIRED_SKILLS: "The project lists no required skills",
+  UNAVAILABLE_NO_PEOPLE: "Nobody is assigned estimated work",
+  UNAVAILABLE_NO_SKILL_RECORDS: "No skills are recorded for these people",
+  UNAVAILABLE_NO_RETAINER: "No retainer in force",
+  UNAVAILABLE_NO_HOURS_ALLOCATION: "No hours allocated",
 };
 
 export function unavailableLabel(reason: string | null | undefined): string {
@@ -104,12 +165,20 @@ export const ASSUMPTION_LABELS: Record<string, string> = {
     "Each person works only their own remaining estimate",
   CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS:
     "Capacity is each person's schedule less leave and holidays",
+  DAYS_ARE_THE_TENANT_WALL_CLOCK_DAYS_NOT_UTC_DAYS:
+    "Days follow the tenant's local clock",
+  SKILL_COVERAGE_IS_REPORTED_BESIDE_THE_DATE_NOT_USED_TO_REASSIGN_WORK:
+    "Skill coverage is shown beside the date and does not move work",
 };
 
 export function budgetTone(
   status: BudgetStatus,
 ): "good" | "warning" | "danger" {
-  return status === "WITHIN" ? "good" : status === "AT_RISK" ? "warning" : "danger";
+  return status === "WITHIN"
+    ? "good"
+    : status === "AT_RISK"
+      ? "warning"
+      : "danger";
 }
 
 export function buildBudgetQuery(input: {
@@ -134,7 +203,8 @@ export function validateBudgetWindow(input: {
 }): string | null {
   if (!input.from && !input.to) return null;
   if (!input.from || !input.to) return "Choose both dates, or neither.";
-  if (input.to < input.from) return "The window must end on or after it starts.";
+  if (input.to < input.from)
+    return "The window must end on or after it starts.";
   const days =
     (Date.parse(`${input.to}T00:00:00Z`) -
       Date.parse(`${input.from}T00:00:00Z`)) /

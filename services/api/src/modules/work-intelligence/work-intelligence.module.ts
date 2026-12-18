@@ -2,6 +2,15 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
 import { ProjectsModule } from '../projects/projects.module';
+import { TenantSettingsModule } from '../tenant-settings/tenant-settings.module';
+import { EmployeeSkillsController } from './employee-skills.controller';
+import { EmployeeSkillsService } from './employee-skills.service';
+import {
+  WorkRetainerSetupController,
+  WorkRetainersController,
+} from './work-retainers.controller';
+import { WorkRetainersService } from './work-retainers.service';
+import { WorkZoneService } from './work-zone.service';
 import { LaborRatesController } from './labor-rates.controller';
 import { LaborRatesService } from './labor-rates.service';
 import { WorkLaborCostController } from './work-labor-cost.controller';
@@ -17,18 +26,24 @@ import { WorkUtilizationService } from './work-utilization.service';
  * so it cannot create an import cycle with them.
  */
 @Module({
-  imports: [AuditModule, PrismaModule, ProjectsModule],
+  imports: [AuditModule, PrismaModule, ProjectsModule, TenantSettingsModule],
   controllers: [
     WorkUtilizationController,
     LaborRatesController,
     WorkLaborCostController,
     WorkPlanningController,
+    WorkRetainersController,
+    WorkRetainerSetupController,
+    EmployeeSkillsController,
   ],
   providers: [
     WorkUtilizationService,
     LaborRatesService,
     WorkLaborCostService,
     WorkPlanningService,
+    WorkRetainersService,
+    EmployeeSkillsService,
+    WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).
   exports: [WorkUtilizationService],
