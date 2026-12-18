@@ -6,7 +6,7 @@ One evergreen plan per product area: scope, risks, the cases that must always
 be covered, and the declared coverage per dimension. QA loads the plan for
 every area a change touches **before** designing anything new.
 
-**Plans: 33** · scenarios across them: 545
+**Plans: 33** · scenarios across them: 547
 
 | Plan | Area | Risk | Status | Scenarios | Related bugs | Verified against |
 |---|---|---|---|---|---|---|
@@ -28,7 +28,7 @@ every area a change touches **before** designing anything new.
 | [PLAN-015](../../../docs/qa/test-plans/PLAN-015-legal.md) | legal | HIGH | CURRENT | 18 | — | `bd0fb36` |
 | [PLAN-030](../../../docs/qa/test-plans/PLAN-030-monitoring.md) | monitoring | HIGH | CURRENT | 11 | BUG-2459, BUG-2460, BUG-2465, BUG-1754, BUG-1750, BUG-1420, BUG-1419 | `39d8ddc4` |
 | [PLAN-038](../../../docs/qa/test-plans/PLAN-038-notifications.md) | notifications | HIGH | DRAFT | 11 | BUG-3375, BUG-3379 | `f5f43805` |
-| [PLAN-014](../../../docs/qa/test-plans/PLAN-014-outbox.md) | outbox | HIGH | CURRENT | 2 | BUG-0070 | `bd0fb36` |
+| [PLAN-014](../../../docs/qa/test-plans/PLAN-014-outbox.md) | outbox | HIGH | CURRENT | 3 | BUG-0070 | `bd0fb36` |
 | [PLAN-006](../../../docs/qa/test-plans/PLAN-006-partner-lifecycle.md) | partner-lifecycle | HIGH | CURRENT | 15 | BUG-0016, BUG-0019, BUG-0025, BUG-0048 | `287612d` |
 | [PLAN-010](../../../docs/qa/test-plans/PLAN-010-payroll.md) | payroll | CRITICAL | CURRENT | 11 | BUG-0001, BUG-0039 | `287612d` |
 | [PLAN-019](../../../docs/qa/test-plans/PLAN-019-platform-admin.md) | platform-admin | HIGH | CURRENT | 87 | BUG-0073, BUG-0074, BUG-1419, BUG-1420, BUG-1421, BUG-1422, BUG-1423, BUG-1424, BUG-1425 | `4290c03` |
@@ -41,5 +41,5 @@ every area a change touches **before** designing anything new.
 | [PLAN-017](../../../docs/qa/test-plans/PLAN-017-subscription-orders.md) | subscription-orders | CRITICAL | CURRENT | 6 | — | `2051133` |
 | [PLAN-003](../../../docs/qa/test-plans/PLAN-003-tenant-isolation.md) | tenant-isolation | CRITICAL | CURRENT | 17 | BUG-0005 | `0c61b7e` |
 | [PLAN-007](../../../docs/qa/test-plans/PLAN-007-tenant-provisioning.md) | tenant-provisioning | CRITICAL | CURRENT | 17 | BUG-0014, BUG-0015, BUG-0017, BUG-0022 | `0c61b7e` |
-| [PLAN-058](../../../docs/qa/test-plans/PLAN-058-work-management.md) | work-management | MEDIUM | CURRENT | 2 | BUG-4780, BUG-4782 | `52d93d02` |
+| [PLAN-058](../../../docs/qa/test-plans/PLAN-058-work-management.md) | work-management | MEDIUM | CURRENT | 3 | BUG-4780, BUG-4782 | `52d93d02` |
 | [PLAN-059](../../../docs/qa/test-plans/PLAN-059-work-quality.md) | work-quality | MEDIUM | CURRENT | 1 | — | `a5ae91a7` |

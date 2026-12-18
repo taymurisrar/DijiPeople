@@ -8209,6 +8209,8 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Scenario** | QA-WORKFLOW-002 |
 | **Fails without the fix** | Yes - the event is not written in the producer transaction, so rollback and fault-injection cases cannot hold. |
 | **Fixed** | 2026-12-18, branch `agent/dp-wp03-s6` |
+| **Active** | yes |
+
 ### REG-742 - Overtime, forecast and retainer days were cut at UTC midnight
 
 | | |

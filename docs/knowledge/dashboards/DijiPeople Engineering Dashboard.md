@@ -9,12 +9,12 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 253 |
+| Open total | 256 |
 | Blocked | 4 |
 | Awaiting a product decision | 16 |
 | Deferred | 128 |
 | Completed | 450 |
-| Awaiting Architect triage | 3 |
+| Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
 
@@ -126,6 +126,7 @@
 | [[ITEM-0116-53-bug-fixes-are-regression-covered-but-have-never-been-qa-r|ITEM-0116]] | 53 bug fixes are regression-covered but have never been QA-retested | TEST_GAP | MEDIUM | READY | — | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
 | [[ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st|ITEM-0245]] | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
+| [[ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige|ITEM-0257]] | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
 
 ## Current Infrastructure Gaps
 
@@ -589,6 +590,7 @@
 | [[BUG-4777-a-business-unit-reader-cannot-read-a-project-they-created-th|BUG-4777]] | A business-unit reader cannot read a project they created themselves | AUTHORIZATION | MEDIUM | FIXED | api:projects | FIX_NOW |
 | [[BUG-4778-the-default-budget-window-of-an-old-or-not-yet-started-proje|BUG-4778]] | The default budget window of an old or not-yet-started project is refused | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4779-a-forecast-assumes-the-schedule-of-an-employee-who-has-left|BUG-4779]] | A forecast assumes the schedule of an employee who has left | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
+| [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-0018-bulk-lead-delete-is-unreachable-for-every-role|BUG-0018]] | Bulk lead delete is unreachable for every role, including SUPER_ADMIN | AUTHORIZATION | LOW | VERIFIED | api:platform-auth, api:super-admin | DONE |
 | [[BUG-0023-testing-architecture-context-claims-two-e2e-specs-do-not-exist|BUG-0023]] | The testing-architecture context claims two e2e specs do not exist | DOCUMENTATION | LOW | VERIFIED | .agent/context | DONE |
@@ -817,6 +819,7 @@
 | [[BUG-4777-a-business-unit-reader-cannot-read-a-project-they-created-th|BUG-4777]] | A business-unit reader cannot read a project they created themselves | AUTHORIZATION | MEDIUM | FIXED | api:projects | FIX_NOW |
 | [[BUG-4778-the-default-budget-window-of-an-old-or-not-yet-started-proje|BUG-4778]] | The default budget window of an old or not-yet-started project is refused | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4779-a-forecast-assumes-the-schedule-of-an-employee-who-has-left|BUG-4779]] | A forecast assumes the schedule of an employee who has left | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
+| [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[ITEM-0009-no-observability-platform-exists|ITEM-0009]] | No observability platform exists, so a release cannot be verified from outside | INFRA | MEDIUM | READY | services/api, apps/web, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0020-contract-phase-drop-legacy-plan-pricing-columns|ITEM-0020]] | Contract phase: drop legacy Plan pricing columns | TECH_DEBT | MEDIUM | READY | services/api/prisma, api:super-admin, apps/admin | PLAN_REQUIRED |
@@ -877,6 +880,8 @@
 | [[ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr|ITEM-0230]] | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | IN_PROGRESS | contracts | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
 | [[ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st|ITEM-0245]] | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
+| [[ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter|ITEM-0256]] | Evaluate Prisma 8 (stable) against the PrismaPg driver-adapter data layer; retire the effect disposition | TECH_DEBT | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
+| [[ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige|ITEM-0257]] | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
 
 ## Key Architecture Decisions
 
@@ -923,8 +928,8 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 596 |
-| Backlog items | 255 |
+| Bug records | 597 |
+| Backlog items | 257 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |
@@ -934,7 +939,7 @@
 | Decision notes (ADR + generated) | 38 |
 | Implementation records | 7 |
 
-**Awaiting Architect triage: 3.** A record nobody has
+**Awaiting Architect triage: 5.** A record nobody has
 triaged is work nobody has decided about — the number that should stay near
 zero between tasks.
 
