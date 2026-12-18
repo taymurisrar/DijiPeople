@@ -13,6 +13,7 @@ import {
   blockerName,
   buildBlockerSummaryQuery,
   buildBlockersQuery,
+  parseBlockerDrill,
   buildCausePayload,
   buildCloseBlockerPayload,
   buildEscalatePayload,
@@ -335,5 +336,36 @@ describe("hours reconciliation wording", () => {
     expect(reportedLabel(null)).toBe("Not reported");
     expect(reportedLabel(0)).toBe("0m");
     expect(reportedLabel(120)).toBe("2h");
+  });
+});
+
+describe("parseBlockerDrill (WP-18.S2)", () => {
+  const id = "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+
+  it("keeps only known keys with valid values", () => {
+    expect(
+      parseBlockerDrill({
+        ownerEmployeeId: id,
+        workOwnerEmployeeId: "not-a-uuid",
+        cause: "EXTERNAL",
+        raisedTo: "2026-01-01T00:00:00.000Z",
+        tenantId: "x",
+      } as Record<string, string>),
+    ).toEqual({
+      ownerEmployeeId: id,
+      cause: "EXTERNAL",
+      raisedTo: "2026-01-01T00:00:00.000Z",
+    });
+    expect(parseBlockerDrill({ cause: "BOSS", raisedTo: "soon" })).toEqual({});
+  });
+
+  it("builds the query the API reads", () => {
+    const query = buildBlockersQuery({
+      status: "OPEN",
+      workOwnerEmployeeId: id,
+      cause: "MANAGEMENT",
+    });
+    expect(new URLSearchParams(query).get("workOwnerEmployeeId")).toBe(id);
+    expect(new URLSearchParams(query).get("cause")).toBe("MANAGEMENT");
   });
 });

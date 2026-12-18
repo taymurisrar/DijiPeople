@@ -30,6 +30,7 @@ import {
   type BlockerStatus,
   type BlockerSummary,
   type WorkBlocker,
+  type BlockerCause,
 } from "../_lib/blockers";
 import type { TeamOption } from "../_lib/duties";
 import type { PersonOption } from "../_lib/people";
@@ -55,6 +56,11 @@ type Filters = {
   overdue: boolean;
   /** Set by the trends' drill-through: exactly these blockers. */
   ids?: string[];
+  /** Set by the operations center's drill-through. */
+  ownerEmployeeId?: string;
+  workOwnerEmployeeId?: string;
+  cause?: BlockerCause;
+  raisedTo?: string;
 };
 
 type View = "BLOCKERS" | "TRENDS";

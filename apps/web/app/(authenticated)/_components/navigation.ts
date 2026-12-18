@@ -103,6 +103,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
   },
+  /* WP-18.S2 - the operations center reuses the work-items permissions; the API decides what each section covers. */
+  {
+    href: "/work/operations",
+    label: "Operations Center",
+    description: "Bottlenecks, approval delays, health alerts and accountability in your reach.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
   {
     href: "/work",
     label: "My Work",
