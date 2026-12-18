@@ -53,6 +53,16 @@ export function evaluateAdvisories({ report, accepted, prose, expires, today }) 
       continue;
     }
 
+    // Optional install-path scope: a copy of the package anywhere else is a new
+    // exposure the disposition never argued about.
+    if (accepted[name].nodes) {
+      for (const node of entry.nodes ?? []) {
+        if (!accepted[name].nodes.includes(node)) {
+          unscoped.push(`${name} is installed at ${node}, outside the accepted path(s)`);
+        }
+      }
+    }
+
     const allowedAdvisories = new Set(accepted[name].advisories ?? []);
     const allowedVia = new Set(accepted[name].via ?? []);
     for (const via of entry.via ?? []) {

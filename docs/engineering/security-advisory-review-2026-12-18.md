@@ -89,8 +89,15 @@ pin (reproduced in the 2026-11-20 review).
 Nothing in `services/api/src` or the apps imports `effect`; the only caller is
 the Prisma CLI reading our own `prisma.config.ts` at build and migrate time.
 
-**Decision required from the owner before 2026-12-20.** The expiry in the gate
-was left unchanged. From 2026-12-21 the gate fails on `effect` (and CI with it)
-unless the owner either (a) approves a new dated disposition, or (b) approves
-evaluating the Prisma 8 line as its own work package. A risk acceptance is not
-extended by an agent.
+**Owner decision (2026-12-18, binding): conditionally extended to 2027-01-31.**
+Restricted to the verified Prisma CLI path (`api -> prisma@7.10.0 -> @prisma/config -> effect@3.20.0`);
+the gate now also pins the install path (`node_modules/effect`), so a second copy
+of `effect` anywhere else fails closed. Reachability was revalidated 2026-12-18:
+no `effect` import exists in `services/`, `apps/` or `packages/`. No
+release-candidate migration and no forced override. Prisma 8 is evaluated
+separately as its own work package (compatibility with the `@prisma/adapter-pg`
+driver-adapter data layer, migrations, generated client); until then the expiry
+stays 2027-01-31 and the gate goes red on it. Re-review triggers: a stable
+`@prisma/config` release depending on `effect >=3.22.1`, any application
+import of `effect`, or 2027-01-31.
+
