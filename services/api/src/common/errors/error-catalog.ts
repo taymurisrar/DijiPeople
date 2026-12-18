@@ -390,6 +390,23 @@ export const ERROR_CATALOG = {
    * WP-18.S1 - role dashboards. A role view summarises the reach it needs; asking for
    * a wider one than the caller's own is refused rather than quietly narrowed.
    */
+  /* WP-18.S2 - the operations center aggregates other people's work. */
+  WORK_OPERATIONS_REACH_REQUIRED: entry(
+    403,
+    'Operations center not available',
+    'The operations center summarises the work of other people, and your reach covers only your own.',
+    'warning',
+    'access',
+    'Open My work to see your own figures.',
+  ),
+  WORK_OPERATIONS_PERIOD_INVALID: entry(
+    400,
+    'Period not valid',
+    'A timeline period must end after it starts and cover at most 93 days.',
+    'warning',
+    'validation',
+    'Choose a shorter period that ends after it starts.',
+  ),
   WORK_DASHBOARD_ROLE_FORBIDDEN: entry(
     403,
     'Dashboard not available',

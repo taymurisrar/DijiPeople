@@ -7,6 +7,7 @@ import { BlockersManager } from "../_components/blockers-manager";
 import {
   BLOCKER_STATUSES,
   buildBlockersQuery,
+  parseBlockerDrill,
   type BlockerPage,
   type BlockerStatus,
 } from "../_lib/blockers";
@@ -21,6 +22,10 @@ export default async function BlockersPage({
     status?: string;
     mine?: string;
     overdue?: string;
+    ownerEmployeeId?: string;
+    workOwnerEmployeeId?: string;
+    cause?: string;
+    raisedTo?: string;
   }>;
 }) {
   const user = await requireSessionUser("/work/blockers");
@@ -37,6 +42,7 @@ export default async function BlockersPage({
       : ("OPEN" as const),
     mine: params.mine === "true",
     overdue: params.overdue === "true",
+    ...parseBlockerDrill(params),
   };
   const [page, people, teamRows] = await Promise.all([
     apiRequestJson<BlockerPage>(

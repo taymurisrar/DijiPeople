@@ -33,6 +33,7 @@ export async function workRequest<T>(
     | "work-shift-swaps"
     | "work-utilization"
     | "work-dashboards"
+    | "work-operations"
     | "labor-rates"
     | "work-labor-cost"
     | "work-planning"

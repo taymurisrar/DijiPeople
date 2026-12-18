@@ -20,7 +20,7 @@ import {
 } from "../_lib/dashboards";
 import { workRequest } from "../_lib/work-client";
 
-function Tile({ tile }: { tile: DashboardTile }) {
+export function Tile({ tile }: { tile: DashboardTile }) {
   const unavailable = tile.state === "UNAVAILABLE";
   return (
     <article

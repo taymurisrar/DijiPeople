@@ -295,6 +295,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/work/duties` | `apps/web/app/(authenticated)/work/duties/page.tsx` | _bespoke_ | — |
 | `/work/labor-cost` | `apps/web/app/(authenticated)/work/labor-cost/page.tsx` | _bespoke_ | — |
 | `/work/meetings` | `apps/web/app/(authenticated)/work/meetings/page.tsx` | _bespoke_ | — |
+| `/work/operations` | `apps/web/app/(authenticated)/work/operations/page.tsx` | _bespoke_ | — |
 | `/work/overview` | `apps/web/app/(authenticated)/work/overview/page.tsx` | _bespoke_ | — |
 | `/work/planning` | `apps/web/app/(authenticated)/work/planning/page.tsx` | _bespoke_ | — |
 | `/work/quality` | `apps/web/app/(authenticated)/work/quality/page.tsx` | _bespoke_ | — |

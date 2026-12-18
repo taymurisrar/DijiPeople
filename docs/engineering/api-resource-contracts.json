@@ -1171,6 +1171,13 @@
       "classifiedBy": "DP-MASTER WP-18.S1: role dashboards, aggregates computed live from the list services"
     },
     {
+      "controller": "services/api/src/modules/work-operations/work-operations.controller.ts",
+      "type": "read-only",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-18.S2: executive operations center, overview, accountability, health alerts, timeline and forecast read live from the list services"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/work-utilization.controller.ts",
       "type": "read-only",
       "requires": [],
