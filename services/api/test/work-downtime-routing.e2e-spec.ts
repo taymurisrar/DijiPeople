@@ -1451,14 +1451,6 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       expect(
         sources.body.rows.filter((r: { kind: string }) => r.kind === 'DOWNTIME'),
       ).toHaveLength(0);
-      // The summary counts confirmed outage time only.
-      const summary = await call(hana, 'get', `/work-downtime/summary?${PERIOD}`);
-      const before = summary.body.events as number;
-      expect(
-        (await prisma.workDowntimeEvent.count({
-          where: { tenantId, status: 'ACTIVE', reviewStatus: 'CONFIRMED' },
-        })),
-      ).toBe(before);
     });
 
     it('the reporter sees their own reports and status; others see none of them', async () => {
@@ -1487,7 +1479,7 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       expect(own.status).toBe(403);
       expect(own.body.code ?? own.body.errorCode).toBe('WORK_DOWNTIME_SELF_REVIEW');
       expect(
-        (await call(mia, 'post', `/work-downtime/${miaReport}/reject`, { note: 'no' })).status,
+        (await call(mia, 'post', `/work-downtime/${miaReport}/reject`, { note: 'Not accurate' })).status,
       ).toBe(403);
       // The employee holds no manage privilege.
       expect(
@@ -1512,7 +1504,54 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       ).toBe(201);
     });
 
+    it('a pending report that names a reviewer cannot be reviewed by them, whoever filed it', async () => {
+      // Defence in depth: the API only writes self-reports, but the rule must hold on the
+      // row itself. Eli filed it; it names Mia.
+      const seeded = await prisma.workDowntimeEvent.create({
+        data: {
+          tenantId,
+          assetName: 'Seeded',
+          kind: 'OTHER',
+          reason: 'Names the reviewer',
+          startsAt: new Date(at('2026-03-11', '08:00')),
+          endsAt: new Date(at('2026-03-11', '09:00')),
+          reviewStatus: 'PENDING_REVIEW',
+          affectedEmployeeIds: [emp.mia],
+          reportedById: eli.id,
+        },
+        select: { id: true },
+      });
+      const res = await call(mia, 'post', `/work-downtime/${seeded.id}/confirm`, {});
+      expect(res.status).toBe(403);
+      expect(res.body.code ?? res.body.errorCode).toBe('WORK_DOWNTIME_SELF_REVIEW');
+      // ...and the reverse: Mia filed it, naming someone else.
+      const filed = await prisma.workDowntimeEvent.create({
+        data: {
+          tenantId,
+          assetName: 'Seeded',
+          kind: 'OTHER',
+          reason: 'Filed by the reviewer',
+          startsAt: new Date(at('2026-03-11', '10:00')),
+          endsAt: new Date(at('2026-03-11', '11:00')),
+          reviewStatus: 'PENDING_REVIEW',
+          affectedEmployeeIds: [emp.eli],
+          reportedById: mia.id,
+        },
+          select: { id: true },
+      });
+      expect(
+        (await call(mia, 'post', `/work-downtime/${filed.id}/reject`, { note: 'Not accurate' })).status,
+      ).toBe(403);
+    });
+
     it('confirming removes capacity once, by the union with an overlapping recorded outage', async () => {
+      // The summary counts confirmed outage time only: the pending report is not in it.
+      const summaryOf = async () =>
+        (await call(hana, 'get', `/work-downtime/summary?${PERIOD}`)).body as {
+          events: number;
+          totalMinutes: number;
+        };
+      const beforeSummary = await summaryOf();
       const confirmed = await call(hana, 'post', `/work-downtime/${eliReport}/confirm`, {
         note: 'Seen on the floor',
       });
@@ -1525,6 +1564,11 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
         capacityMinutes: 2280,
         downtimeMinutes: 120,
       });
+      const afterSummary = await summaryOf();
+      expect(afterSummary.events).toBe(beforeSummary.events + 1);
+      expect(afterSummary.totalMinutes).toBeGreaterThanOrEqual(
+        beforeSummary.totalMinutes,
+      );
       await record(hana, {
         startsAt: at('2026-03-04', '11:00'),
         endsAt: at('2026-03-04', '13:00'),
@@ -1571,6 +1615,9 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       const id = second.body.id as string;
       expect(
         (await call(maya, 'post', `/work-downtime/${id}/reject`, {})).status,
+      ).toBe(400);
+      expect(
+        (await call(maya, 'post', `/work-downtime/${id}/reject`, { note: 'no' })).status,
       ).toBe(400);
       // Maya manages Eli's unit, so a manager in reach may decide.
       const rejected = await call(maya, 'post', `/work-downtime/${id}/reject`, {
