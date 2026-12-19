@@ -2141,6 +2141,9 @@ model Tenant {
   workQualityDefectCategories     WorkQualityDefectCategory[]
   workQualitySamplingPlans        WorkQualitySamplingPlan[]
   workQualityReviews              WorkQualityReview[]
+  workIncidents                   WorkIncident[]
+  workIncidentActions             WorkIncidentAction[]
+  workServiceFeedback             WorkServiceFeedback[]
   dailyUpdatePolicy               DailyUpdatePolicy?
   dutyTemplates                   DutyTemplate[]
   dailyUpdateScopes               DailyUpdateScopePolicy[]
@@ -15605,6 +15608,8 @@ model WorkItem {
   ownerChanges         WorkItemOwnerChange[]
   blockers             WorkItemBlocker[]
   qualityReviews       WorkQualityReview[]
+  incidents            WorkIncident[]
+  serviceFeedback      WorkServiceFeedback[]
   owner                Employee?        @relation("WorkItemOwner", fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
   project              Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
   parent               WorkItem?        @relation("WorkItemSubtasks", fields: [parentId], references: [id], onDelete: SetNull)
@@ -16100,6 +16105,7 @@ model WorkDowntimeEvent {
   tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   asset               WorkAsset?         @relation(fields: [assetId], references: [id], onDelete: SetNull)
   maintenance         WorkAssetMaintenance[]
+  incidents           WorkIncident[]
 
   @@index([tenantId, status, startsAt])
   @@index([tenantId, scheduleId, status])
@@ -16165,6 +16171,7 @@ model WorkAsset {
   assignments     WorkAssetAssignment[]
   maintenance     WorkAssetMaintenance[]
   downtimeEvents  WorkDowntimeEvent[]
+  incidents       WorkIncident[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -16377,6 +16384,178 @@ model WorkQualityReview {
   @@index([tenantId, subjectEmployeeId, status])
   @@index([tenantId, planId, status])
 }
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-37.S2. Operational incident and hazard records, access-scoped
+// investigations, corrective/preventive actions (CAPA) and service feedback.
+//
+// Not a clinical, manufacturing-execution or legal case system. A report is
+// never deleted: it is WITHDRAWN/VOIDED with a reason, so nobody can make a
+// report disappear to improve a figure. Employee ids are plain strings checked
+// by the service (as WorkDowntimeEvent does), so this adds no relation to the
+// large Employee model.
+// ---------------------------------------------------------------------------
+
+enum WorkIncidentKind {
+  INCIDENT
+  HAZARD
+  NEAR_MISS
+}
+
+enum WorkIncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkIncidentStatus {
+  /// Reported; waiting for an investigator.
+  REPORTED
+  INVESTIGATING
+  /// Immutable except for an audited reopen.
+  CLOSED
+  /// Withdrawn or voided with a reason; kept, never deleted, out of every figure.
+  VOIDED
+}
+
+enum WorkIncidentActionKind {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum WorkIncidentActionStatus {
+  OPEN
+  /// The owner says it is done; it counts for nothing until someone else verifies it.
+  COMPLETED
+  VERIFIED
+  /// Closed with an evidence note. Immutable except for an audited reopen.
+  CLOSED
+  CANCELLED
+}
+
+enum WorkServiceFeedbackStatus {
+  NEW
+  ACKNOWLEDGED
+}
+
+model WorkIncident {
+  id                       String                @id @default(uuid())
+  tenantId                 String
+  kind                     WorkIncidentKind
+  severity                 WorkIncidentSeverity
+  title                    String
+  description              String
+  occurredAt               DateTime
+  /// Work site the event happened at (plain id, validated by the service).
+  locationId               String?
+  workItemId               String?
+  assetId                  String?
+  downtimeEventId          String?
+  /// Who reported it. Kept so a reporter can follow their own report; NEVER returned to
+  /// anyone else when `anonymous`, and returned to investigators and managers only when not.
+  reporterEmployeeId       String
+  anonymous                Boolean               @default(false)
+  status                   WorkIncidentStatus    @default(REPORTED)
+  investigatorEmployeeId   String?
+  investigatorAssignedAt   DateTime?
+  investigatorAssignedById String?
+  findings                 String?
+  rootCause                String?
+  /// Reuses the downtime vocabulary: worker-controllable vs team, management or external.
+  rootCauseClass           WorkBlockerCause?
+  closedAt                 DateTime?
+  closedById               String?
+  closureNote              String?
+  reopenCount              Int                   @default(0)
+  voidedAt                 DateTime?
+  voidedById               String?
+  voidReason               String?
+  voidedByReporter         Boolean               @default(false)
+  /// Compare-and-set counter for every transition.
+  version                  Int                   @default(0)
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+  tenant                   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workItem                 WorkItem?             @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+  asset                    WorkAsset?            @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  downtimeEvent            WorkDowntimeEvent?    @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  actions                  WorkIncidentAction[]
+  feedback                 WorkServiceFeedback[]
+
+  @@index([tenantId, status, occurredAt])
+  @@index([tenantId, reporterEmployeeId])
+  @@index([tenantId, investigatorEmployeeId, status])
+  @@index([tenantId, severity, status])
+  @@index([tenantId, assetId])
+  @@index([tenantId, workItemId])
+}
+
+/// A corrective or preventive action raised by an investigation. The owner completes it; a
+/// DIFFERENT person verifies it; closure records the evidence. Nothing is deleted.
+model WorkIncidentAction {
+  id               String                   @id @default(uuid())
+  tenantId         String
+  incidentId       String
+  kind             WorkIncidentActionKind
+  title            String
+  description      String?
+  ownerEmployeeId  String
+  dueDate          DateTime
+  status           WorkIncidentActionStatus @default(OPEN)
+  completedAt      DateTime?
+  completedById    String?
+  completionNote   String?
+  verifiedAt       DateTime?
+  verifiedById     String?
+  verificationNote String?
+  closedAt         DateTime?
+  closedById       String?
+  /// The evidence the action did what it was raised to do.
+  closureNote      String?
+  cancelReason     String?
+  reopenCount      Int                      @default(0)
+  version          Int                      @default(0)
+  createdById      String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  tenant           Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  incident         WorkIncident             @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, dueDate])
+  @@index([tenantId, ownerEmployeeId, status])
+  @@index([tenantId, incidentId])
+}
+
+/// Feedback about the service delivered (a customer, a colleague, a site visitor), recorded by
+/// an employee. Optionally linked to the work it concerned or to an incident it led to.
+model WorkServiceFeedback {
+  id                   String                    @id @default(uuid())
+  tenantId             String
+  /// 1 (poor) to 5 (excellent), enforced by a check constraint in the migration.
+  rating               Int
+  category             String?
+  comment              String
+  workItemId           String?
+  incidentId           String?
+  recordedByEmployeeId String
+  anonymous            Boolean                   @default(false)
+  status               WorkServiceFeedbackStatus @default(NEW)
+  acknowledgedAt       DateTime?
+  acknowledgedById     String?
+  acknowledgeNote      String?
+  version              Int                       @default(0)
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  tenant               Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workItem             WorkItem?                 @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+  incident             WorkIncident?             @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, recordedByEmployeeId])
+  @@index([tenantId, workItemId])
+}
+
 
 enum WorkBlockerCategory {
   WAITING_ON_PERSON

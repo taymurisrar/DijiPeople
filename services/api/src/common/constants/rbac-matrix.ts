@@ -78,6 +78,7 @@ export const ENTITY_KEYS = {
   WORK_DOWNTIME: 'work-downtime',
   // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
   WORK_QUALITY: 'work-quality',
+  WORK_INCIDENTS: 'work-incidents',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -324,6 +325,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.WORK_QUALITY,
     label: 'Work Quality',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_INCIDENTS,
+    label: 'Work Incidents',
     category: 'Operations',
   },
   {
@@ -695,6 +701,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     }),
   },
   [ROLE_KEYS.SYSTEM_CUSTOMIZER]: matrix(SecurityAccessLevel.NONE, {
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'user-preferences:READ': SecurityAccessLevel.SELF,
     'user-preferences:WRITE': SecurityAccessLevel.SELF,
     'tenant-settings-resolved:READ': SecurityAccessLevel.TENANT,
@@ -751,6 +759,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-downtime:READ': SecurityAccessLevel.TENANT,
     // WP-37.S1: the CEO reads quality figures across the tenant; reviewing stays below.
     'work-quality:READ': SecurityAccessLevel.TENANT,
+    // WP-37.S2: the CEO reads incident records across the tenant and reports like anyone.
+    'work-incidents:READ': SecurityAccessLevel.TENANT,
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
     // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
     'project-costs:READ': SecurityAccessLevel.TENANT,
   }),
@@ -780,6 +791,11 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // rubrics and plans stays with HR and the administrators.
     'work-quality:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'work-quality:APPROVE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-37.S2: a manager reads their reporting line's incidents and investigates those
+    // assigned to them; assigning, verifying and closing stays with HR and administrators.
+    'work-incidents:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-incidents:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'attendance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -944,8 +960,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-quality:READ': SecurityAccessLevel.ORGANIZATION,
     'work-quality:APPROVE': SecurityAccessLevel.ORGANIZATION,
     'work-quality:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:WRITE': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
   }),
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
     // still scoped by the data source’s own entity (candidates, employees,
     // attendance...), so this widens the surface, never the data.
@@ -971,6 +993,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'hierarchy:READ': SecurityAccessLevel.BUSINESS_UNIT,
   }),
   [ROLE_KEYS.PAYROLL_MANAGER]: matrix(SecurityAccessLevel.NONE, {
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
     // tenant logo, which is served through the documents route (DP-QA-016); this
     // was the one role holding no documents access at all.
@@ -1094,6 +1118,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'hierarchy:READ': SecurityAccessLevel.SELF,
     // Reports their own downtime for review; the service refuses any other person.
     'work-downtime:CREATE': SecurityAccessLevel.SELF,
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
     // update-feed the installed agent checks (TASK-0025). The AGENT read
     // privilege pairs with the `appDownloads.read` legacy key granted below;
@@ -1504,6 +1530,9 @@ export function matrixPrivilegeToPermissionKey(
     'hierarchy:manage': 'hierarchy.update',
     // WP-37.S1: the review act is named for what it is, not for the matrix action.
     'work-quality:approve': 'work-quality.review',
+    // WP-37.S2: named for the act, not the matrix action.
+    'work-incidents:create': 'work-incidents.report',
+    'work-incidents:write': 'work-incidents.investigate',
     // Self-reported downtime: named for the act, not the matrix action.
     'work-downtime:create': 'work-downtime.report',
     'leave-requests:read': 'leave-requests.read',

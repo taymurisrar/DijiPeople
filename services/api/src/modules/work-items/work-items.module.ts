@@ -12,6 +12,8 @@ import { WorkAssetsController } from './work-assets.controller';
 import { WorkAssetsService } from './work-assets.service';
 import { WorkDowntimeController } from './work-downtime.controller';
 import { WorkDowntimeService } from './work-downtime.service';
+import { WorkIncidentsController } from './work-incidents.controller';
+import { WorkIncidentsService } from './work-incidents.service';
 import { WorkQualityController } from './work-quality.controller';
 import { WorkQualityService } from './work-quality.service';
 import { WorkDecisionsController } from './work-decisions.controller';
@@ -43,6 +45,7 @@ import { WorkRosterService } from './work-roster.service';
     WorkDowntimeController,
     WorkAssetsController,
     WorkQualityController,
+    WorkIncidentsController,
     WorkDutiesController,
     WorkDecisionsController,
     WorkDiscussionsController,
@@ -59,6 +62,7 @@ import { WorkRosterService } from './work-roster.service';
     WorkDowntimeService,
     WorkAssetsService,
     WorkQualityService,
+    WorkIncidentsService,
     WorkDutiesService,
     WorkDecisionsService,
     WorkDiscussionsService,

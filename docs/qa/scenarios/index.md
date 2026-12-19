@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 554** · automated: 462 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 555** · automated: 463 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -566,5 +566,6 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-WORK-009](../../../docs/qa/scenarios/QA-WORK-009-quality-reviews-are-submitted-waived-and-drawn-from-a-plan-t.md) | Quality reviews are submitted, waived and drawn from a plan through the UI and the figures follow | work-management | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ab-work-modules-journeys.spec.ts` | BUG-4789 | REG-746 |
 | [QA-WORK-010](../../../docs/qa/scenarios/QA-WORK-010-the-operations-center-shows-blocked-and-past-due-work-alerts.md) | The operations center shows blocked and past-due work, alerts and a person timeline that reconcile to the API | work-management | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ab-work-modules-journeys.spec.ts` | — | — |
 | [QA-WORK-011](../../../docs/qa/scenarios/QA-WORK-011-project-planning-shows-the-retainer-period-and-skill-coverag.md) | Project planning shows the retainer period and skill coverage without a blocking error modal for a refused optional read | work-management | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ab-work-modules-journeys.spec.ts` | BUG-4788 | REG-745 |
+| [QA-WORK-012](../../../docs/qa/scenarios/QA-WORK-012-a-reporter-cannot-be-suppressed-reports-are-withdrawn-or-voi.md) | A reporter cannot be suppressed: reports are withdrawn or voided with a reason, anonymity holds, and no action verifies itself | work-incidents | E2E | HIGH | AUTOMATED | `services/api/test/work-incidents.e2e-spec.ts` | — | — |
 | [QA-WORKFLOW-001](../../../docs/qa/scenarios/QA-WORKFLOW-001-workflow-run-history-renders-for-a-workflow-that-has-runs-se.md) | Workflow run history renders for a workflow that has runs (server component boundary) | approvals | BROWSER_E2E | HIGH | PARTIAL | `apps/web/app/(authenticated)/settings/approvals/_components/workflow-run-history.spec.ts` | BUG-4775 | REG-731 |
 | [QA-WORKFLOW-002](../../../docs/qa/scenarios/QA-WORKFLOW-002-workflow-event-commits-or-rolls-back-with-the-producer-trans.md) | Workflow event commits or rolls back with the producer transaction | outbox | INTEGRATION | MEDIUM | AUTOMATED | `services/api/test/workflow-transactional-enqueue.e2e-spec.ts` | BUG-4783 | REG-741 |

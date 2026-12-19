@@ -214,6 +214,14 @@ export const PERMISSION_KEYS = {
   WORK_QUALITY_READ: 'work-quality.read',
   WORK_QUALITY_REVIEW: 'work-quality.review',
   WORK_QUALITY_MANAGE: 'work-quality.manage',
+  // DP-MASTER WP-37.S2: operational incident and hazard records. Reporting is open to
+  // every employee (and cannot be taken away by a reader); reading follows each reader's
+  // employee access level; investigating is for an assigned investigator; assigning,
+  // verifying and closing is a managerial act.
+  WORK_INCIDENTS_REPORT: 'work-incidents.report',
+  WORK_INCIDENTS_READ: 'work-incidents.read',
+  WORK_INCIDENTS_INVESTIGATE: 'work-incidents.investigate',
+  WORK_INCIDENTS_MANAGE: 'work-incidents.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2024,6 +2032,30 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage work quality',
     description:
       'Author quality rubrics, defect categories and sampling plans, and draw a sample.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
+    name: 'Report work incidents and hazards',
+    description:
+      'Report an incident, hazard or near miss, record service feedback, follow your own reports and complete corrective actions assigned to you.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_READ,
+    name: 'Read work incidents',
+    description:
+      'View incident and hazard records, corrective actions and service feedback for the people within your access scope. The reporter of an anonymous report is never shown.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_INVESTIGATE,
+    name: 'Investigate work incidents',
+    description:
+      'Record findings and root cause on incidents assigned to you, and raise corrective and preventive actions.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_MANAGE,
+    name: 'Manage work incidents',
+    description:
+      'Assign investigators, verify and close corrective actions and incidents, reopen them and void a report with a reason.',
   },
   {
     key: PERMISSION_KEYS.PROJECT_COSTS_READ,
