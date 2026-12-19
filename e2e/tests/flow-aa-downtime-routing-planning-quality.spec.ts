@@ -58,7 +58,7 @@ async function checkWidths(page: Page, what: string, settle: () => Promise<unkno
     const sideways = await scrollsSideways(page);
     const offenders = sideways
       ? await page.evaluate(() =>
-          [...document.querySelectorAll('body *')]
+          Array.from(document.querySelectorAll('body *'))
             .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 || el.scrollWidth > el.clientWidth + 1)
             .slice(0, 8)
             .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} right=${Math.round(el.getBoundingClientRect().right)} sw=${el.scrollWidth} cw=${el.clientWidth}`),
