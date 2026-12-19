@@ -33,6 +33,7 @@ import { validateWorkloadPeriod } from "../_lib/project-work";
 import { workRequest } from "../_lib/work-client";
 import {
   DowntimeDialogs,
+  type AssetOption,
   type DowntimePending,
   type ScheduleOption,
 } from "./downtime-dialogs";
@@ -55,11 +56,13 @@ const STATUS_OPTIONS = [
  * as not determined, never guessed.
  */
 export function DowntimeManager({
+  assets,
   canManage,
   initialPage,
   people,
   schedules,
 }: {
+  assets: AssetOption[];
   canManage: boolean;
   initialPage: DowntimePage;
   people: PersonOption[];
@@ -352,6 +355,7 @@ export function DowntimeManager({
       </section>
 
       <DowntimeDialogs
+        assets={assets}
         onCauseRefused={(id) => setCauseRefused((current) => new Set(current).add(id))}
         onClose={() => setPending(null)}
         onDone={refresh}

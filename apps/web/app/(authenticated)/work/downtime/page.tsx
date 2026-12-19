@@ -8,6 +8,7 @@ import { buildDowntimeQuery, type DowntimePage } from "../_lib/downtime";
 import { loadEmployeeOptions } from "../_lib/employee-options";
 
 type ScheduleRow = { id: string; name: string };
+type AssetRow = { id: string; key: string; name: string };
 
 export default async function DowntimePage() {
   const user = await requireSessionUser("/work/downtime");
@@ -15,7 +16,7 @@ export default async function DowntimePage() {
     return <AccessDeniedState />;
   }
 
-  const [page, people, schedules] = await Promise.all([
+  const [page, people, schedules, assets] = await Promise.all([
     apiRequestJson<DowntimePage>(
       `/work-downtime?${buildDowntimeQuery({ status: "ACTIVE" })}`,
     ),
@@ -28,6 +29,10 @@ export default async function DowntimePage() {
         Array.isArray(response) ? response : (response.items ?? []),
       )
       .catch((): ScheduleRow[] => []),
+    // The register picker is optional: an account without access just types the name.
+    apiRequestJson<{ items?: AssetRow[] }>("/work-assets?status=ACTIVE&take=100")
+      .then((response) => response.items ?? [])
+      .catch((): AssetRow[] => []),
   ]);
 
   return (
@@ -41,6 +46,7 @@ export default async function DowntimePage() {
         </h2>
       </section>
       <DowntimeManager
+        assets={assets}
         canManage={hasPermission(
           user.permissionKeys,
           PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,

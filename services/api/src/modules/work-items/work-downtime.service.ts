@@ -9,6 +9,7 @@ import {
   Prisma,
   SecurityPrivilege,
   WorkBlockerCause,
+  WorkAssetStatus,
   WorkDowntimeKind,
   WorkDowntimeStatus,
 } from '@prisma/client';
@@ -62,6 +63,7 @@ const SELECT = {
   id: true,
   assetName: true,
   assetCode: true,
+  assetId: true,
   kind: true,
   cause: true,
   causeSetById: true,
@@ -234,6 +236,26 @@ export class WorkDowntimeService {
       }
     }
 
+    // A register asset wins over free text: the name and code are a snapshot of it, so
+    // history reads the same after a rename, and a retired asset takes no new outage.
+    let assetName = dto.assetName?.trim() ?? '';
+    let assetCode: string | null = dto.assetCode?.trim() || null;
+    if (dto.assetId) {
+      const asset = await this.prisma.workAsset.findFirst({
+        where: { id: dto.assetId, tenantId: user.tenantId },
+        select: { id: true, key: true, name: true, status: true },
+      });
+      if (!asset) problem('WORK_DOWNTIME_ASSET_INVALID', 'Asset not found.');
+      if (asset.status !== WorkAssetStatus.ACTIVE) {
+        throw new ConflictException({
+          code: 'WORK_ASSET_RETIRED',
+          message: 'A retired asset takes no new outage.',
+        });
+      }
+      assetName = asset.name;
+      assetCode = asset.key;
+    }
+
     const explicit = [...new Set(dto.employeeIds ?? [])];
     if (explicit.length) {
       const reach = await this.reachableIds(user, explicit);
@@ -287,8 +309,9 @@ export class WorkDowntimeService {
       const created = await tx.workDowntimeEvent.create({
         data: {
           tenantId: user.tenantId,
-          assetName: dto.assetName.trim(),
-          assetCode: dto.assetCode?.trim() || null,
+          assetName,
+          assetCode,
+          assetId: dto.assetId ?? null,
           kind: dto.kind as WorkDowntimeKind,
           reason: dto.reason.trim(),
           startsAt,
@@ -327,6 +350,7 @@ export class WorkDowntimeService {
           : []),
         ...(query.kind ? [{ kind: query.kind as WorkDowntimeKind }] : []),
         ...(query.scheduleId ? [{ scheduleId: query.scheduleId }] : []),
+        ...(query.assetId ? [{ assetId: query.assetId }] : []),
         ...(query.ongoing === true
           ? [{ endsAt: null, status: WorkDowntimeStatus.ACTIVE }]
           : []),
@@ -548,7 +572,15 @@ export class WorkDowntimeService {
           },
         ],
       },
-      select: { cause: true, kind: true, startsAt: true, endsAt: true },
+      select: {
+        cause: true,
+        kind: true,
+        startsAt: true,
+        endsAt: true,
+        assetId: true,
+        assetName: true,
+        assetCode: true,
+      },
       take: SUMMARY_ROW_LIMIT,
     });
     const now = Date.now();
@@ -573,6 +605,39 @@ export class WorkDowntimeService {
         }))
         .sort((a, b) => b.minutes - a.minutes);
     };
+    // Optional: outage time per register asset, each the union of its own intervals.
+    // Outages named only in free text are one UNLINKED group, never guessed into assets.
+    const byAsset = () => {
+      const map = new Map<
+        string,
+        {
+          assetId: string | null;
+          name: string;
+          code: string | null;
+          iv: Interval[];
+        }
+      >();
+      for (const r of rows) {
+        const key = r.assetId ?? 'UNLINKED';
+        const entry = map.get(key) ?? {
+          assetId: r.assetId,
+          name: r.assetId ? r.assetName : 'Not in the register',
+          code: r.assetId ? r.assetCode : null,
+          iv: [],
+        };
+        entry.iv.push(clip(r));
+        map.set(key, entry);
+      }
+      return [...map.values()]
+        .map((e) => ({
+          assetId: e.assetId,
+          name: e.name,
+          code: e.code,
+          events: e.iv.length,
+          minutes: totalMinutes(mergeIntervals(e.iv)),
+        }))
+        .sort((a, b) => b.minutes - a.minutes);
+    };
     return {
       period: { from: from.toISOString(), to: to.toISOString() },
       definition: {
@@ -585,6 +650,7 @@ export class WorkDowntimeService {
       totalMinutes: totalMinutes(mergeIntervals(rows.map(clip))),
       byCause: group('cause'),
       byKind: group('kind'),
+      ...(query.byAsset ? { byAsset: byAsset() } : {}),
       truncated: rows.length === SUMMARY_ROW_LIMIT,
     };
   }

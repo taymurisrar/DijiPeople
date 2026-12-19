@@ -284,6 +284,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/timesheets/approvals` | `apps/web/app/(authenticated)/timesheets/approvals/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/new` | `apps/web/app/(authenticated)/timesheets/new/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/work` | `apps/web/app/(authenticated)/work/page.tsx` | _bespoke_ | — |
+| `/work/assets` | `apps/web/app/(authenticated)/work/assets/page.tsx` | _bespoke_ | — |
 | `/work/blockers` | `apps/web/app/(authenticated)/work/blockers/page.tsx` | _bespoke_ | — |
 | `/work/contributions` | `apps/web/app/(authenticated)/work/contributions/page.tsx` | _bespoke_ | — |
 | `/work/contributions/review` | `apps/web/app/(authenticated)/work/contributions/review/page.tsx` | _bespoke_ | — |
