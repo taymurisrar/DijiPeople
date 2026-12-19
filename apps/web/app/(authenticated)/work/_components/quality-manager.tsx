@@ -7,6 +7,7 @@ import { Button } from "@/app/components/ui/button";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import { DateField, SelectField } from "@/app/components/ui/form-control";
 import { StatusPill } from "@/app/components/ui/status-pill";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import { formatDate } from "@/lib/formatting-context";
 import { defaultBlockerPeriod } from "../_lib/blockers";
 import { validateWorkloadPeriod } from "../_lib/project-work";
@@ -56,6 +57,9 @@ export function QualityManager({
   initialReviews: ReviewsPage;
   plans: QualityPlan[];
 }) {
+  // The tenant context is passed explicitly: the module default is installed by an effect, so
+  // the server would otherwise render a different date format than the browser (BUG-4789).
+  const formattingContext = useFormattingContext();
   const [period, setPeriod] = useState(() => defaultBlockerPeriod());
   const [groupBy, setGroupBy] = useState("");
   const [metrics, setMetrics] = useState<QualityMetrics | null>(null);
@@ -157,7 +161,7 @@ export function QualityManager({
       header: "Sampled",
       sortable: true,
       sortAccessor: (row) => row.createdAt,
-      render: (row) => formatDate(row.createdAt),
+      render: (row) => formatDate(row.createdAt, formattingContext),
     },
     {
       key: "actions",

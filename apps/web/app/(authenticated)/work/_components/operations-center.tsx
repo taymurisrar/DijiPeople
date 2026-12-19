@@ -57,7 +57,7 @@ function useSection<T>(path: string | null, resource = "work-operations" as cons
     const mine = ++ticket.current;
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
-      const data = await workRequest<T>(resource, path);
+      const data = await workRequest<T>(resource, path, { inline: true });
       if (mine === ticket.current) {
         setState({ data, loading: false, error: null, refused: false });
       }

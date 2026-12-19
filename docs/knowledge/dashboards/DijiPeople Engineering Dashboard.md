@@ -9,9 +9,9 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 258 |
+| Open total | 260 |
 | Blocked | 4 |
-| Awaiting a product decision | 17 |
+| Awaiting a product decision | 18 |
 | Deferred | 128 |
 | Completed | 450 |
 | Awaiting Architect triage | 5 |
@@ -95,6 +95,7 @@
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
 | [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
+| [[ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and|ITEM-0258]] | Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy | PRODUCT_DECISION | LOW | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
 | [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] | Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint | FOLLOW_UP | — | PRODUCT_DECISION | platform-monitoring | PRODUCT_DECISION |
 | [[ITEM-0223-decide-which-lifecycle-events-the-platform-must-emit-to-the-|ITEM-0223]] | Decide which lifecycle events the platform must emit to the Events stream | PRODUCT_DECISION | — | PRODUCT_DECISION | platform-events | PRODUCT_DECISION |
@@ -595,6 +596,7 @@
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe|BUG-4785]] | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
+| [[BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio|BUG-4788]] | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-0018-bulk-lead-delete-is-unreachable-for-every-role|BUG-0018]] | Bulk lead delete is unreachable for every role, including SUPER_ADMIN | AUTHORIZATION | LOW | VERIFIED | api:platform-auth, api:super-admin | DONE |
 | [[BUG-0023-testing-architecture-context-claims-two-e2e-specs-do-not-exist|BUG-0023]] | The testing-architecture context claims two e2e specs do not exist | DOCUMENTATION | LOW | VERIFIED | .agent/context | DONE |
 | [[BUG-0024-start-onboarding-api-and-proxy-have-no-caller|BUG-0024]] | The start-onboarding API endpoint and its proxy have no caller | BUG | LOW | VERIFIED | apps/admin, api:super-admin | DONE |
@@ -639,6 +641,7 @@
 | [[BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th|BUG-4439]] | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | FIXED | apps/admin | FIX_NOW |
 | [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
+| [[BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server|BUG-4789]] | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | FIXED | app:web | FIX_NOW |
 
 ## Recent QA Runs
 
@@ -826,6 +829,7 @@
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe|BUG-4785]] | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
+| [[BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio|BUG-4788]] | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[ITEM-0009-no-observability-platform-exists|ITEM-0009]] | No observability platform exists, so a release cannot be verified from outside | INFRA | MEDIUM | READY | services/api, apps/web, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0020-contract-phase-drop-legacy-plan-pricing-columns|ITEM-0020]] | Contract phase: drop legacy Plan pricing columns | TECH_DEBT | MEDIUM | READY | services/api/prisma, api:super-admin, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0022-governed-publish-and-archive-actions-for-commercial-configur|ITEM-0022]] | Governed publish and archive actions for commercial configuration | FOLLOW_UP | MEDIUM | READY | api:super-admin, apps/admin | PLAN_REQUIRED |
@@ -879,6 +883,7 @@
 | [[BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th|BUG-4439]] | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | FIXED | apps/admin | FIX_NOW |
 | [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
+| [[BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server|BUG-4789]] | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | FIXED | app:web | FIX_NOW |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
 | [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
 | [[ITEM-0225-re-verify-historical-frontend-dto-contract-drift-400s-agains|ITEM-0225]] | Re-verify historical frontend/DTO contract-drift 400s against current DTOs before resolving them | FOLLOW_UP | — | READY | error-logs | PLAN_REQUIRED |
@@ -933,8 +938,8 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 600 |
-| Backlog items | 257 |
+| Bug records | 602 |
+| Backlog items | 258 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |

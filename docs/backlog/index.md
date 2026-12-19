@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**857 records** — 600 bugs under [`docs/bugs/`](../bugs/), 257 non-bug items under [`items/`](items/).
+**860 records** — 602 bugs under [`docs/bugs/`](../bugs/), 258 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,10 +13,10 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 258 |
+| Open (active work) | 260 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 17 |
+| Awaiting a product decision | 18 |
 | Completed / closed | 450 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **50** |
@@ -28,8 +28,8 @@ see [`README.md`](README.md) for why.
 |---|---|
 | CRITICAL | 5 |
 | HIGH | 50 |
-| MEDIUM | 163 |
-| LOW | 34 |
+| MEDIUM | 164 |
+| LOW | 35 |
 
 ## Open by type
 
@@ -37,7 +37,7 @@ see [`README.md`](README.md) for why.
 |---|---|
 | ARCHITECTURE | 1 |
 | AUTHORIZATION | 14 |
-| BUG | 80 |
+| BUG | 81 |
 | DATABASE | 1 |
 | DATA_INTEGRITY | 19 |
 | DOCUMENTATION | 1 |
@@ -51,7 +51,7 @@ see [`README.md`](README.md) for why.
 | TECH_DEBT | 11 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 12 |
-| UX | 62 |
+| UX | 63 |
 
 ## All records by status
 
@@ -61,8 +61,8 @@ see [`README.md`](README.md) for why.
 | IN_PROGRESS | 2 |
 | BLOCKED | 4 |
 | DEFERRED | 128 |
-| PRODUCT_DECISION | 17 |
-| FIXED | 183 |
+| PRODUCT_DECISION | 18 |
+| FIXED | 185 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
@@ -648,6 +648,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4785](../../docs/bugs/BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe.md) | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
 | [BUG-4786](../../docs/bugs/BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa.md) | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | P2 | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [BUG-4787](../../docs/bugs/BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial.md) | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | P2 | FIXED | app:web, app:web | FIX_NOW |
+| [BUG-4788](../../docs/bugs/BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio.md) | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
 | [ITEM-0002](../../docs/backlog/items/ITEM-0002-no-live-api-session-test-harness.md) | Live API session and database proof for admin sign-out | TEST_GAP | MEDIUM | P2 | DONE | services/api, apps/admin | DONE |
 | [ITEM-0003](../../docs/backlog/items/ITEM-0003-tenant-erasure-never-exercised-against-a-database.md) | Tenant erasure has no cross-tenant survival assertion | TEST_GAP | MEDIUM | P2 | DONE | api:tenant-control-plane | DONE |
 | [ITEM-0005](../../docs/backlog/items/ITEM-0005-customeraccount-leadid-has-no-unique-constraint.md) | CustomerAccount.leadId has no unique constraint, so double conversion is unprevented | TECH_DEBT | MEDIUM | P2 | DONE | services/api/prisma, api:super-admin | DONE |
@@ -774,6 +775,7 @@ see [`README.md`](README.md) for why.
 | [ITEM-0108](../../docs/backlog/items/ITEM-0108-decide-whether-the-roughly-one-hour-session-lifetime-is-idle.md) | Decide whether the roughly one-hour session lifetime is idle or absolute | PRODUCT_DECISION | LOW | P2 | READY | api:auth | PLAN_REQUIRED |
 | [ITEM-0201](../../docs/backlog/items/ITEM-0201-platform-runtime-edits-ignore-the-record-version-so-concurre.md) | Platform runtime edits ignore the record version, so concurrent edits silently overwrite each other | TECH_DEBT | LOW | P2 | DONE | api:platform-runtime, apps/admin | DONE |
 | [ITEM-0237](../../docs/backlog/items/ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo.md) | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | P2 | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
+| [ITEM-0258](../../docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md) | Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy | PRODUCT_DECISION | LOW | P2 | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [BUG-0018](../../docs/bugs/BUG-0018-bulk-lead-delete-is-unreachable-for-every-role.md) | Bulk lead delete is unreachable for every role, including SUPER_ADMIN | AUTHORIZATION | LOW | P3 | VERIFIED | api:platform-auth, api:super-admin | DONE |
 | [BUG-0023](../../docs/bugs/BUG-0023-testing-architecture-context-claims-two-e2e-specs-do-not-exist.md) | The testing-architecture context claims two e2e specs do not exist | DOCUMENTATION | LOW | P3 | VERIFIED | .agent/context | DONE |
 | [BUG-0024](../../docs/bugs/BUG-0024-start-onboarding-api-and-proxy-have-no-caller.md) | The start-onboarding API endpoint and its proxy have no caller | BUG | LOW | P3 | VERIFIED | apps/admin, api:super-admin | DONE |
@@ -837,6 +839,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4439](../../docs/bugs/BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th.md) | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | P3 | FIXED | apps/admin | FIX_NOW |
 | [BUG-4780](../../docs/bugs/BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p.md) | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | P3 | FIXED | api:work-items | FIX_NOW |
 | [BUG-4782](../../docs/bugs/BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected.md) | A downtime event could name a deleted employee as affected | BUG | LOW | P3 | FIXED | api:work-items | FIX_NOW |
+| [BUG-4789](../../docs/bugs/BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server.md) | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | P3 | FIXED | app:web | FIX_NOW |
 | [ITEM-0007](../../docs/backlog/items/ITEM-0007-should-duplicate-website-leads-be-deduplicated.md) | Product decision — should duplicate website leads be deduplicated? | PRODUCT_DECISION | LOW | P3 | DONE | api:leads, apps/landing | DONE |
 | [ITEM-0008](../../docs/backlog/items/ITEM-0008-customeraccount-has-no-origin-channel.md) | Product decision — CustomerAccount carries no origin channel | PRODUCT_DECISION | LOW | P3 | DONE | services/api/prisma, api:super-admin | DONE |
 | [ITEM-0011](../../docs/backlog/items/ITEM-0011-framework-validation-should-catch-absence-claims.md) | Framework validation should catch false absence claims in context documents | TECH_DEBT | LOW | P3 | DONE | .agent/context, scripts | DONE |

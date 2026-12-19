@@ -74,11 +74,15 @@ export function ProjectPlanningManager({
         workRequest<RetainerConsumption>(
           "work-retainers",
           `${base}/consumption`,
+          { inline: true },
         ).catch(() => null),
-        // The value is project-costs.read only: a 403 simply omits the value row.
-        workRequest<RetainerValue>("work-labor-cost", `${base}/retainer`).catch(
-          () => null,
-        ),
+        // The value is project-costs.read only: a 403 simply omits the value row, and
+        // must not raise the blocking error modal (BUG-4788).
+        workRequest<RetainerValue>(
+          "work-labor-cost",
+          `${base}/retainer`,
+          { inline: true },
+        ).catch(() => null),
       ]);
       setBudget(b);
       setForecast(f);

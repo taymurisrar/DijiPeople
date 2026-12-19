@@ -8252,3 +8252,31 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - the planning width check failed at 390px (719px wide) before the fix; Flow W run 2 failed axe before the Dialog fix. |
 | **Fixed** | 2026-12-19, branch `agent/dp-wp38-res` |
 | **Active** | yes |
+
+### REG-745 - A refused optional read on the planning and operations screens raised a blocking error modal
+
+| | |
+|---|---|
+| **Bug class** | `global-error-modal-on-optional-fetch` |
+| **Module** | `apps/web/app/(authenticated)/work` |
+| **Bug record** | BUG-4788 |
+| **Root cause** | `workRequest` could not send the inline error-handling header, so reads the screen degrades on still escalated a 403 into the global blocking modal. |
+| **Regression test** | `e2e/tests/flow-ab-work-modules-journeys.spec.ts` (planning journey asserts no REFERENCE ID modal after Show planning as a manager) |
+| **Scenario** | QA-WORK-011 |
+| **Fails without the fix** | Yes - the first Flow AB run failed with the modal intercepting the Show planning click. |
+| **Fixed** | 2026-12-19, branch `agent/dp-journeys` |
+| **Active** | yes |
+
+### REG-746 - Quality list and asset register rendered a server date format different from the tenant format
+
+| | |
+|---|---|
+| **Bug class** | `ssr-formatting-context-missing` |
+| **Module** | `apps/web/app/(authenticated)/work` |
+| **Bug record** | BUG-4789 |
+| **Root cause** | A client component formatted a date during render with the module default context, which an effect installs and the server therefore lacks. |
+| **Regression test** | `e2e/tests/flow-ab-work-modules-journeys.spec.ts` (every journey fails on a console error, which includes a hydration mismatch) |
+| **Scenario** | QA-WORK-009 |
+| **Fails without the fix** | Yes - run 5 failed on the hydration error with the diff 12/19/2026 against Dec 19, 2026. |
+| **Fixed** | 2026-12-19, branch `agent/dp-journeys` |
+| **Active** | yes |

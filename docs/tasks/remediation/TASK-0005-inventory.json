@@ -6,7 +6,7 @@
   "discovery_source_head": "00511803ebb0e1343ff35535996df1af98c95834",
   "reconciliation_base_head": "d919e1aab71807e6c6df972ebe09226660aac614",
   "inventory_summary": {
-    "total_records": 857,
+    "total_records": 860,
     "bugs": 118,
     "backlog_items": 76,
     "open_bucket": 4,
@@ -26742,6 +26742,91 @@
       "verification_result": "NOT_VERIFIED"
     },
     {
+      "record_id": "BUG-4788",
+      "type": "UX",
+      "title": "Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design",
+      "severity": "MEDIUM",
+      "priority": "P2",
+      "current_status": "FIXED",
+      "architect_disposition": "FIX_NOW",
+      "source": {
+        "record_path": "docs/bugs/BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio.md",
+        "provenance": "QA_RUN",
+        "detected_in_sha": "cbce7f01",
+        "created_at": "2026-12-19",
+        "updated_at": "2026-12-19",
+        "resolved_at": ""
+      },
+      "affected_modules": [
+        "apps/web/app/(authenticated)/work"
+      ],
+      "regressions": [
+        "REG-745"
+      ],
+      "qa_scenarios": [
+        "QA-WORK-011"
+      ],
+      "test_plan": [],
+      "current_evidence": {
+        "paths": [
+          "apps/web/app/(authenticated)/work"
+        ],
+        "verification_scope": "See docs/bugs/BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio.md — Evidence, Reproduction and Acceptance Criteria."
+      },
+      "dependencies": {
+        "record_ids": [],
+        "note": ""
+      },
+      "related_bugs": [],
+      "related_backlog": [],
+      "active_session_conflict": "NONE",
+      "owner_decision_required": "NO",
+      "verification_result": "NOT_VERIFIED"
+    },
+    {
+      "record_id": "BUG-4789",
+      "type": "BUG",
+      "title": "Quality review list and asset register hydrate with a server date format that differs from the tenant format",
+      "severity": "LOW",
+      "priority": "P3",
+      "current_status": "FIXED",
+      "architect_disposition": "FIX_NOW",
+      "source": {
+        "record_path": "docs/bugs/BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server.md",
+        "provenance": "QA_RUN",
+        "detected_in_sha": "cbce7f01",
+        "created_at": "2026-12-19",
+        "updated_at": "2026-12-19",
+        "resolved_at": ""
+      },
+      "affected_modules": [
+        "apps/web/app/(authenticated)/work"
+      ],
+      "regressions": [
+        "REG-746"
+      ],
+      "qa_scenarios": [
+        "QA-WORK-008",
+        "QA-WORK-009"
+      ],
+      "test_plan": [],
+      "current_evidence": {
+        "paths": [
+          "apps/web/app/(authenticated)/work"
+        ],
+        "verification_scope": "See docs/bugs/BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server.md — Evidence, Reproduction and Acceptance Criteria."
+      },
+      "dependencies": {
+        "record_ids": [],
+        "note": ""
+      },
+      "related_bugs": [],
+      "related_backlog": [],
+      "active_session_conflict": "NONE",
+      "owner_decision_required": "NO",
+      "verification_result": "NOT_VERIFIED"
+    },
+    {
       "record_id": "ITEM-0001",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0001-no-browser-e2e-tooling-exists.md",
@@ -37509,6 +37594,44 @@
       "current_evidence": {
         "paths": [],
         "verification_scope": "See docs/backlog/items/ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige.md — Evidence, Reproduction and Acceptance Criteria."
+      },
+      "dependencies": {
+        "record_ids": [],
+        "note": ""
+      },
+      "related_bugs": [],
+      "related_backlog": [],
+      "active_session_conflict": "NONE",
+      "owner_decision_required": "NO",
+      "verification_result": "NOT_VERIFIED"
+    },
+    {
+      "record_id": "ITEM-0258",
+      "type": "PRODUCT_DECISION",
+      "title": "Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy",
+      "severity": "LOW",
+      "priority": "P2",
+      "current_status": "PRODUCT_DECISION",
+      "architect_disposition": "PRODUCT_DECISION",
+      "source": {
+        "record_path": "docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md",
+        "provenance": "QA_RUN",
+        "detected_in_sha": "",
+        "created_at": "2026-12-19",
+        "updated_at": "2026-12-19",
+        "resolved_at": ""
+      },
+      "affected_modules": [
+        "apps/web/app/(authenticated)/work"
+      ],
+      "regressions": [],
+      "qa_scenarios": [],
+      "test_plan": [],
+      "current_evidence": {
+        "paths": [
+          "apps/web/app/(authenticated)/work"
+        ],
+        "verification_scope": "See docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md — Evidence, Reproduction and Acceptance Criteria."
       },
       "dependencies": {
         "record_ids": [],

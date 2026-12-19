@@ -7,6 +7,7 @@ import { Button } from "@/app/components/ui/button";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import { SelectField } from "@/app/components/ui/form-control";
 import { StatusPill } from "@/app/components/ui/status-pill";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import { formatDate } from "@/lib/formatting-context";
 import {
   ASSET_STATUSES,
@@ -46,6 +47,8 @@ export function AssetsManager({
   people: PersonOption[];
   teams: NamedOption[];
 }) {
+  // Explicit tenant context: see BUG-4789 (server and browser must format dates alike).
+  const formattingContext = useFormattingContext();
   const [status, setStatus] = useState<AssetStatus | "">("ACTIVE");
   const [rows, setRows] = useState<WorkAsset[]>(initialPage.items ?? []);
   const [total, setTotal] = useState(initialPage.total ?? 0);
@@ -118,7 +121,7 @@ export function AssetsManager({
         <div className="grid gap-1 text-sm">
           <span>{assigneeLabel(row.currentAssignment)}</span>
           {row.currentAssignment ? (
-            <span className="text-xs text-muted">{`Since ${formatDate(row.currentAssignment.startsAt)}`}</span>
+            <span className="text-xs text-muted">{`Since ${formatDate(row.currentAssignment.startsAt, formattingContext)}`}</span>
           ) : null}
         </div>
       ),

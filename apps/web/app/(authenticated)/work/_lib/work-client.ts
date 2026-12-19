@@ -1,3 +1,4 @@
+import { INLINE_ERROR_HANDLING_HEADERS } from "@/lib/api-error";
 import { messageFromErrorBody } from "./work-items";
 
 /** A refusal from the API, with the HTTP status so a screen can tell 403 from the rest. */
@@ -46,13 +47,20 @@ export async function workRequest<T>(
   init: {
     method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
     body?: unknown;
+    /**
+     * For an optional or background read whose refusal the screen already degrades on: opts out
+     * of the global blocking error modal (see INLINE_ERROR_HANDLING_HEADERS in lib/api-error).
+     */
+    inline?: boolean;
   } = {},
 ): Promise<T> {
   const response = await fetch(`/api/${resource}${path}`, {
     method: init.method ?? "GET",
     cache: "no-store",
-    headers:
-      init.body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: {
+      ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(init.inline ? INLINE_ERROR_HANDLING_HEADERS : {}),
+    },
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   const body: unknown = await response.json().catch(() => null);

@@ -83,6 +83,7 @@ Questions where the engineering is understood and the **product answer**
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing** (MEDIUM)
 - [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] — **Route blocker dialog offers no teams to any role below global administrator** (MEDIUM)
 - [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers** (LOW)
+- [[ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and|ITEM-0258]] — **Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy** (LOW)
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events** (unrated)
 - [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] — **Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint** (unrated)
 - [[ITEM-0223-decide-which-lifecycle-events-the-platform-must-emit-to-the-|ITEM-0223]] — **Decide which lifecycle events the platform must emit to the Events stream** (unrated)
@@ -170,6 +171,7 @@ Questions where the engineering is understood and the **product answer**
 | [[BUG-4428-activate-account-agreement-party-and-signature-recipient-for|BUG-4428]] | Activate-account, agreement party and signature-recipient forms submit input the API will refuse (unmet password policy, malformed email) | UX | MEDIUM | FIXED | auth, contracts, apps/web, apps/admin | FIX_NOW |
 | [[BUG-4639-payroll-journal-reversal-fails-unique-index-on-payrollrunid-|BUG-4639]] | Payroll journal reversal fails: unique index on payrollRunId was never dropped | DATA_INTEGRITY | MEDIUM | OPEN | payroll | FIX_NOW |
 | [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
+| [[BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio|BUG-4788]] | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-1964-record-headings-and-dialog-titles-are-singularised-by-stripp|BUG-1964]] | Record headings and dialog titles are singularised by stripping a trailing s | UX | LOW | FIXED | apps/web | DONE |
 | [[BUG-2010-the-dashboard-recent-changes-list-renders-unformatted-iso-86|BUG-2010]] | The dashboard Recent changes list renders unformatted ISO-8601 timestamps | UX | LOW | FIXED | apps/web | DONE |
 | [[BUG-2017-the-inbox-related-record-column-renders-a-bare-uuid-with-no-|BUG-2017]] | The inbox Related record column renders a bare UUID with no label and no link | UX | LOW | FIXED | apps/web | DONE |
