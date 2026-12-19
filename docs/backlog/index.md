@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**850 records** — 595 bugs under [`docs/bugs/`](../bugs/), 255 non-bug items under [`items/`](items/).
+**854 records** — 597 bugs under [`docs/bugs/`](../bugs/), 257 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,14 +13,14 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 252 |
+| Open (active work) | 256 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 16 |
 | Completed / closed | 450 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **50** |
-| **Awaiting Architect triage** | **3** |
+| **Awaiting Architect triage** | **5** |
 
 ## Open by severity
 
@@ -28,7 +28,7 @@ see [`README.md`](README.md) for why.
 |---|---|
 | CRITICAL | 5 |
 | HIGH | 50 |
-| MEDIUM | 159 |
+| MEDIUM | 161 |
 | LOW | 34 |
 
 ## Open by type
@@ -37,9 +37,9 @@ see [`README.md`](README.md) for why.
 |---|---|
 | ARCHITECTURE | 1 |
 | AUTHORIZATION | 14 |
-| BUG | 77 |
+| BUG | 78 |
 | DATABASE | 1 |
-| DATA_INTEGRITY | 18 |
+| DATA_INTEGRITY | 19 |
 | DOCUMENTATION | 1 |
 | FOLLOW_UP | 4 |
 | INFRA | 10 |
@@ -48,9 +48,9 @@ see [`README.md`](README.md) for why.
 | PRODUCT_DECISION | 3 |
 | SECURITY | 21 |
 | STATE_MACHINE | 4 |
-| TECH_DEBT | 10 |
+| TECH_DEBT | 11 |
 | TENANT_ISOLATION | 2 |
-| TEST_GAP | 11 |
+| TEST_GAP | 12 |
 | UX | 62 |
 
 ## All records by status
@@ -62,11 +62,11 @@ see [`README.md`](README.md) for why.
 | BLOCKED | 4 |
 | DEFERRED | 128 |
 | PRODUCT_DECISION | 16 |
-| FIXED | 179 |
+| FIXED | 181 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
-| TRIAGE_REQUIRED | 3 |
+| TRIAGE_REQUIRED | 5 |
 | READY | 36 |
 | DONE | 128 |
 
@@ -643,6 +643,8 @@ see [`README.md`](README.md) for why.
 | [BUG-4777](../../docs/bugs/BUG-4777-a-business-unit-reader-cannot-read-a-project-they-created-th.md) | A business-unit reader cannot read a project they created themselves | AUTHORIZATION | MEDIUM | P2 | FIXED | api:projects | FIX_NOW |
 | [BUG-4778](../../docs/bugs/BUG-4778-the-default-budget-window-of-an-old-or-not-yet-started-proje.md) | The default budget window of an old or not-yet-started project is refused | BUG | MEDIUM | P2 | FIXED | api:work-intelligence | FIX_NOW |
 | [BUG-4779](../../docs/bugs/BUG-4779-a-forecast-assumes-the-schedule-of-an-employee-who-has-left.md) | A forecast assumes the schedule of an employee who has left | BUG | MEDIUM | P2 | FIXED | api:work-intelligence | FIX_NOW |
+| [BUG-4783](../../docs/bugs/BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-.md) | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | P2 | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
+| [BUG-4784](../../docs/bugs/BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-.md) | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | P2 | FIXED | api:work-intelligence | FIX_NOW |
 | [ITEM-0002](../../docs/backlog/items/ITEM-0002-no-live-api-session-test-harness.md) | Live API session and database proof for admin sign-out | TEST_GAP | MEDIUM | P2 | DONE | services/api, apps/admin | DONE |
 | [ITEM-0003](../../docs/backlog/items/ITEM-0003-tenant-erasure-never-exercised-against-a-database.md) | Tenant erasure has no cross-tenant survival assertion | TEST_GAP | MEDIUM | P2 | DONE | api:tenant-control-plane | DONE |
 | [ITEM-0005](../../docs/backlog/items/ITEM-0005-customeraccount-leadid-has-no-unique-constraint.md) | CustomerAccount.leadId has no unique constraint, so double conversion is unprevented | TECH_DEBT | MEDIUM | P2 | DONE | services/api/prisma, api:super-admin | DONE |
@@ -916,6 +918,8 @@ see [`README.md`](README.md) for why.
 | [ITEM-0244](../../docs/backlog/items/ITEM-0244-tenant-entitlement-service-spec-intermittent-failure-serves-.md) | tenant-entitlement.service.spec intermittent failure: serves the last known snapshot when a refresh fails | TEST_GAP | — | P2 | DONE | — | DONE |
 | [ITEM-0245](../../docs/backlog/items/ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st.md) | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | P2 | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
 | [ITEM-0246](../../docs/backlog/items/ITEM-0246-regression-id-allocator-is-inflated-by-validate-framework-pr.md) | Regression id allocator is inflated by validate-framework probes and cannot hand out 3-digit REG ids | TEST_GAP | — | P2 | DONE | framework, qa | DONE |
+| [ITEM-0256](../../docs/backlog/items/ITEM-0256-evaluate-prisma-8-stable-against-the-prismapg-driver-adapter.md) | Evaluate Prisma 8 (stable) against the PrismaPg driver-adapter data layer; retire the effect disposition | TECH_DEBT | — | P2 | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
+| [ITEM-0257](../../docs/backlog/items/ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige.md) | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | P2 | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
 | [ITEM-0058](../../docs/backlog/items/ITEM-0058-next-env-d-ts-churns-between-dev-and-build-forms-and-the-fou.md) | next-env.d.ts churns between dev and build forms and the four apps disagree | TECH_DEBT | — | P3 | DEFERRED | apps/landing, apps/web, apps/admin | DEFER |
 | [ITEM-0059](../../docs/backlog/items/ITEM-0059-49-tracked-text-files-have-no-final-newline-and-nothing-enfo.md) | 49 tracked text files have no final newline, and nothing enforces one | TECH_DEBT | — | P3 | DEFERRED | apps/admin, apps/web, apps/agent-desktop | DEFER |
 | [ITEM-0114](../../docs/backlog/items/ITEM-0114-the-workspace-shell-states-the-tenant-s-identity-four-times-.md) | The workspace shell states the tenant's identity four times and its purpose twice | UX | — | P3 | DONE | views, apps/web | DONE |

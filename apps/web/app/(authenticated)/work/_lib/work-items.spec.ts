@@ -12,6 +12,7 @@ import {
   isTerminal,
   isValidQueueKey,
   messageFromErrorBody,
+  parseItemsSearch,
   priorityTone,
   queueKeyFromName,
   slaBadge,
@@ -175,5 +176,18 @@ describe("messageFromErrorBody", () => {
     expect(messageFromErrorBody({ message: "Nope" }, "fb")).toBe("Nope");
     expect(messageFromErrorBody({ message: ["a", "b"] }, "fb")).toBe("a b");
     expect(messageFromErrorBody(null, "fb")).toBe("fb");
+  });
+});
+
+describe('parseItemsSearch operations-center drills (WP-18.S2)', () => {
+  const id = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d';
+  it('keeps a valid owner and the unassigned flag, and drops a bad owner', () => {
+    expect(
+      parseItemsSearch({ scope: 'reach', pastDue: 'true', ownerEmployeeId: id })
+        .filter,
+    ).toEqual({ pastDue: true, ownerEmployeeId: id });
+    expect(parseItemsSearch({ unassigned: 'true', ownerEmployeeId: 'x' }).filter).toEqual({
+      unassigned: true,
+    });
   });
 });

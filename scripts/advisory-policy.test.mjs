@@ -90,3 +90,12 @@ test('an accepted advisory the audit stopped reporting is stale', () => {
   const r = run({ tar: tarEntry([]) });
   assert.equal(r.staleAdvisories.some((s) => s.includes('GHSA-aaaa-bbbb-cccc')), true);
 });
+
+test('an install path outside the accepted one fails closed', () => {
+  const scoped = { tar: { ...accepted.tar, nodes: ['node_modules/tar'] } };
+  const ok = evaluateAdvisories({ report: { vulnerabilities: { tar: { ...tarEntry(), nodes: ['node_modules/tar'] } } }, accepted: { ...accepted, ...scoped }, prose, expires: new Map(), today });
+  assert.deepEqual(ok.unscoped, []);
+  const bad = evaluateAdvisories({ report: { vulnerabilities: { tar: { ...tarEntry(), nodes: ['node_modules/tar', 'node_modules/x/node_modules/tar'] } } }, accepted: { ...accepted, ...scoped }, prose, expires: new Map(), today });
+  assert.equal(bad.unscoped.length, 1);
+  assert.match(bad.unscoped[0], /node_modules\/x\/node_modules\/tar/);
+});

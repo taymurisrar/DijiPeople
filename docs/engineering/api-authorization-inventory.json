@@ -19469,6 +19469,97 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#GET employee-skills",
+  "module": "work-intelligence",
+  "line": 43,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#GET employee-skills/me",
+  "module": "work-intelligence",
+  "line": 53,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#POST employee-skills",
+  "module": "work-intelligence",
+  "line": 60,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#PATCH employee-skills/:id",
+  "module": "work-intelligence",
+  "line": 70,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#POST employee-skills/:id/verify",
+  "module": "work-intelligence",
+  "line": 81,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#POST employee-skills/:id/revoke",
+  "module": "work-intelligence",
+  "line": 91,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#DELETE employee-skills/:id",
+  "module": "work-intelligence",
+  "line": 101,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-intelligence/labor-rates.controller.ts#GET labor-rates",
   "module": "work-intelligence",
   "line": 41,
@@ -19510,7 +19601,20 @@
  {
   "route": "services/api/src/modules/work-intelligence/work-labor-cost.controller.ts#GET work-labor-cost/projects/:projectId",
   "module": "work-intelligence",
-  "line": 36,
+  "line": 37,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/work-labor-cost.controller.ts#GET work-labor-cost/projects/:projectId/retainer",
+  "module": "work-intelligence",
+  "line": 49,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19537,6 +19641,71 @@
   "route": "services/api/src/modules/work-intelligence/work-planning.controller.ts#GET work-planning/projects/:projectId/forecast",
   "module": "work-intelligence",
   "line": 50,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#GET work-retainers/projects/:projectId/consumption",
+  "module": "work-intelligence",
+  "line": 43,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#GET work-retainer-setup/projects/:projectId",
+  "module": "work-intelligence",
+  "line": 66,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#POST work-retainer-setup/projects/:projectId",
+  "module": "work-intelligence",
+  "line": 76,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#PATCH work-retainer-setup/projects/:projectId/:id",
+  "module": "work-intelligence",
+  "line": 87,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#DELETE work-retainer-setup/projects/:projectId/:id",
+  "module": "work-intelligence",
+  "line": 99,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -21201,6 +21370,71 @@
   "route": "services/api/src/modules/work-items/work-roster.controller.ts#POST work-shift-swaps/:id/cancel",
   "module": "work-items",
   "line": 231,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-operations/work-operations.controller.ts#GET work-operations/overview",
+  "module": "work-operations",
+  "line": 34,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-operations/work-operations.controller.ts#GET work-operations/accountability",
+  "module": "work-operations",
+  "line": 41,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-operations/work-operations.controller.ts#GET work-operations/health-alerts",
+  "module": "work-operations",
+  "line": 48,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-operations/work-operations.controller.ts#GET work-operations/timeline",
+  "module": "work-operations",
+  "line": 58,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-operations/work-operations.controller.ts#GET work-operations/forecast",
+  "module": "work-operations",
+  "line": 79,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",

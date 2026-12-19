@@ -51,7 +51,7 @@ const asJson = process.argv.includes('--json');
  * date; new ones should.
  */
 const EXPIRES = new Map([
-  ['effect', '2026-12-20'],
+  ['effect', '2027-01-31'],
   // 2026-12-13 dispositions (docs/engineering/security-advisory-review-2026-12-13.md).
   // Individual and time-bound by owner condition: past this date each stops
   // counting and the gate goes red until it is fixed or re-argued.
@@ -80,7 +80,7 @@ const DISPOSITIONED = new Map([
   ],
   [
     'effect',
-    "Owner-approved 2026-11-20, time-bound (see EXPIRES below). GHSA-7589-6fvf-x4pw: ReDoS in Schema.TemplateLiteral's compiled regex, range <=3.22.0. Reached only through the prisma CLI (prisma -> @prisma/config -> effect, pinned exactly to 3.20.0). Nothing in services/api/src or the three apps imports 'effect' (searched 2026-11-20), so no request path reaches it; the only caller is the Prisma CLI reading our own prisma.config.ts at build and migrate time. No fix exists: prisma 7.10.1 still pins 3.20.0, an npm override is ignored for an exact pin, and a hand-edited lockfile fails npm ls. Remove this entry when @prisma/config requires effect >=3.22.1; the stale-disposition check forces that. BUG-0052.",
+    "Owner-approved 2026-11-20; conditionally extended by the owner 2026-12-18 to 2027-01-31, restricted to the verified Prisma CLI path (api -> prisma@7.10.0 -> @prisma/config -> effect@3.20.0, enforced by scripts/production-advisory-scope.json including the install path), reachability revalidated 2026-12-18 (no import of 'effect' anywhere in services, apps or packages), no release-candidate migration and no forced override; Prisma 8 is evaluated as its own work package. Every stable @prisma/config 7.x release up to 7.10.1 still pins effect 3.20.0. Time-bound (see EXPIRES below). GHSA-7589-6fvf-x4pw: ReDoS in Schema.TemplateLiteral's compiled regex, range <=3.22.0. Reached only through the prisma CLI (prisma -> @prisma/config -> effect, pinned exactly to 3.20.0). Nothing in services/api/src or the three apps imports 'effect' (searched 2026-11-20), so no request path reaches it; the only caller is the Prisma CLI reading our own prisma.config.ts at build and migrate time. No fix exists: prisma 7.10.1 still pins 3.20.0, an npm override is ignored for an exact pin, and a hand-edited lockfile fails npm ls. Remove this entry when @prisma/config requires effect >=3.22.1; the stale-disposition check forces that. BUG-0052.",
   ],
   [
     'deepmerge-ts',

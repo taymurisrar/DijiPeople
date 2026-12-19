@@ -337,7 +337,20 @@ export class WorkBlockersService {
         ? { status: WorkBlockerStatus.OPEN, dueAt: { lt: new Date() } }
         : {}),
       ...(query.workItemId ? { workItemId: query.workItemId } : {}),
-      ...(query.projectId ? { workItem: { projectId: query.projectId } } : {}),
+      ...(query.projectId || query.workOwnerEmployeeId
+        ? {
+            workItem: {
+              ...(query.projectId ? { projectId: query.projectId } : {}),
+              ...(query.workOwnerEmployeeId
+                ? { ownerEmployeeId: query.workOwnerEmployeeId }
+                : {}),
+            },
+          }
+        : {}),
+      ...(query.ownerEmployeeId
+        ? { ownerEmployeeId: query.ownerEmployeeId }
+        : {}),
+      ...(query.cause ? { cause: query.cause as WorkBlockerCause } : {}),
       ...(query.routedTeamId ? { routedTeamId: query.routedTeamId } : {}),
       ...(query.routedQueueId ? { routedQueueId: query.routedQueueId } : {}),
     };

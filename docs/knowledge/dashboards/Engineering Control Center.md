@@ -16,7 +16,7 @@
 | Sessions declaring a schema write | 0 |
 | Open CRITICAL | **5** |
 | Open HIGH | 50 |
-| Awaiting Architect triage | 3 |
+| Awaiting Architect triage | 5 |
 | Owner decisions pending | 16 |
 | QA coverage gaps | 181 |
 | Scenarios blocked by infrastructure | 0 |
@@ -30,12 +30,12 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 252 |
-| No next action | 252 |
+| No acceptance criteria | 256 |
+| No next action | 256 |
 | Aging — 7d / 30d / 90d | 245 / 216 / 146 |
-| Architecture and technical debt | 11 |
+| Architecture and technical debt | 12 |
 | Security gaps | 37 |
-| Database gaps | 19 |
+| Database gaps | 20 |
 
 Ranked next-best actions weigh blast radius rather than severity alone, and
 are computed on demand so the reasons travel with the ranking:
@@ -328,11 +328,11 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 252 |
+| Open total | 256 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 16 |
-| Awaiting Architect triage | 3 |
+| Awaiting Architect triage | 5 |
 
 **A record nobody has triaged is work nobody has decided about.** No ordinary record may stay `TRIAGE_REQUIRED` at the end of a task.
 

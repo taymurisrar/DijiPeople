@@ -395,6 +395,11 @@ export function buildBlockersQuery(input: {
   projectId?: string;
   /** Drill-through from the trends: exactly these blockers. */
   ids?: readonly string[];
+  /** WP-18.S2: the operations center's drills (who must act, whose work, which cause, how old). */
+  ownerEmployeeId?: string;
+  workOwnerEmployeeId?: string;
+  cause?: BlockerCause;
+  raisedTo?: string;
   take?: number;
   skip?: number;
 }): string {
@@ -405,6 +410,12 @@ export function buildBlockersQuery(input: {
   if (input.overdue) params.set("overdue", "true");
   if (input.workItemId) params.set("workItemId", input.workItemId);
   if (input.projectId) params.set("projectId", input.projectId);
+  if (input.ownerEmployeeId) params.set("ownerEmployeeId", input.ownerEmployeeId);
+  if (input.workOwnerEmployeeId) {
+    params.set("workOwnerEmployeeId", input.workOwnerEmployeeId);
+  }
+  if (input.cause) params.set("cause", input.cause);
+  if (input.raisedTo) params.set("raisedTo", input.raisedTo);
   params.set("take", String(Math.min(100, input.take ?? 100)));
   if (input.skip) params.set("skip", String(input.skip));
   return params.toString();
@@ -491,4 +502,38 @@ export function reportedLabel(minutes: number | null | undefined): string {
   return minutes === null || minutes === undefined
     ? "Not reported"
     : formatMinutes(minutes);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The extra filters a drill-through from the operations center may carry, read from
+ * the page's search params. Only known keys with valid values are kept, so a
+ * hand-edited link cannot send the API a field it would refuse.
+ */
+export function parseBlockerDrill(params: Record<string, string | undefined>): {
+  ownerEmployeeId?: string;
+  workOwnerEmployeeId?: string;
+  cause?: BlockerCause;
+  raisedTo?: string;
+} {
+  const uuid = (value: string | undefined) =>
+    value && UUID.test(value) ? value : undefined;
+  const cause = (BLOCKER_CAUSES as readonly string[]).includes(params.cause ?? "")
+    ? (params.cause as BlockerCause)
+    : undefined;
+  const raisedTo =
+    params.raisedTo && !Number.isNaN(Date.parse(params.raisedTo))
+      ? params.raisedTo
+      : undefined;
+  return {
+    ...(uuid(params.ownerEmployeeId)
+      ? { ownerEmployeeId: uuid(params.ownerEmployeeId) }
+      : {}),
+    ...(uuid(params.workOwnerEmployeeId)
+      ? { workOwnerEmployeeId: uuid(params.workOwnerEmployeeId) }
+      : {}),
+    ...(cause ? { cause } : {}),
+    ...(raisedTo ? { raisedTo } : {}),
+  };
 }

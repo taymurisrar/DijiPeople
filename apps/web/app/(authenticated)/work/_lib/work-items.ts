@@ -277,6 +277,9 @@ export type ItemsFilter = {
   status?: WorkItemStatus;
   createdBefore?: string;
   createdAfter?: string;
+  /** WP-18.S2: the operations center drills to one person's work and to unowned work. */
+  ownerEmployeeId?: string;
+  unassigned?: boolean;
 };
 
 export function buildItemsQuery(
@@ -298,6 +301,7 @@ export function buildItemsQuery(
   if (input.status) params.set("status", input.status);
   if (input.createdBefore) params.set("createdBefore", input.createdBefore);
   if (input.createdAfter) params.set("createdAfter", input.createdAfter);
+  if (input.ownerEmployeeId) params.set("ownerEmployeeId", input.ownerEmployeeId);
   params.set("take", String(input.take ?? 100));
   return params.toString();
 }
@@ -308,6 +312,11 @@ export function buildItemsQuery(
  * a field it would refuse. `scope=reach` widens My Work from the viewer's own items
  * to everything in their reach, which the API still decides.
  */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(value: string | undefined): value is string {
+  return !!value && UUID.test(value);
+}
+
 export function parseItemsSearch(params: Record<string, string | undefined>): {
   reach: boolean;
   overdue: boolean;
@@ -327,6 +336,10 @@ export function parseItemsSearch(params: Record<string, string | undefined>): {
     filter: {
       ...(flag(params.open) ? { open: true } : {}),
       ...(flag(params.pastDue) ? { pastDue: true } : {}),
+      ...(flag(params.unassigned) ? { unassigned: true } : {}),
+      ...(isUuid(params.ownerEmployeeId)
+        ? { ownerEmployeeId: params.ownerEmployeeId }
+        : {}),
       ...(status ? { status } : {}),
       ...(instant(params.createdBefore)
         ? { createdBefore: instant(params.createdBefore) }
