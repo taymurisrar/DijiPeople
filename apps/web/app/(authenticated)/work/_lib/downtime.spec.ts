@@ -1,6 +1,11 @@
 import { buildRoutePayload } from "./blockers";
 import {
   buildCloseDowntimePayload,
+  buildConfirmPayload,
+  buildRejectPayload,
+  buildReportDowntimePayload,
+  isPendingReview,
+  reviewLabel,
   buildDowntimeCausePayload,
   buildDowntimeSummaryQuery,
   buildRecordDowntimePayload,
@@ -103,5 +108,49 @@ describe("buildRecordDowntimePayload with a register asset", () => {
 
   it("still needs a name when no register asset is chosen", () => {
     expect(buildRecordDowntimePayload({ ...base, assetName: " " }).ok).toBe(false);
+  });
+});
+
+describe("downtime review payloads", () => {
+  const report = {
+    assetName: "Press 7",
+    assetCode: "",
+    kind: "EQUIPMENT_FAILURE",
+    reason: "Pump failed",
+    startsAt: "2026-03-03T10:00",
+    endsAt: "2026-03-03T12:00",
+  };
+
+  it("sends a report that names no people, no work and no status", () => {
+    const built = buildReportDowntimePayload(report);
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(Object.keys(built.body).sort()).toEqual([
+      "assetName",
+      "endsAt",
+      "kind",
+      "reason",
+      "startsAt",
+    ]);
+  });
+
+  it("requires an end, and refuses an end before the start", () => {
+    expect(buildReportDowntimePayload({ ...report, endsAt: "" })).toMatchObject({ ok: false });
+    expect(buildReportDowntimePayload({ ...report, endsAt: "2026-03-03T09:00" })).toMatchObject({
+      ok: false,
+    });
+  });
+
+  it("requires a note to reject and none to confirm", () => {
+    expect(buildRejectPayload(" ")).toMatchObject({ ok: false });
+    expect(buildRejectPayload("Not the outage I saw")).toMatchObject({ ok: true });
+    expect(buildConfirmPayload("")).toEqual({ ok: true, body: {} });
+  });
+
+  it("marks only an active pending report for review", () => {
+    expect(isPendingReview({ status: "ACTIVE", reviewStatus: "PENDING_REVIEW" })).toBe(true);
+    expect(isPendingReview({ status: "VOIDED", reviewStatus: "PENDING_REVIEW" })).toBe(false);
+    expect(isPendingReview({ status: "ACTIVE", reviewStatus: "CONFIRMED" })).toBe(false);
+    expect(reviewLabel("PENDING_REVIEW")).toBe("Pending review");
   });
 });

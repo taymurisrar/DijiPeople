@@ -6,7 +6,8 @@ import type { Interval } from '../contributions/contribution-math';
  * DP-MASTER WP-38.S3. The one tenant-scoped read of recorded equipment/asset outages
  * that reduce capacity, shared by utilization, the delivery planner and workload so
  * they cannot disagree about which outages count. Only ACTIVE (not voided) events
- * count; an outage with no end runs to `now` and is never projected into the future,
+ * count, and of those only CONFIRMED ones: a self-reported outage that nobody has reviewed,
+ * or one a reviewer rejected, removes no capacity from anyone. An outage with no end runs to `now` and is never projected into the future,
  * because nobody knows when it will end.
  */
 export function activeOutageWhere(
@@ -18,6 +19,7 @@ export function activeOutageWhere(
   return {
     tenantId,
     status: 'ACTIVE',
+    reviewStatus: 'CONFIRMED',
     startsAt: { lt: to },
     OR: [{ endsAt: null }, { endsAt: { gt: from } }],
     affectedEmployeeIds: { hasSome: employeeIds },

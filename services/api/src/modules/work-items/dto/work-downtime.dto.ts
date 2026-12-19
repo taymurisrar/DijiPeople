@@ -82,6 +82,51 @@ export class CreateDowntimeDto {
   workItemIds?: string[];
 }
 
+/**
+ * An employee's own report. No people and no work: it names the caller, and the service
+ * ignores any attempt to name anyone else (the whitelist refuses the field outright).
+ * It covers an outage that has ended, so a reviewed report never needs closing.
+ */
+export class ReportDowntimeDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  assetName!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  assetCode?: string;
+
+  @IsIn(DOWNTIME_KINDS as unknown as string[])
+  kind!: (typeof DOWNTIME_KINDS)[number];
+
+  @IsString()
+  @MinLength(3)
+  @MaxLength(1000)
+  reason!: string;
+
+  @IsDateString()
+  startsAt!: string;
+
+  @IsDateString()
+  endsAt!: string;
+}
+
+export class ReviewDowntimeDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+export class RejectDowntimeDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  note!: string;
+}
+
 export class UpdateDowntimeDto {
   /** Close an ongoing outage, or correct when it ended. */
   @IsOptional()
@@ -124,6 +169,10 @@ export class ListDowntimeDto {
   @IsOptional()
   @IsIn(['ACTIVE', 'VOIDED'])
   status?: 'ACTIVE' | 'VOIDED';
+
+  @IsOptional()
+  @IsIn(['PENDING_REVIEW', 'CONFIRMED', 'REJECTED'])
+  reviewStatus?: 'PENDING_REVIEW' | 'CONFIRMED' | 'REJECTED';
 
   @IsOptional()
   @IsIn(DOWNTIME_KINDS as unknown as string[])

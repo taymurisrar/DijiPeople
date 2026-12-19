@@ -719,7 +719,7 @@ describe('Permission propagation (e2e, DB-backed)', () => {
       ).toBe(0);
     });
 
-    it('gives each system role what the matrix says, and an employee nothing', async () => {
+    it('gives each system role what the matrix says, and an employee only the right to report', async () => {
       await bootstrap.bootstrapTenantRbac(tenantId);
       for (const role of [ROLE_KEYS.MANAGER, ROLE_KEYS.HR]) {
         expect(await grantsOf(role)).toEqual([
@@ -732,8 +732,15 @@ describe('Permission propagation (e2e, DB-backed)', () => {
         expect.arrayContaining(['READ:PARENT_CHILD_BUSINESS_UNIT']),
       );
       expect(await privilegesOf(ROLE_KEYS.MANAGER)).not.toEqual([]);
-      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
-      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
+      // Owner-approved self-reporting: an employee reports their OWN downtime for review
+      // and holds neither read nor manage, so reaches no one else's events.
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual(['CREATE:SELF']);
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual([
+        'work-downtime.report',
+      ]);
+      for (const role of [ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.CEO]) {
+        expect(await grantsOf(role)).not.toContain('work-downtime.report');
+      }
     });
 
     it('never overwrites an explicit row an administrator already set', async () => {

@@ -139,9 +139,11 @@ export const dashboardNavItems: DashboardNavItem[] = [
     href: "/work/downtime",
     label: "Downtime",
     description: "Equipment and asset outages, and the capacity they took from the schedule.",
-    hiddenForSelfService: true,
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
-    requiredAnyPermissions: [PERMISSION_KEYS.WORK_DOWNTIME_READ],
+    requiredAnyPermissions: [
+      PERMISSION_KEYS.WORK_DOWNTIME_READ,
+      PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
+    ],
   },
   /* WP-38.S3 - the reusable asset register. Shares the work-downtime keys; plan-gated by `work-management`. */
   {

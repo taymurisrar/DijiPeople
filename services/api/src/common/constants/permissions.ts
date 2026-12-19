@@ -205,6 +205,9 @@ export const PERMISSION_KEYS = {
   // work-items.write act; reading follows each reader's employee access level.
   WORK_DOWNTIME_READ: 'work-downtime.read',
   WORK_DOWNTIME_MANAGE: 'work-downtime.manage',
+  // An employee reports their OWN downtime; it waits for review and counts for nothing until a
+  // reviewer who is not named on it confirms it.
+  WORK_DOWNTIME_REPORT: 'work-downtime.report',
   // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
   // work, so it is not an ordinary work-items.write act; reading follows each
   // reader's employee access level.
@@ -1997,6 +2000,12 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage work downtime',
     description:
       'Record, close and void equipment and asset downtime events, and review their cause.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
+    name: 'Report own work downtime',
+    description:
+      'Report an equipment or asset outage that stopped you working, and follow the review of your own reports.',
   },
   {
     key: PERMISSION_KEYS.WORK_QUALITY_READ,
