@@ -1,7 +1,7 @@
 # Component Index
 
 > **Last verified:** 2026-12-19
-> **Verified against commit:** 83e60dc3
+> **Verified against commit:** 830766c5
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -227,7 +227,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `ChartValueGrid` | component | 3 | `apps/web/app/components/charts/chart-chrome.tsx`:182 | Horizontal gridlines and their value labels. |
 | `AttendanceCorrectionForm` | component | 2 | `apps/web/app/components/attendance-corrections/attendance-correction-form.tsx`:38 | The employee's correction request form. |
 | `ChartPatternDefs` | component | 2 | `apps/web/app/components/charts/chart-chrome.tsx`:69 | One `<pattern>` per series: the series colour, overlaid with a hatch whose geometry differs per index. |
-| `DialogCloseButton` | component | 2 | `apps/web/app/components/ui/dialog.tsx`:374 | The close affordance most dialogs want in their footer or header. |
+| `DialogCloseButton` | component | 2 | `apps/web/app/components/ui/dialog.tsx`:379 | The close affordance most dialogs want in their footer or header. |
 | `MfaEnrolmentPanel` | component | 2 | `apps/web/app/components/security/mfa-panels.tsx`:121 | Scan (or type) the key, then prove it with a code. |
 | `OneTimeCodeField` | component | 2 | `apps/web/app/components/security/mfa-panels.tsx`:36 | A six-digit authenticator code: numeric keypad, and SMS/app autofill. |
 | `PasswordField` | component | 2 | `apps/web/app/components/ui/password-field.tsx`:25 | One password input with a show/hide toggle, so the activation and reset screens stop hand-rolling bare <input type="password"> elements. |
