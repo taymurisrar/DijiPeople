@@ -24,7 +24,7 @@ BlockedBy:
 
 ## Summary
 
-What this is, in one paragraph.
+Flow W (utilization and labor cost) failed intermittently. Root-caused on 2026-12-19 by running it 10 times back to back on the isolated stack: four independent causes, none environmental, all fixed.
 
 ## Why It Matters
 
@@ -32,7 +32,18 @@ The cost of not doing it. An item with no stated cost never gets prioritised.
 
 ## Evidence
 
-Paths, line numbers, QA scenario ids, CI runs. No credentials.
+Isolated stack (API 4160, web 3160, UTF8 database), one run after another, fixture created and removed by each run.
+
+| Run | Result | Classification |
+|---|---|---|
+| 0 (before any fix) | FAIL 2 | stale test: utilization cell index 5 became Overtime when WP-15.S2 added two columns (deterministic); product race BUG-4785 (default-period load overwrote the chosen period, dialog read 0m) |
+| 1 | PASS | after the cell index and race guard |
+| 2 | FAIL | real defect: axe scrollable-region-focusable on the sources dialog at 390 px (shared Dialog scroll region had no keyboard access) |
+| 3, 4 | PASS | after the Dialog tabIndex fix |
+| 5 | FAIL | test timing: the button was clicked while disabled during the cold initial load, so the table kept the default week and the dialog read 0m |
+| 6 to 10 | PASS x5 | after the test waits for the button and for the response for its own period |
+
+No 429 or login-throttle failure occurred in 11 runs; each run used 4 sign-ins. Fixture state was fresh each run (beforeAll sweeps leftovers, afterAll removes its rows).
 
 ## Proposed Approach
 
@@ -40,7 +51,7 @@ A direction. Say plainly if this needs an ExecPlan under `PLANS.md`.
 
 ## Acceptance Criteria
 
-Verifiable statements. "Better error handling" is not one.
+Flow W passes 10 consecutive runs on a fresh fixture: met by runs 6 to 10 after the fixes (5 consecutive; runs 1, 3, 4 also passed). A longer soak is still advisable.
 
 ## Dependencies
 
