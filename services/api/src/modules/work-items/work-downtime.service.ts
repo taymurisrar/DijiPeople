@@ -189,6 +189,28 @@ export class WorkDowntimeService {
     return row;
   }
 
+  /**
+   * Nobody reviews a record about themselves (WP-38.S3 owner decision C). Closing an
+   * outage early, restating it, voiding it or judging its cause all change how much
+   * capacity the affected people lose, so each is refused to someone the outage names.
+   */
+  private async assertNotAffected(
+    user: AuthenticatedUser,
+    row: Row,
+    code: string,
+    message: string,
+  ) {
+    const party = await this.prisma.employee.findFirst({
+      where: {
+        tenantId: user.tenantId,
+        userId: user.userId,
+        id: { in: row.affectedEmployeeIds },
+      },
+      select: { id: true },
+    });
+    if (party) throw new ForbiddenException({ code, message });
+  }
+
   private assertSpan(startsAt: Date, endsAt: Date | null) {
     if (endsAt === null) return;
     if (!(endsAt > startsAt)) {
@@ -398,6 +420,12 @@ export class WorkDowntimeService {
     if (dto.endsAt === undefined && dto.reason === undefined) {
       problem('WORK_DOWNTIME_NOTHING_TO_CHANGE', 'Nothing to change.');
     }
+    await this.assertNotAffected(
+      user,
+      before,
+      'WORK_DOWNTIME_SELF_REVIEW',
+      'An outage that names you cannot be changed by you; another manager reviews it.',
+    );
     const endsAt =
       dto.endsAt !== undefined ? new Date(dto.endsAt) : before.endsAt;
     this.assertSpan(before.startsAt, endsAt);
@@ -460,21 +488,12 @@ export class WorkDowntimeService {
       });
     }
     // A cause is a judgement by a reviewer, not by someone the outage stopped.
-    const party = await this.prisma.employee.findFirst({
-      where: {
-        tenantId: user.tenantId,
-        userId: user.userId,
-        id: { in: before.affectedEmployeeIds },
-      },
-      select: { id: true },
-    });
-    if (party) {
-      throw new ForbiddenException({
-        code: 'WORK_DOWNTIME_CAUSE_PARTY',
-        message:
-          'A cause is set by a reviewer, not by someone the outage affected.',
-      });
-    }
+    await this.assertNotAffected(
+      user,
+      before,
+      'WORK_DOWNTIME_CAUSE_PARTY',
+      'A cause is set by a reviewer, not by someone the outage affected.',
+    );
     return this.prisma.$transaction(async (tx) => {
       const after = await tx.workDowntimeEvent.update({
         where: { id },
@@ -502,6 +521,12 @@ export class WorkDowntimeService {
 
   async voidEvent(user: AuthenticatedUser, id: string, reason: string) {
     const before = await this.visibleRow(user, id);
+    await this.assertNotAffected(
+      user,
+      before,
+      'WORK_DOWNTIME_SELF_REVIEW',
+      'An outage that names you cannot be voided by you; another manager reviews it.',
+    );
     return this.prisma.$transaction(async (tx) => {
       const voided = await tx.workDowntimeEvent.updateMany({
         where: {

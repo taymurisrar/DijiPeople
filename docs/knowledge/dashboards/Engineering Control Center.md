@@ -17,7 +17,7 @@
 | Open CRITICAL | **5** |
 | Open HIGH | 50 |
 | Awaiting Architect triage | 5 |
-| Owner decisions pending | 16 |
+| Owner decisions pending | 17 |
 | QA coverage gaps | 181 |
 | Scenarios blocked by infrastructure | 0 |
 
@@ -30,8 +30,8 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 256 |
-| No next action | 256 |
+| No acceptance criteria | 258 |
+| No next action | 258 |
 | Aging — 7d / 30d / 90d | 245 / 227 / 146 |
 | Architecture and technical debt | 12 |
 | Security gaps | 37 |
@@ -126,6 +126,7 @@ Questions where the engineering is understood and the **product answer is**
 - [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] — **Tenant buyers choose their own currency and the three price schedules are not equivalent**
 - [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] — **No multi-factor authentication exists anywhere, including for platform super admins**
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing**
+- [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] — **Route blocker dialog offers no teams to any role below global administrator**
 - [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers**
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events**
 - [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] — **Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint**
@@ -328,10 +329,10 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 256 |
+| Open total | 258 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 16 |
+| Awaiting a product decision | 17 |
 | Awaiting Architect triage | 5 |
 
 **A record nobody has triaged is work nobody has decided about.** No ordinary record may stay `TRIAGE_REQUIRED` at the end of a task.

@@ -165,6 +165,9 @@ export const ASSUMPTION_LABELS: Record<string, string> = {
     "Each person works only their own remaining estimate",
   CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS:
     "Capacity is each person's schedule less leave and holidays",
+  // WP-38.S3: recorded equipment outages now also reduce capacity.
+  CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_HOLIDAYS_AND_RECORDED_OUTAGES:
+    "Capacity is each person's schedule less leave, holidays and recorded equipment outages",
   DAYS_ARE_THE_TENANT_WALL_CLOCK_DAYS_NOT_UTC_DAYS:
     "Days follow the tenant's local clock",
   SKILL_COVERAGE_IS_REPORTED_BESIDE_THE_DATE_NOT_USED_TO_REASSIGN_WORK:

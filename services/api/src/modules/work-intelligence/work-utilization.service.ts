@@ -8,7 +8,10 @@ import type { AuthenticatedUser } from '../../common/interfaces/authenticated-re
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { employeeScopeWhere } from '../../common/security/employee-scope';
 import { loadCalendarFacts } from '../work-items/work-calendar';
-import { downtimeCapacityMinutes } from '../work-items/work-downtime-capacity';
+import {
+  capacityNetOfDowntime,
+  type DowntimeCapacity,
+} from '../work-items/work-downtime-capacity';
 import {
   loadScheduleFacts,
   netCapacity,
@@ -81,7 +84,7 @@ type PersonResult = {
   unrecognised: ReturnType<typeof unrecognisedFigures>;
   blocked: number;
   /** WP-38.S3: net capacity removed by recorded equipment/asset outages. */
-  downtime: ReturnType<typeof downtimeCapacityMinutes>;
+  downtime: DowntimeCapacity;
   overtime: OvertimeFigures;
   billable: BillableFigures;
 };
@@ -419,12 +422,15 @@ export class WorkUtilizationService {
     for (const id of employeeIds) {
       const zone = personZone(schedules, id, period.from, tenantZone);
       const person = evidence.byEmployee.get(id)!;
-      const net = netCapacity({
+      // The one shared capacity formula (planner and workload read it too).
+      const { net, downtime, capacityMinutes } = capacityNetOfDowntime({
         from: period.from,
         to: period.to,
         employeeId: id,
         schedule: schedules.get(id),
         calendar,
+        intervals: person.downtimeEventIntervals,
+        fallbackTimezone: tenantZone,
       });
       const reconciliation = reconcileEvidence({
         from: period.from,
@@ -435,14 +441,6 @@ export class WorkUtilizationService {
         dayStartMinutes: personDayStart(schedules, id, period.from),
       });
       const blocked = blockedMinutes(person, period);
-      const downtime = downtimeCapacityMinutes({
-        from: period.from,
-        to: period.to,
-        employeeId: id,
-        schedule: schedules.get(id),
-        calendar,
-        intervals: person.downtimeEventIntervals,
-      });
       const placed = [
         ...person.approvedTimesheet
           .filter((e) => e.startTime && e.endTime)
@@ -469,7 +467,7 @@ export class WorkUtilizationService {
         }),
         billable: computeBillable(reconciliation.rows),
         figures: computeUtilization({
-          capacityMinutes: Math.max(0, net.netMinutes - downtime.minutes),
+          capacityMinutes,
           recognisedMinutes: reconciliation.recognisedMinutes,
           blockedMinutes: blocked,
           downtimeCapacityMinutes: downtime.minutes,

@@ -9,10 +9,9 @@ import type { AuthenticatedUser } from '../../common/interfaces/authenticated-re
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
 import { loadCalendarFacts } from '../work-items/work-calendar';
-import {
-  loadScheduleFacts,
-  netCapacity,
-} from '../work-items/work-schedule-capacity';
+import { loadScheduleFacts } from '../work-items/work-schedule-capacity';
+import { capacityNetOfDowntime } from '../work-items/work-downtime-capacity';
+import { loadOutageIntervals } from '../work-items/work-downtime-intervals';
 import { ProjectsService } from '../projects/projects.service';
 import type {
   ProjectBudgetQueryDto,
@@ -315,7 +314,7 @@ export class WorkPlanningService {
         'ONLY_ESTIMATED_WORK_IS_FORECAST',
         'BLOCKED_WORK_IS_ASSUMED_TO_CLEAR',
         'EACH_PERSON_WORKS_ONLY_THEIR_OWN_REMAINING_ESTIMATE',
-        'CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_AND_HOLIDAYS',
+        'CAPACITY_IS_THE_PERSONS_OWN_SCHEDULE_LESS_LEAVE_HOLIDAYS_AND_RECORDED_OUTAGES',
         'DAYS_ARE_THE_TENANT_WALL_CLOCK_DAYS_NOT_UTC_DAYS',
         'SKILL_COVERAGE_IS_REPORTED_BESIDE_THE_DATE_NOT_USED_TO_REASSIGN_WORK',
       ],
@@ -336,7 +335,7 @@ export class WorkPlanningService {
       };
     }
 
-    const [calendar, schedules, history] = await Promise.all([
+    const [calendar, schedules, history, outages] = await Promise.all([
       loadCalendarFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
       loadScheduleFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
       loadEvidence(
@@ -346,6 +345,8 @@ export class WorkPlanningService {
         historyFromInstant,
         startsOnInstant,
       ),
+      // Recorded outages over the horizon, read exactly as /work-utilization reads them.
+      loadOutageIntervals(this.prisma, tenantId, ids, historyFrom, horizonEnd),
     ]);
 
     // A person who has left, or whose record is deleted, has no capacity to forecast
@@ -366,19 +367,24 @@ export class WorkPlanningService {
     );
 
     const people = ids.map((id) => {
-      const future = netCapacity({
+      const future = capacityNetOfDowntime({
         from: startsOn,
         to: horizonEnd,
         employeeId: id,
         schedule: schedules.get(id),
         calendar,
+        intervals: outages.get(id) ?? [],
+        fallbackTimezone: tenantZone,
       });
-      const past = netCapacity({
+      // The pace is measured against the capacity the person actually had, outages out.
+      const past = capacityNetOfDowntime({
         from: historyFrom,
         to: startsOn,
         employeeId: id,
         schedule: schedules.get(id),
         calendar,
+        intervals: outages.get(id) ?? [],
+        fallbackTimezone: tenantZone,
       });
       const evidence = history.byEmployee.get(id)!;
       const recognised = reconcileEvidence({
@@ -392,8 +398,8 @@ export class WorkPlanningService {
       return {
         id,
         remainingMinutes: remaining.get(id) ?? 0,
-        netByDay: working.has(id) ? future.netByDay : {},
-        focusFactor: focusFactorOf(recognised, past.netMinutes),
+        netByDay: working.has(id) ? future.capacityByDay : {},
+        focusFactor: focusFactorOf(recognised, past.capacityMinutes),
       };
     });
 

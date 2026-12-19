@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DataTable } from "@/app/components/data-table/data-table";
 import type { DataTableColumn } from "@/app/components/data-table/types";
 import { Button } from "@/app/components/ui/button";
@@ -52,6 +52,12 @@ export function UtilizationManager({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  // Only the newest request may write the table. The page loads a default period on
+  // mount; a person who chooses dates and presses the button before that first response
+  // lands must not have it overwrite their period (and the period the sources dialog is
+  // opened for) with the default one. This was the source of Flow W's intermittent
+  // "Recognised 0m" in the dialog (ITEM-0257).
+  const latestRequest = useRef(0);
   const [open, setOpen] = useState<{
     employeeId: string;
     name: string;
@@ -66,26 +72,28 @@ export function UtilizationManager({
         return;
       }
       setFormError(null);
+      const requestId = ++latestRequest.current;
       setLoading(true);
       setError(null);
       try {
         const query = buildWorkloadQuery(range);
-        setData(
-          await workRequest<UtilizationResponse>(
-            "work-utilization",
-            `?${buildUtilizationQuery({
-              ...range,
-              teamId: team || undefined,
-              employeeId,
-            })}`,
-          ),
+        const response = await workRequest<UtilizationResponse>(
+          "work-utilization",
+          `?${buildUtilizationQuery({
+            ...range,
+            teamId: team || undefined,
+            employeeId,
+          })}`,
         );
+        if (requestId !== latestRequest.current) return;
+        setData(response);
         setLoadedQuery(query);
       } catch (e) {
+        if (requestId !== latestRequest.current) return;
         setData(null);
         setError(e instanceof Error ? e.message : "The request failed.");
       } finally {
-        setLoading(false);
+        if (requestId === latestRequest.current) setLoading(false);
       }
     },
     [employeeId],

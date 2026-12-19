@@ -411,6 +411,88 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       expect(left.status).toBe(200);
     });
 
+    /*
+     * Owner decision B. A routed-team member WORKS the blocker (restates it, escalates
+     * it) but may not manage it: ownership, routing, resolution and cause attribution
+     * are the blocker owner's, an in-reach manager's, HR's and administrators'.
+     */
+    it('a routed-team member may escalate and restate it, nothing more', async () => {
+      const restate = await call(cy, 'patch', `/work-blockers/${blockerId}`, {
+        reason: 'Motor is with maintenance now',
+      });
+      expect(restate.status).toBe(200);
+      expect(restate.body.reason).toBe('Motor is with maintenance now');
+      const escalate = await call(
+        cy,
+        'post',
+        `/work-blockers/${blockerId}/escalate`,
+        { note: 'Line is idle' },
+      );
+      expect(escalate.status).toBe(201);
+    });
+
+    it.each([
+      ['change its owner', 'patch', '', () => ({ ownerEmployeeId: emp.cy })],
+      [
+        'reroute it',
+        'post',
+        '/route',
+        () => ({ teamId: teamF, reason: 'Facilities should have it' }),
+      ],
+      [
+        'take it over by naming an owner',
+        'post',
+        '/route',
+        () => ({ ownerEmployeeId: emp.cy, reason: 'I will take it over' }),
+      ],
+      ['resolve it', 'post', '/resolve', () => ({ resolution: 'Fixed it' })],
+      ['cancel it', 'post', '/cancel', () => ({ resolution: 'Not needed' })],
+      ['attribute its cause', 'post', '/cause', () => ({ cause: 'EXTERNAL' })],
+    ] as const)(
+      'a routed-team member cannot %s (403) and the blocker is untouched',
+      async (_what, method, suffixPath, body) => {
+        const before = await prisma.workItemBlocker.findFirstOrThrow({
+          where: { id: blockerId },
+          select: {
+            status: true,
+            ownerEmployeeId: true,
+            routedTeamId: true,
+            cause: true,
+            routeVersion: true,
+          },
+        });
+        const res = await call(
+          cy,
+          method,
+          `/work-blockers/${blockerId}${suffixPath}`,
+          body(),
+        );
+        expect(res.status).toBe(403);
+        expect(
+          await prisma.workItemBlocker.findFirstOrThrow({
+            where: { id: blockerId },
+            select: {
+              status: true,
+              ownerEmployeeId: true,
+              routedTeamId: true,
+              cause: true,
+              routeVersion: true,
+            },
+          }),
+        ).toEqual(before);
+      },
+    );
+
+    it('a colleague outside the routed team still sees nothing to manage (404)', async () => {
+      expect(
+        (
+          await call(bo, 'post', `/work-blockers/${blockerId}/resolve`, {
+            resolution: 'Fixed it',
+          })
+        ).status,
+      ).toBe(404);
+    });
+
     it('rejects an owner who is not on the team, and a queue of another team', async () => {
       const mismatch = await call(
         ana,
@@ -450,8 +532,10 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
     });
 
     it('reroutes onward, keeps every hand in order, and an unchanged route is refused', async () => {
+      // Owner decision B: a routed-team member cannot hand it on (403 above); the
+      // person who raised it, who has authority over the work, can.
       const again = await call(
-        cy,
+        ana,
         'post',
         `/work-blockers/${blockerId}/route`,
         {
@@ -502,7 +586,7 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
         to: { teamId: teamM, teamName: `Maintenance ${suffix}` },
       });
       expect(history.body.items[1]).toMatchObject({
-        routedByName: 'cy Test',
+        routedByName: 'ana Test',
         from: { teamId: teamM },
         to: { teamId: teamF, ownerEmployeeId: emp.bo, ownerName: 'bo Test' },
       });
@@ -795,6 +879,52 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       ).toBe(1);
     });
 
+    /*
+     * Owner decision C: nobody reviews a record about themselves. Maya manages
+     * downtime for her unit and is one of the people this outage stopped, so she can
+     * read it but cannot close it early, restate it, void it or judge its cause.
+     */
+    it('a manager the outage names cannot close, restate, void or judge it (self-review)', async () => {
+      const id = await record(hana, {
+        startsAt: at('2026-03-04', '09:00'),
+        endsAt: null,
+        employeeIds: [emp.maya, emp.ana],
+      });
+      expect((await call(maya, 'get', `/work-downtime/${id}`)).status).toBe(
+        200,
+      );
+      const attempts = await Promise.all([
+        call(maya, 'patch', `/work-downtime/${id}`, {
+          endsAt: at('2026-03-04', '10:00'),
+        }),
+        call(maya, 'patch', `/work-downtime/${id}`, { reason: 'Minor' }),
+        call(maya, 'post', `/work-downtime/${id}/void`, {
+          reason: 'Entered in error',
+        }),
+        call(maya, 'post', `/work-downtime/${id}/cause`, {
+          cause: 'EXTERNAL',
+        }),
+      ]);
+      expect(attempts.map((a) => a.status)).toEqual([403, 403, 403, 403]);
+      expect(attempts[0].body.errorCode ?? attempts[0].body.code).toBe(
+        'WORK_DOWNTIME_SELF_REVIEW',
+      );
+      const after = await call(hana, 'get', `/work-downtime/${id}`);
+      expect(after.body).toMatchObject({
+        status: 'ACTIVE',
+        cause: 'UNDETERMINED',
+        ongoing: true,
+      });
+      // Someone it does not name can: the review is for a person who is not a party.
+      expect(
+        (
+          await call(hana, 'post', `/work-downtime/${id}/void`, {
+            reason: 'Test cleanup',
+          })
+        ).status,
+      ).toBe(201);
+    });
+
     it('closes an ongoing outage once, refuses a bad end, and a void is final', async () => {
       const id = await record(hana, {
         startsAt: at('2026-03-13', '08:00'),
@@ -1052,6 +1182,45 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
           .map((r: { minutes: number }) => r.minutes)
           .sort((a: number, b: number) => a - b),
       ).toEqual([120, 120, 180]);
+    });
+
+    it('workload capacity reads the same figure utilization does, with and without the outage', async () => {
+      // Ana carries estimated work, so she appears in the workload list at all.
+      await prisma.workItem.create({
+        data: {
+          tenantId,
+          kind: 'TASK',
+          title: `Workload fixture ${suffix}`,
+          status: 'IN_PROGRESS',
+          ownerEmployeeId: emp.ana,
+          contributors: {
+            create: [
+              {
+                tenantId,
+                employeeId: emp.ana,
+                estimateMinutes: 600,
+                actualMinutes: 0,
+              },
+            ],
+          },
+        } as never,
+      });
+      const util = await utilization(emp.ana);
+      const load = await call(hana, 'get', `/work-items/workload?${PERIOD}`);
+      expect(load.status).toBe(200);
+      const row = load.body.people.find(
+        (p: { employeeId: string }) => p.employeeId === emp.ana,
+      );
+      expect(row).toBeDefined();
+      // One shared formula: planner, workload and utilization cannot disagree.
+      expect(row.netCapacityMinutes).toBe(util.capacityMinutes);
+      expect(row.downtimeMinutes).toBe(util.downtimeMinutes);
+      expect(row.downtimeMinutes).toBeGreaterThan(0);
+      // Someone the outages did not name keeps the full week in workload too.
+      const untouched = load.body.people.find(
+        (p: { employeeId: string }) => p.employeeId === emp.cy,
+      );
+      if (untouched) expect(untouched.downtimeMinutes).toBe(0);
     });
 
     it('the event list and summary report time by cause without reallocating the undetermined', async () => {

@@ -33,7 +33,12 @@ import {
 } from './dto/work-item.dto';
 import { netWorkingDays } from './work-item-capacity';
 import { loadCalendarFacts } from './work-calendar';
-import { loadScheduleFacts, netCapacity } from './work-schedule-capacity';
+import { capacityNetOfDowntime } from './work-downtime-capacity';
+import {
+  loadOutageIntervals,
+  loadTenantTimezone,
+} from './work-downtime-intervals';
+import { loadScheduleFacts } from './work-schedule-capacity';
 import {
   canTransition,
   MAX_SUBTASK_DEPTH,
@@ -535,9 +540,12 @@ export class WorkItemsService {
     }
 
     const ids = [...people.keys()];
-    const [facts, schedules] = await Promise.all([
+    const [facts, schedules, outages, tenantZone] = await Promise.all([
       loadCalendarFacts(this.prisma, user.tenantId, ids, from, to),
       loadScheduleFacts(this.prisma, user.tenantId, ids, from, to),
+      // Recorded outages, through the same shared capacity function utilization uses.
+      loadOutageIntervals(this.prisma, user.tenantId, ids, from, to),
+      loadTenantTimezone(this.prisma, user.tenantId),
     ]);
 
     return {
@@ -550,14 +558,16 @@ export class WorkItemsService {
       capacityMinutes: standardCapacityMinutes,
       people: [...people.values()]
         .map((p) => {
-          const net = netCapacity({
+          const { net, downtime, capacityMinutes } = capacityNetOfDowntime({
             from,
             to,
             employeeId: p.employeeId,
             schedule: schedules.get(p.employeeId),
             calendar: facts,
+            intervals: outages.get(p.employeeId) ?? [],
+            fallbackTimezone: tenantZone,
           });
-          const netCapacityMinutes = net.netMinutes;
+          const netCapacityMinutes = capacityMinutes;
           return {
             ...p,
             leaveDays: net.leaveDays,
@@ -567,6 +577,9 @@ export class WorkItemsService {
             // (the plain Monday-to-Friday week was used) - never silently one for the other.
             capacityBasis: net.basis,
             netCapacityMinutes,
+            // WP-38.S3: capacity a recorded equipment outage took away (already out of
+            // netCapacityMinutes); 0 when none.
+            downtimeMinutes: downtime.minutes,
             // An unestimated item is not zero minutes: it is unknown, and counted
             // apart. No capacity (all leave) is unavailable, never a divide by zero.
             loadPercent: netCapacityMinutes

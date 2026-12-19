@@ -5,6 +5,7 @@ import {
   totalMinutes,
   type Interval,
 } from '../contributions/contribution-math';
+import { activeOutageWhere } from '../work-items/work-downtime-intervals';
 import { unionMinutes } from './utilization-math';
 import type {
   ContributionEvidence,
@@ -185,13 +186,7 @@ export async function loadEvidence(
       take: 5_000,
     }),
     prisma.workDowntimeEvent.findMany({
-      where: {
-        tenantId,
-        status: 'ACTIVE',
-        startsAt: { lt: to },
-        OR: [{ endsAt: null }, { endsAt: { gt: from } }],
-        affectedEmployeeIds: { hasSome: employeeIds },
-      },
+      where: activeOutageWhere(tenantId, employeeIds, from, to),
       select: {
         id: true,
         assetName: true,

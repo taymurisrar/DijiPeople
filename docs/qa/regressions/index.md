@@ -8224,3 +8224,31 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - mutation M4 (work-day start shifted the wrong way) fails 4 tests; a midnight cut reads 360 invented overtime minutes. |
 | **Fixed** | 2026-12-18, branch `agent/dp-wp15-residual` |
 | **Active** | yes |
+
+### REG-743 - A slow default-period load overwrote the utilization period the person chose
+
+| | |
+|---|---|
+| **Bug class** | `stale-response-overwrite` |
+| **Module** | `apps/web/app/(authenticated)/work` |
+| **Bug record** | BUG-4785 |
+| **Root cause** | `load()` had no ordering guard, so the last response to arrive wrote the table and the sources period regardless of which request was newest. |
+| **Regression test** | `e2e/tests/flow-w-utilization-and-labor-cost.spec.ts` (sources dialog reads Recognised 6h) |
+| **Scenario** | QA-WORK-005 |
+| **Fails without the fix** | Not isolated: the product race was fixed with a request-id guard and the test now also waits for the button and the response for its own period; Flow W failed 2 of 10 runs on the dialog before the test wait was added (see ITEM-0257). |
+| **Fixed** | 2026-12-19, branch `agent/dp-wp38-res` |
+| **Active** | yes |
+
+### REG-744 - Planning page overflowed at 390px and the dialog scroll region was unreachable by keyboard
+
+| | |
+|---|---|
+| **Bug class** | `responsive-overflow` |
+| **Module** | `apps/web/app/components/ui` |
+| **Bug record** | BUG-4787 |
+| **Root cause** | Auto-sized grid columns grew to their content; the dialog body scrolled without tabIndex. |
+| **Regression test** | `e2e/tests/flow-aa-downtime-routing-planning-quality.spec.ts` (planning at 390/768/1280) and Flow W axe test |
+| **Scenario** | QA-WORK-006 |
+| **Fails without the fix** | Yes - the planning width check failed at 390px (719px wide) before the fix; Flow W run 2 failed axe before the Dialog fix. |
+| **Fixed** | 2026-12-19, branch `agent/dp-wp38-res` |
+| **Active** | yes |

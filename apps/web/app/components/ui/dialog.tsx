@@ -338,6 +338,11 @@ export function Dialog({
 
         {children ? (
           <div
+            // A scrolling region must be reachable by keyboard (axe
+            // scrollable-region-focusable): a dialog whose content overflows at a narrow
+            // width and holds nothing focusable would otherwise be unscrollable without a
+            // pointer.
+            tabIndex={0}
             className={
               isPanel
                 ? "min-h-0 flex-1 overflow-y-auto px-5 py-4"
