@@ -80,9 +80,20 @@ async function shoot(page: Page, name: string, width: number) {
 }
 
 async function showUtilization(page: Page, from: string, to: string) {
+  // The page loads a default period on mount and disables the button while it loads. On a
+  // cold server a click made during that load is swallowed, the table keeps the DEFAULT
+  // period, and everything asserted afterwards (the sources dialog above all) reads the
+  // wrong week. Wait for the button, then for the response for THIS period (ITEM-0257).
+  const button = page.getByRole('button', { name: 'Show utilization' });
+  await expect(button).toBeEnabled({ timeout: 120_000 });
   await field(page, 'Period start').fill(from);
   await field(page, 'Period end').fill(to);
-  await page.getByRole('button', { name: 'Show utilization' }).click();
+  const answered = page.waitForResponse(
+    (r) => r.url().includes('/work-utilization') && r.url().includes(encodeURIComponent(`${from}T00:00:00.000Z`)) && r.status() === 200,
+    { timeout: 120_000 },
+  );
+  await button.click();
+  await answered;
 }
 
 function personRow(page: Page, name: string): Locator {
@@ -238,11 +249,11 @@ test.describe('Flow W - utilization and labor cost', () => {
       expect(mine.missingMinutes).toBe(Math.max(0, capacity - 360 - 60));
       expect(mine.utilizationPercent).toBe(Math.round((360 / capacity) * 100));
 
-      // The same figures on screen, in words and minutes (cells: person, capacity, recognised, blocked, missing, utilization).
+      // The same figures on screen, in words and minutes (cells: person, capacity, recognised, blocked, missing, overtime, billable, utilization).
       await expect(own.getByRole('cell').nth(2)).toHaveText('6h');
       await expect(own.getByRole('cell').nth(3)).toHaveText('1h');
       expect(minutesOf((await own.getByRole('cell').nth(1).innerText()) ?? '')).toBe(capacity);
-      await expect(own.getByRole('cell').nth(5)).toContainText(`${mine.utilizationPercent}%`);
+      await expect(own.getByRole('cell').nth(7)).toContainText(`${mine.utilizationPercent}%`);
       await shoot(page, 'utilization-employee', 1280);
 
       // Another person's figures and sources are not theirs to read.

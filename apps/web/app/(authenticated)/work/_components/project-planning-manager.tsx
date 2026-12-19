@@ -146,13 +146,13 @@ function BudgetPanel({ budget }: { budget: ProjectBudget }) {
   const hours = budget.hours;
   return (
     <SectionCard title="Hours budget">
-      <div className="grid min-w-0 gap-4" data-testid="budget-result">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" data-testid="budget-result">
         <p className="text-sm text-muted">
           {BUDGET_BASIS_LABELS[budget.budgetBasis] ?? budget.budgetBasis}
         </p>
         {hours.available ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <SummaryTile
                 label="Budget"
                 value={formatMinutes(hours.budgetMinutes)}
@@ -183,7 +183,7 @@ function BudgetPanel({ budget }: { budget: ProjectBudget }) {
         ) : (
           <StatusPill tone="muted">{`Unavailable: ${unavailableLabel(hours.reason)}`}</StatusPill>
         )}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SummaryTile
             label="Billable time"
             value={formatMinutes(budget.billable.billableMinutes)}
@@ -219,8 +219,8 @@ function ForecastPanel({ forecast }: { forecast: ProjectForecast }) {
   const result = forecast.forecast;
   return (
     <SectionCard title="Delivery forecast">
-      <div className="grid min-w-0 gap-4" data-testid="forecast-result">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" data-testid="forecast-result">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SummaryTile
             label="Remaining estimate"
             value={formatMinutes(forecast.remainingMinutes)}
@@ -236,7 +236,7 @@ function ForecastPanel({ forecast }: { forecast: ProjectForecast }) {
           />
         </div>
         {result.available ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             <SummaryTile label="Earliest" value={result.earliestDate} />
             <SummaryTile
               label="Likely"
