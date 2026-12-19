@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**370 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**394 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-262 screens, 35 runtime-driven.
+286 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -144,6 +144,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/projects/[projectId]` | `apps/web/app/(authenticated)/projects/[projectId]/page.tsx` | `/api/projects` | `project` |
 | `/projects/[projectId]/edit` | `apps/web/app/(authenticated)/projects/[projectId]/edit/page.tsx` | `/api/projects` | `project` |
 | `/projects/new` | `apps/web/app/(authenticated)/projects/new/page.tsx` | `/api/projects` | `project` |
+| `/projects/templates` | `apps/web/app/(authenticated)/projects/templates/page.tsx` | `/api/projects` | `project` |
 | `/recruitment` | `apps/web/app/(authenticated)/recruitment/page.tsx` | _bespoke_ | — |
 | `/recruitment/applications` | `apps/web/app/(authenticated)/recruitment/applications/page.tsx` | _bespoke_ | — |
 | `/recruitment/applications/[applicationId]` | `apps/web/app/(authenticated)/recruitment/applications/[applicationId]/page.tsx` | _bespoke_ | — |
@@ -207,6 +208,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/customization/tables/[tableKey]/forms/[formId]/designer` | `apps/web/app/(authenticated)/settings/customization/tables/[tableKey]/forms/[formId]/designer/page.tsx` | _bespoke_ | — |
 | `/settings/customization/tables/[tableKey]/views` | `apps/web/app/(authenticated)/settings/customization/tables/[tableKey]/views/page.tsx` | _bespoke_ | — |
 | `/settings/customization/tables/[tableKey]/views/[viewId]/designer` | `apps/web/app/(authenticated)/settings/customization/tables/[tableKey]/views/[viewId]/designer/page.tsx` | _bespoke_ | — |
+| `/settings/daily-updates` | `apps/web/app/(authenticated)/settings/daily-updates/page.tsx` | _bespoke_ | — |
 | `/settings/data-management` | `apps/web/app/(authenticated)/settings/data-management/page.tsx` | _bespoke_ | — |
 | `/settings/desktop-agent` | `apps/web/app/(authenticated)/settings/desktop-agent/page.tsx` | _bespoke_ | — |
 | `/settings/features` | `apps/web/app/(authenticated)/settings/features/page.tsx` | _bespoke_ | — |
@@ -273,6 +275,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/tax-rules` | `apps/web/app/(authenticated)/settings/tax-rules/page.tsx` | _bespoke_ | — |
 | `/settings/time-payroll-policies` | `apps/web/app/(authenticated)/settings/time-payroll-policies/page.tsx` | _bespoke_ | — |
 | `/settings/travel-allowance-policies` | `apps/web/app/(authenticated)/settings/travel-allowance-policies/page.tsx` | _bespoke_ | — |
+| `/settings/work-profiles` | `apps/web/app/(authenticated)/settings/work-profiles/page.tsx` | _bespoke_ | — |
 | `/settings/work-sites` | `apps/web/app/(authenticated)/settings/work-sites/page.tsx` | _bespoke_ | — |
 | `/t/[tenantSlug]/login` | `apps/web/app/t/[tenantSlug]/login/page.tsx` | _bespoke_ | — |
 | `/timesheets` | `apps/web/app/(authenticated)/timesheets/page.tsx` | `/api/timesheets` | `timesheet` |
@@ -280,6 +283,27 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/timesheets/[timesheetId]/edit` | `apps/web/app/(authenticated)/timesheets/[timesheetId]/edit/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/approvals` | `apps/web/app/(authenticated)/timesheets/approvals/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/new` | `apps/web/app/(authenticated)/timesheets/new/page.tsx` | `/api/timesheets` | `timesheet` |
+| `/work` | `apps/web/app/(authenticated)/work/page.tsx` | _bespoke_ | — |
+| `/work/assets` | `apps/web/app/(authenticated)/work/assets/page.tsx` | _bespoke_ | — |
+| `/work/blockers` | `apps/web/app/(authenticated)/work/blockers/page.tsx` | _bespoke_ | — |
+| `/work/contributions` | `apps/web/app/(authenticated)/work/contributions/page.tsx` | _bespoke_ | — |
+| `/work/contributions/review` | `apps/web/app/(authenticated)/work/contributions/review/page.tsx` | _bespoke_ | — |
+| `/work/daily-update` | `apps/web/app/(authenticated)/work/daily-update/page.tsx` | _bespoke_ | — |
+| `/work/daily-updates` | `apps/web/app/(authenticated)/work/daily-updates/page.tsx` | _bespoke_ | — |
+| `/work/decisions` | `apps/web/app/(authenticated)/work/decisions/page.tsx` | _bespoke_ | — |
+| `/work/digests` | `apps/web/app/(authenticated)/work/digests/page.tsx` | _bespoke_ | — |
+| `/work/downtime` | `apps/web/app/(authenticated)/work/downtime/page.tsx` | _bespoke_ | — |
+| `/work/duties` | `apps/web/app/(authenticated)/work/duties/page.tsx` | _bespoke_ | — |
+| `/work/incidents` | `apps/web/app/(authenticated)/work/incidents/page.tsx` | _bespoke_ | — |
+| `/work/labor-cost` | `apps/web/app/(authenticated)/work/labor-cost/page.tsx` | _bespoke_ | — |
+| `/work/meetings` | `apps/web/app/(authenticated)/work/meetings/page.tsx` | _bespoke_ | — |
+| `/work/operations` | `apps/web/app/(authenticated)/work/operations/page.tsx` | _bespoke_ | — |
+| `/work/overview` | `apps/web/app/(authenticated)/work/overview/page.tsx` | _bespoke_ | — |
+| `/work/planning` | `apps/web/app/(authenticated)/work/planning/page.tsx` | _bespoke_ | — |
+| `/work/quality` | `apps/web/app/(authenticated)/work/quality/page.tsx` | _bespoke_ | — |
+| `/work/queues` | `apps/web/app/(authenticated)/work/queues/page.tsx` | _bespoke_ | — |
+| `/work/roster` | `apps/web/app/(authenticated)/work/roster/page.tsx` | _bespoke_ | — |
+| `/work/utilization` | `apps/web/app/(authenticated)/work/utilization/page.tsx` | _bespoke_ | — |
 | `/workspace/choose` | `apps/web/app/workspace/choose/page.tsx` | _bespoke_ | — |
 | `/workspace/not-found` | `apps/web/app/workspace/not-found/page.tsx` | _bespoke_ | — |
 | `/workspace/preparing` | `apps/web/app/workspace/preparing/page.tsx` | _bespoke_ | — |

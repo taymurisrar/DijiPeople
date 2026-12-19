@@ -71,6 +71,13 @@ const EMITTERS: Record<string, Emitter[]> = {
       occurrences: 1,
     },
   ],
+  'work.digest.ready': [
+    {
+      file: 'modules/work-digests/work-digest-runs.service.ts',
+      anchor: 'eventCode: DIGEST_EVENT_CODE',
+      occurrences: 1,
+    },
+  ],
   SUPPORT_CASE_UPDATE: [
     {
       file: 'modules/support-cases/support-cases.service.ts',

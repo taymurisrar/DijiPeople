@@ -101,7 +101,7 @@ data; treat it as more sensitive again.
 | Prisma accessor | `prisma.attendanceDay` |
 | Owning module | `services/api/src/modules/attendance-engine` |
 | Domain | Time |
-| Also touched by | — |
+| Also touched by | `work-intelligence` (reads) |
 
 ### Fields
 

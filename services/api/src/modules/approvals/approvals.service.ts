@@ -814,6 +814,9 @@ export class ApprovalsService {
        * `ListApprovalsQueryDto` validates it now, and the cast is gone.
        */
       ...(query.status ? { status: query.status } : {}),
+      ...(query.submittedBefore
+        ? { submittedAtUtc: { lt: new Date(query.submittedBefore) } }
+        : {}),
     };
 
     if (query.view === 'pending') {

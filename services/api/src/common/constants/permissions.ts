@@ -36,6 +36,22 @@ export const PERMISSION_KEYS = {
   EMPLOYEE_LEVELS_MANAGE: 'employee-levels.manage',
   EMPLOYMENT_TYPES_READ: 'employment-types.read',
   EMPLOYMENT_TYPES_MANAGE: 'employment-types.manage',
+  WORK_PROFILES_READ: 'work-profiles.read',
+  WORK_PROFILES_MANAGE: 'work-profiles.manage',
+  WORK_ITEMS_READ: 'work-items.read',
+  WORK_ITEMS_WRITE: 'work-items.write',
+  WORK_QUEUES_READ: 'work-queues.read',
+  WORK_QUEUES_MANAGE: 'work-queues.manage',
+  CONTRIBUTIONS_READ: 'contributions.read',
+  CONTRIBUTIONS_WRITE: 'contributions.write',
+  CONTRIBUTIONS_VERIFY: 'contributions.verify',
+  DAILY_UPDATES_READ: 'daily-updates.read',
+  DAILY_UPDATES_WRITE: 'daily-updates.write',
+  DAILY_UPDATES_ACKNOWLEDGE: 'daily-updates.acknowledge',
+  DAILY_UPDATES_MANAGE: 'daily-updates.manage',
+  ROSTER_READ: 'roster.read',
+  ROSTER_MANAGE: 'roster.manage',
+  ROSTER_EXCEPTION: 'roster.exception',
   LEAVE_REQUESTS_READ: 'leave-requests.read',
   LEAVE_REQUESTS_CREATE: 'leave-requests.create',
   LEAVE_REQUESTS_APPROVE: 'leave-requests.approve',
@@ -181,6 +197,42 @@ export const PERMISSION_KEYS = {
   PAY_COMPONENTS_MANAGE: 'pay-components.manage',
   COMPENSATION_READ: 'compensation.read',
   COMPENSATION_MANAGE: 'compensation.manage',
+  // DP-MASTER WP-15.S1: internal cost and billable rates of people. Confidential.
+  LABOR_RATES_READ: 'labor-rates.read',
+  LABOR_RATES_MANAGE: 'labor-rates.manage',
+  // DP-MASTER WP-38.S3: equipment and asset downtime events. They reduce the net
+  // capacity of the people they affect, so recording one is not an ordinary
+  // work-items.write act; reading follows each reader's employee access level.
+  WORK_DOWNTIME_READ: 'work-downtime.read',
+  WORK_DOWNTIME_MANAGE: 'work-downtime.manage',
+  // An employee reports their OWN downtime; it waits for review and counts for nothing until a
+  // reviewer who is not named on it confirms it.
+  WORK_DOWNTIME_REPORT: 'work-downtime.report',
+  // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
+  // work, so it is not an ordinary work-items.write act; reading follows each
+  // reader's employee access level.
+  WORK_QUALITY_READ: 'work-quality.read',
+  WORK_QUALITY_REVIEW: 'work-quality.review',
+  WORK_QUALITY_MANAGE: 'work-quality.manage',
+  // DP-MASTER WP-37.S2: operational incident and hazard records. Reporting is open to
+  // every employee (and cannot be taken away by a reader); reading follows each reader's
+  // employee access level; investigating is for an assigned investigator; assigning,
+  // verifying and closing is a managerial act.
+  WORK_INCIDENTS_REPORT: 'work-incidents.report',
+  WORK_INCIDENTS_READ: 'work-incidents.read',
+  WORK_INCIDENTS_INVESTIGATE: 'work-incidents.investigate',
+  WORK_INCIDENTS_MANAGE: 'work-incidents.manage',
+  // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
+  // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
+  // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
+  PROJECT_COSTS_READ: 'project-costs.read',
+  PROJECT_COSTS_MANAGE: 'project-costs.manage',
+  // ITEM-0254 (ADR-0034): templates, apply-template and closure, project-scoped.
+  // Two action-level keys so provisioning can preserve what a custom role held:
+  // create = create a template (was projects.create); update = edit a template,
+  // apply one, start/close/reopen closure (was projects.update).
+  PROJECT_LIFECYCLE_CREATE: 'project-lifecycle.create',
+  PROJECT_LIFECYCLE_UPDATE: 'project-lifecycle.update',
   POLICIES_READ: 'policies.read',
   POLICIES_MANAGE: 'policies.manage',
   RECRUITMENT_READ: 'recruitment.read',
@@ -1934,6 +1986,102 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
       'Create and update employee compensation history and salary components.',
   },
   {
+    key: PERMISSION_KEYS.LABOR_RATES_READ,
+    name: 'Read labor rates',
+    description:
+      'View confidential internal cost and billable rates, and project labor cost and margin.',
+  },
+  {
+    key: PERMISSION_KEYS.LABOR_RATES_MANAGE,
+    name: 'Manage labor rates',
+    description:
+      'Create effective-dated internal cost and billable rates and end-date them.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_READ,
+    name: 'Read work downtime',
+    description:
+      'View equipment and asset downtime events for the people within your access scope.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,
+    name: 'Manage work downtime',
+    description:
+      'Record, close and void equipment and asset downtime events, and review their cause.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
+    name: 'Report own work downtime',
+    description:
+      'Report an equipment or asset outage that stopped you working, and follow the review of your own reports.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_READ,
+    name: 'Read work quality',
+    description:
+      'View quality rubrics, sampling plans, reviews and quality figures for the people within your access scope.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_REVIEW,
+    name: 'Review work quality',
+    description:
+      'Sample finished work, and submit or waive quality reviews of work you did not do.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_MANAGE,
+    name: 'Manage work quality',
+    description:
+      'Author quality rubrics, defect categories and sampling plans, and draw a sample.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
+    name: 'Report work incidents and hazards',
+    description:
+      'Report an incident, hazard or near miss, record service feedback, follow your own reports and complete corrective actions assigned to you.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_READ,
+    name: 'Read work incidents',
+    description:
+      'View incident and hazard records, corrective actions and service feedback for the people within your access scope. The reporter of an anonymous report is never shown.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_INVESTIGATE,
+    name: 'Investigate work incidents',
+    description:
+      'Record findings and root cause on incidents assigned to you, and raise corrective and preventive actions.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_MANAGE,
+    name: 'Manage work incidents',
+    description:
+      'Assign investigators, verify and close corrective actions and incidents, reopen them and void a report with a reason.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_COSTS_READ,
+    name: 'Read project costs',
+    description:
+      'View project labor cost and margin. Does not reveal the underlying rates.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_COSTS_MANAGE,
+    name: 'Manage project costs',
+    description:
+      'Manage project budgets, retainers and billable-rate assumptions.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_CREATE,
+    name: 'Create project templates',
+    description:
+      'Create a project template. Does not allow applying a template or closing a project.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_UPDATE,
+    name: 'Run project lifecycle',
+    description:
+      'Edit project templates, apply a template, and start, close or reopen project closure. Project-scoped unless granted tenant-wide. Does not allow creating a template.',
+  },
+  {
     key: PERMISSION_KEYS.POLICIES_READ,
     name: 'Read policies',
     description:
@@ -2304,6 +2452,10 @@ export const BASE_ROLE_PERMISSION_KEYS: Record<BaseRoleKey, string[]> = {
     'employee-levels.manage',
     'employment-types.read',
     'employment-types.manage',
+    'work-profiles.read',
+    'work-profiles.manage',
+    'work-items.read',
+    'work-items.write',
     'departments.read',
     'departments.create',
     'departments.update',

@@ -9,6 +9,7 @@ import {
   composeDashboardNavItems,
   type CustomModuleSummary,
 } from "@/lib/runtime/custom-modules/custom-module-navigation";
+import { isSelfServiceUser } from "@/lib/permissions";
 import { BusinessUnitAccessSummary } from "../_lib/business-unit-access";
 
 export type DashboardNavItem = {
@@ -89,6 +90,193 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.PROJECTS,
     requiresBusinessUnitScope: true,
     requiredAnyPermissions: [PERMISSION_KEYS.PROJECTS_READ],
+  },
+  /*
+   * WP-06.S1 — work items and queues. Plan-gated by the `work-management`
+   * feature (Growth and Enterprise; ADR-0032), so Starter sees none of /work.
+   */
+  /* WP-18.S1 - role dashboards reuse the work-items permissions; the API decides which role views a caller may open. */
+  {
+    href: "/work/overview",
+    label: "Work Overview",
+    description: "Role dashboards with figures that open the lists behind them.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  /* WP-18.S2 - the operations center reuses the work-items permissions; the API decides what each section covers. */
+  {
+    href: "/work/operations",
+    label: "Operations Center",
+    description: "Bottlenecks, approval delays, health alerts and accountability in your reach.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  {
+    href: "/work",
+    label: "My Work",
+    description: "Your tasks and service jobs, with status and SLA standing.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  {
+    href: "/work/queues",
+    label: "Work Queues",
+    description: "Queues of work, their SLA standing, and who owns what.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_QUEUES_READ],
+  },
+  /* WP-38.S1 - blockers reuse the work-items permissions - plan-gated by `work-management` (ADR-0032). */
+  {
+    href: "/work/blockers",
+    label: "Blockers",
+    description: "What is holding work up, who must act, and for how long.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  /* WP-38.S3 - equipment and asset downtime. Its own work-downtime.read key; plan-gated by `work-management`. */
+  {
+    href: "/work/downtime",
+    label: "Downtime",
+    description: "Equipment and asset outages, and the capacity they took from the schedule.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [
+      PERMISSION_KEYS.WORK_DOWNTIME_READ,
+      PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
+    ],
+  },
+  /* WP-38.S3 - the reusable asset register. Shares the work-downtime keys; plan-gated by `work-management`. */
+  {
+    href: "/work/assets",
+    label: "Assets",
+    description: "The asset register: who has each asset, and its maintenance history.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_DOWNTIME_READ],
+  },
+  /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
+  {
+    href: "/work/quality",
+    label: "Quality",
+    description: "Sampled work, review outcomes, and quality over reviewed samples.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_QUALITY_READ],
+  },
+  /* WP-37.S2 - incident and hazard reports, corrective actions and service feedback. Any employee may report; plan-gated by `work-management`. */
+  {
+    href: "/work/incidents",
+    label: "Incidents",
+    description: "Report an incident or hazard, and follow it through investigation and corrective action.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [
+      PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
+      PERMISSION_KEYS.WORK_INCIDENTS_READ,
+    ],
+  },
+  /* WP-36.S3 - duties, checklists and handovers reuse the work-items permissions - plan-gated by `work-management`. */
+  {
+    href: "/work/duties",
+    label: "Duties",
+    description: "Recurring duties, their checklists, and handovers between shifts.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  /* WP-09.S3 - the roster, open shifts and swaps. Its own roster.* keys; plan-gated by `work-management`. */
+  {
+    href: "/work/roster",
+    label: "Roster",
+    description: "Who works which shift, open shifts to claim, and shift swaps.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ROSTER_READ],
+  },
+  /* WP-29.S1 - stakeholder digests reuse the work-items permissions - plan-gated by `work-management`. */
+  {
+    href: "/work/digests",
+    label: "Digests",
+    description: "Subscribe to digests, read them, and approve customer reports.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  /* WP-28.S3 - meetings and the decision register reuse the work-items permissions - plan-gated by `work-management`. */
+  {
+    href: "/work/meetings",
+    label: "Meetings",
+    description: "Meetings, their agenda and attendance, and the decisions taken in them.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  {
+    href: "/work/decisions",
+    label: "Decisions",
+    description: "The decision register: what was decided, by whom, and the work that followed.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  /*
+   * WP-30.S1/27 and WP-03.S4 - contribution evidence and daily updates. Plan-gated
+   * by `work-management`, like work items (ADR-0032).
+   */
+  {
+    href: "/work/contributions",
+    label: "My Evidence",
+    description: "Record what you did and see how it has been verified.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.CONTRIBUTIONS_READ],
+  },
+  {
+    href: "/work/daily-update",
+    label: "Daily Update",
+    description: "Report the day: what was done, what is next, what blocks you.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.DAILY_UPDATES_READ],
+  },
+  {
+    href: "/work/daily-updates",
+    label: "Team Updates",
+    description: "Daily updates from the people in your reach, and who is missing.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.DAILY_UPDATES_READ],
+  },
+  {
+    href: "/work/contributions/review",
+    label: "Evidence Review",
+    description: "Verify, reject or dispute the evidence people have recorded.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.CONTRIBUTIONS_VERIFY],
+  },
+  /*
+   * WP-15.S1 - utilization is work-management (Growth and Enterprise); labor cost and
+   * rates are work-intelligence (Enterprise only) and need labor-rates.read, which
+   * only HR, the CEO and the administrators hold (ADR-0032).
+   */
+  {
+    href: "/work/utilization",
+    label: "Utilization",
+    description: "Capacity, recognised work, blocked time and missing evidence.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ITEMS_READ],
+  },
+  {
+    href: "/work/planning",
+    label: "Project Planning",
+    description: "Hours budget burn and the delivery forecast of a project.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_INTELLIGENCE,
+    requiredAnyPermissions: [PERMISSION_KEYS.PROJECTS_READ],
+  },
+  {
+    href: "/work/labor-cost",
+    label: "Labor Cost",
+    description: "Confidential labor rates, project cost and margin.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_INTELLIGENCE,
+    requiredAnyPermissions: [
+      PERMISSION_KEYS.LABOR_RATES_READ,
+      PERMISSION_KEYS.PROJECT_COSTS_READ,
+    ],
   },
   {
     href: "/approvals",
@@ -296,6 +484,10 @@ export function applyDashboardNavOverrides(
     });
 }
 
+const SELF_SCOPED_MANAGEMENT_KEYS: ReadonlySet<string> = new Set([
+  "employees.update",
+]);
+
 export function resolveVisibleDashboardNavItems(
   input: ResolveVisibleDashboardNavItemsInput,
 ) {
@@ -307,6 +499,23 @@ export function resolveVisibleDashboardNavItems(
   const hasPrivilegedSidebar =
     !input.isSelfService &&
     (input.roleKeys ?? []).some((roleKey) => privilegedRoleKeys.has(roleKey));
+
+  /*
+   * "employees.update" is in the management list that defines a self-service
+   * user, yet the Employee role holds it for editing their own profile, so
+   * every seeded employee reads as "not self-service" and the entries marked
+   * hiddenForSelfService (Work Queues, Team Updates, Evidence Review, ...)
+   * showed in their sidebar. For those entries only, a user whose sole
+   * management key is that self-scoped one is treated as self-service. Found
+   * by the Flow R work journeys.
+   */
+  const holdsOnlySelfScopedManagement =
+    !input.isReportingManager &&
+    isSelfServiceUser(
+      (input.permissionKeys ?? []).filter(
+        (key) => !SELF_SCOPED_MANAGEMENT_KEYS.has(key),
+      ),
+    );
 
   const visibility = {
     principal: {
@@ -420,7 +629,7 @@ export function resolveVisibleDashboardNavItems(
       return [];
     }
 
-    if (item.hiddenForSelfService && input.isSelfService) {
+    if (item.hiddenForSelfService && (input.isSelfService || holdsOnlySelfScopedManagement)) {
       return [];
     }
 

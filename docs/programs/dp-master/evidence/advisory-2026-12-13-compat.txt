@@ -1,0 +1,41 @@
+# Advisory compatibility reproductions, 2026-12-13
+# Clean-room installs outside the repo (scratch dirs, --ignore-scripts); Node v22.23.5, npm 11.9.0. No repo dependency was changed by this work.
+
+## A. exceljs 4.4.0 with its declared unzipper 0.10.14 - xlsx.load, streaming WorkbookReader, streaming WorkbookWriter (test: write xlsx, load it, stream-read it, stream-write one)
+load [ <1 empty item>, 1, 2 ]
+stream-read [[null,"a","b"],[null,1,2]]
+stream-write ok 5904
+single run exit=0
+25 repeat runs: ok=25 fail=0
+
+## B. same test with override exceljs>unzipper@0.12.5 (npm ls: unzipper@0.12.5 overridden)
+xlsx.load (the only path this repo uses) passes every time. The streaming WorkbookReader fails INTERMITTENTLY:
+  first cold run: FAIL; 25-run batch: ok=23 fail=2; 40-run batch: ok=40 fail=0; 60-run batch: ok=57 fail=3  (6 failures in ~126 runs)
+  failure: TypeError: Cannot read properties of undefined (reading 'sheets') at WorkbookReader._parseWorksheet (exceljs/lib/stream/xlsx/workbook-reader.js:303:54)
+Baseline (section A, unzipper 0.10.14): 25-run batch ok=25, 60-run batch ok=60 (0 failures in 85).
+
+## C. @mapbox/node-pre-gyp 2.0.3 'install' of a local addon tarball with the declared tar 7.5.22
+[info] install unpacking pkg/lib/binding/addon.node
+[info] tarball done parsing tarball
+[fakemod] Success: "C:\Users\hp\dp-tools\adv-clean4\mod2\lib\binding\addon.node" is installed via remote
+[info] ok
+
+## D. same fixture with override tar ^8.0.2 (tar 8.1.8)
+[error] node-pre-gyp -v v2.0.3
+[error] not ok
+dest.on is not a function
+tar.extract({cwd}) without file returns: Promise | has .on: undefined
+
+## E. clean-room npm audit with overrides tar ^8.0.2, exceljs>unzipper 0.12.5, exceljs>archiver ^8.0.0 (archiver 8.0.0 is ESM-only: type module)
+archiver moderate >=8.0.0
+cacache moderate 17.0.5 - 20.0.2
+exceljs moderate >=3.5.0
+glob moderate <=14.0.5
+make-fetch-happen moderate 13.0.0 - 14.0.3
+minimatch moderate 7.0.0 - 11.0.7
+node-gyp moderate 10.0.0 - 11.5.0
+readdir-glob moderate 2.0.0 - 3.0.0
+uuid moderate <11.1.1
+
+## F. runtime require trace, repo tree: @mapbox/node-pre-gyp.find() exactly as active-win/lib/windows-binding.js:5 calls it
+find() returned the addon path; modules matching tar|node-gyp|unzipper|minizlib|chownr loaded: 0 (loaded: lib/pre-binding.js, lib/util/{versioning,napi,log}.js, nopt, semver, abbrev)

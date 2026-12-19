@@ -40,6 +40,7 @@ import {
   EmailTemplateRichTextEditor,
   type RichTextEditorHandle,
 } from "./email-template-rich-text-editor";
+import { EmailTemplateHistoryDialog } from "./email-template-history-dialog";
 import { EmailTemplatePreview } from "./email-template-preview";
 import { EmailTemplateVariableMenu } from "./email-template-variable-menu";
 import {
@@ -110,6 +111,7 @@ export function EmailTemplateComposer(props: ComposerProps) {
   const [nameTouched, setNameTouched] = useState(false);
   const [contentTouched, setContentTouched] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const [rendered, setRendered] = useState<RenderedTemplate | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -372,9 +374,18 @@ export function EmailTemplateComposer(props: ComposerProps) {
             />
           </SettingsPanel>
 
-          {props.canManage ? (
+          {props.mode === "edit" || props.canManage ? (
             <div className="flex flex-wrap justify-end gap-3">
-              {props.mode === "create" ? (
+              {props.mode === "edit" ? (
+                <Button
+                  onClick={() => setHistoryOpen(true)}
+                  type="button"
+                  variant="secondary"
+                >
+                  History
+                </Button>
+              ) : null}
+              {props.canManage && props.mode === "create" ? (
                 <Button
                   href="/settings/notifications/templates"
                   variant="secondary"
@@ -382,6 +393,7 @@ export function EmailTemplateComposer(props: ComposerProps) {
                   Cancel
                 </Button>
               ) : null}
+              {props.canManage ? (
               <Button
                 disabled={busy !== null && busy !== "save"}
                 loading={busy === "save"}
@@ -391,7 +403,9 @@ export function EmailTemplateComposer(props: ComposerProps) {
               >
                 {props.mode === "create" ? "Save as draft" : "Save"}
               </Button>
-              {props.mode === "create" || props.template.status !== "ACTIVE" ? (
+              ) : null}
+              {props.canManage &&
+              (props.mode === "create" || props.template.status !== "ACTIVE") ? (
                 <Button
                   disabled={busy !== null && busy !== "activate"}
                   loading={busy === "activate"}
@@ -446,6 +460,21 @@ export function EmailTemplateComposer(props: ComposerProps) {
           ) : null}
         </div>
       </div>
+      {props.mode === "edit" ? (
+        <EmailTemplateHistoryDialog
+          canManage={props.canManage}
+          onClose={() => setHistoryOpen(false)}
+          onRestored={(restored) => {
+            setSubject(restored.subjectTemplate);
+            setHtml(restored.htmlTemplate);
+            setDirty(false);
+            setError(null);
+            router.refresh();
+          }}
+          open={historyOpen}
+          template={props.template}
+        />
+      ) : null}
     </div>
   );
 }

@@ -131,6 +131,16 @@ export const ERROR_CATALOG = {
     'warning',
     'access',
   ),
+  // BUG-3155 — a write, filter or sort named a field the caller may not read in
+  // clear (or may not change). Refused rather than silently dropped, so a real
+  // change is never reported as saved.
+  FIELD_ACCESS_FORBIDDEN: entry(
+    403,
+    'Field access denied',
+    'You do not have permission to use or change one or more of these fields.',
+    'warning',
+    'access',
+  ),
   RBAC_PERMISSION_MISSING: entry(
     403,
     'Permission missing',
@@ -375,6 +385,99 @@ export const ERROR_CATALOG = {
     'warning',
     'project',
     'Delete or reassign the projects linked to this customer before deleting it.',
+  ),
+  /*
+   * WP-18.S1 - role dashboards. A role view summarises the reach it needs; asking for
+   * a wider one than the caller's own is refused rather than quietly narrowed.
+   */
+  /* WP-18.S2 - the operations center aggregates other people's work. */
+  WORK_OPERATIONS_REACH_REQUIRED: entry(
+    403,
+    'Operations center not available',
+    'The operations center summarises the work of other people, and your reach covers only your own.',
+    'warning',
+    'access',
+    'Open My work to see your own figures.',
+  ),
+  WORK_OPERATIONS_PERIOD_INVALID: entry(
+    400,
+    'Period not valid',
+    'A timeline period must end after it starts and cover at most 93 days.',
+    'warning',
+    'validation',
+    'Choose a shorter period that ends after it starts.',
+  ),
+  WORK_DASHBOARD_ROLE_FORBIDDEN: entry(
+    403,
+    'Dashboard not available',
+    'Your reach does not allow that dashboard.',
+    'warning',
+    'access',
+    'Open the dashboard that matches your role.',
+  ),
+  /*
+   * WP-06.S4 - project templates and closure. A closed project accepts no new
+   * work and its work is read-only until it is reopened.
+   */
+  PROJECT_CLOSED: entry(
+    409,
+    'Project is closed',
+    'This project is closed. Its work cannot be added to or changed until the project is reopened.',
+    'warning',
+    'project',
+    'Reopen the project first if the work needs to change.',
+  ),
+  PROJECT_CLOSE_OPEN_ITEMS: entry(
+    409,
+    'Project still has open work',
+    'This project has work that is not finished. Reassign it to a person or cancel it as part of closing the project.',
+    'warning',
+    'project',
+    'Choose to reassign or cancel the open work when closing the project.',
+  ),
+  PROJECT_STATUS_VIA_CLOSURE: entry(
+    409,
+    'Use project closure',
+    'A project is closed and reopened through its closure review, not by changing its status.',
+    'warning',
+    'project',
+    'Use Close project or Reopen project on the project.',
+  ),
+  PROJECT_CLOSURE_STATE: entry(
+    409,
+    'Project closure is not in that state',
+    'The project closure cannot make that move from its current state.',
+    'warning',
+    'project',
+    'Reload the project and check its closure state.',
+  ),
+  PROJECT_TEMPLATE_INVALID: entry(
+    400,
+    'Project template is not valid',
+    'The template definition has problems and cannot be saved or applied.',
+    'warning',
+    'project',
+    'Fix the listed problems in the template and try again.',
+  ),
+  PROJECT_TEMPLATE_APPLIED: entry(
+    409,
+    'Template already applied',
+    'This template was already applied to the project with the same run key.',
+    'warning',
+    'project',
+    'Nothing more to do: the work from this run already exists.',
+  ),
+  /*
+   * ITEM-0254 (ADR-0034) - project-lifecycle.manage is project-scoped for a role
+   * that does not hold it tenant-wide.
+   */
+  PROJECT_LIFECYCLE_OUT_OF_SCOPE: entry(
+    403,
+    'Not your project to manage',
+    'Your role may manage templates and closure only for projects you manage, and for templates you created.',
+    'warning',
+    'project',
+    'Ask the project manager or an administrator to make this change.',
   ),
   VALIDATION_FAILED: entry(
     400,
@@ -738,6 +841,37 @@ export const ERROR_CATALOG = {
     'Payroll processing failed',
     'Payroll processing could not be completed.',
     'error',
+    'payroll',
+  ),
+  /*
+   * BUG-4518. A timesheet restriction refuses the request on purpose. It is a
+   * 403 with its own code so a client can tell "you are restricted until you
+   * submit your timesheets" from "you lack permission" (ACCESS_DENIED) and from
+   * "your session is gone" (401) — the last of which the guard used to send.
+   */
+  TIMESHEET_ACCESS_RESTRICTED: entry(
+    403,
+    'Timesheet access restricted',
+    'Access is limited until outstanding timesheets are submitted.',
+    'warning',
+    'payroll',
+    'Submit your outstanding timesheets to restore access.',
+  ),
+  // WP-06.S3 work-item links on a timesheet entry. Thrown by assertWorkItemLinks
+  // with a specific message; the entries exist so the code reaches the browser
+  // (which shows it beside the work item) instead of collapsing to VALIDATION_FAILED.
+  TIMESHEET_WORK_ITEM_NOT_YOURS: entry(
+    400,
+    'Work item cannot be booked',
+    'Time can only be booked to a work item you own or share, and that is not archived.',
+    'warning',
+    'payroll',
+  ),
+  TIMESHEET_WORK_ITEM_PROJECT: entry(
+    400,
+    'Work item is on another project',
+    'The work item belongs to a different project than the entry.',
+    'warning',
     'payroll',
   ),
   TIMESHEET_SUBMISSION_FAILED: entry(

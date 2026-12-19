@@ -171,6 +171,47 @@ export const PERMISSION_KEYS = {
   AGENT_SETTINGS_READ: "agent.settings.read",
   AGENT_SETTINGS_MANAGE: "agent.settings.manage",
 
+  WORK_PROFILES_READ: "work-profiles.read",
+  WORK_PROFILES_MANAGE: "work-profiles.manage",
+
+  WORK_ITEMS_READ: "work-items.read",
+  WORK_ITEMS_WRITE: "work-items.write",
+  WORK_QUEUES_READ: "work-queues.read",
+  WORK_QUEUES_MANAGE: "work-queues.manage",
+
+  /* WP-15.S1: confidential internal cost and billable rates (work-intelligence). */
+  LABOR_RATES_READ: "labor-rates.read",
+  LABOR_RATES_MANAGE: "labor-rates.manage",
+  /* WP-38.S3: equipment and asset downtime events. Mirror of the API privileges. */
+  WORK_DOWNTIME_READ: "work-downtime.read",
+  WORK_DOWNTIME_MANAGE: "work-downtime.manage",
+  WORK_DOWNTIME_REPORT: "work-downtime.report",
+  /* WP-37.S1: quality contracts. Mirror of the API privileges. */
+  WORK_QUALITY_READ: "work-quality.read",
+  WORK_QUALITY_REVIEW: "work-quality.review",
+  WORK_QUALITY_MANAGE: "work-quality.manage",
+  WORK_INCIDENTS_REPORT: "work-incidents.report",
+  WORK_INCIDENTS_READ: "work-incidents.read",
+  WORK_INCIDENTS_INVESTIGATE: "work-incidents.investigate",
+  WORK_INCIDENTS_MANAGE: "work-incidents.manage",
+  /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
+  PROJECT_COSTS_READ: "project-costs.read",
+  PROJECT_COSTS_MANAGE: "project-costs.manage",
+  PROJECT_LIFECYCLE_CREATE: "project-lifecycle.create",
+  PROJECT_LIFECYCLE_UPDATE: "project-lifecycle.update",
+
+  CONTRIBUTIONS_READ: "contributions.read",
+  CONTRIBUTIONS_WRITE: "contributions.write",
+  CONTRIBUTIONS_VERIFY: "contributions.verify",
+
+  DAILY_UPDATES_READ: "daily-updates.read",
+  DAILY_UPDATES_WRITE: "daily-updates.write",
+  DAILY_UPDATES_ACKNOWLEDGE: "daily-updates.acknowledge",
+  DAILY_UPDATES_MANAGE: "daily-updates.manage",
+  ROSTER_READ: "roster.read",
+  ROSTER_MANAGE: "roster.manage",
+  ROSTER_EXCEPTION: "roster.exception",
+
   TIMESHEETS_READ: "timesheets.read",
   TIMESHEETS_CREATE: "timesheets.create",
   TIMESHEETS_WRITE: "timesheets.write",
@@ -361,6 +402,8 @@ export const FEATURE_KEYS = {
   ATTENDANCE: "attendance",
   TIMESHEETS: "timesheets",
   PROJECTS: "projects",
+  WORK_MANAGEMENT: "work-management",
+  WORK_INTELLIGENCE: "work-intelligence",
   PAYROLL: "payroll",
   RECRUITMENT: "recruitment",
   ONBOARDING: "onboarding",

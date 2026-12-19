@@ -529,6 +529,7 @@ export class LeaveService {
           )
         : [];
 
+    let workflowEnqueued = false;
     const leaveRequest = await this.prisma.$transaction(async (tx) => {
       /*
        * DP-QA-020. The check above is read-then-write, so three simultaneous
@@ -580,8 +581,23 @@ export class LeaveService {
         await this.recordApprovedLeaveConsumption(
           created,
           tx,
-          Boolean(leavePolicyRule?.negativeBalanceAllowed),
+          leavePolicyRule?.negativeBalanceAllowed
+            ? (leavePolicyRule.maximumNegativeBalance ?? new Prisma.Decimal(0))
+            : null,
         );
+      }
+
+      // WP-03.S6: the workflow event commits with the request, or not at all.
+      const approverEvent = this.buildPendingApproverEvent(
+        created,
+        currentUser,
+      );
+      if (approverEvent) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            approverEvent,
+          );
       }
 
       return created;
@@ -604,7 +620,11 @@ export class LeaveService {
       afterSnapshot: mapped,
     });
 
-    await this.notifyPendingApprovers(leaveRequest, currentUser);
+    await this.notifyPendingApprovers(
+      leaveRequest,
+      currentUser,
+      workflowEnqueued,
+    );
     await this.syncGenericLeaveApproval(leaveRequest, currentUser, 'SUBMITTED');
 
     return mapped;
@@ -780,6 +800,18 @@ export class LeaveService {
   private async notifyPendingApprovers(
     leaveRequest: LeaveRequestWithRelations,
     currentUser: AuthenticatedUser,
+    workflowEnqueued = false,
+  ) {
+    const event = this.buildPendingApproverEvent(leaveRequest, currentUser);
+    if (!event) {
+      return;
+    }
+    await this.notificationsService.emit({ ...event, workflowEnqueued });
+  }
+
+  private buildPendingApproverEvent(
+    leaveRequest: LeaveRequestWithRelations,
+    currentUser: AuthenticatedUser,
   ) {
     const nextStepOrder = leaveRequest.approvalSteps.find(
       (step) => step.status === LeaveApprovalStepStatus.PENDING,
@@ -794,16 +826,18 @@ export class LeaveService {
       .map((step) => step.approverUserId as string);
 
     if (recipientUserIds.length === 0) {
-      return;
+      return null;
     }
 
-    await this.notificationsService.emit({
+    return {
       tenantId: currentUser.tenantId,
       eventKey: 'leave.request.submitted.approver',
       moduleKey: 'leave',
       actorUserId: currentUser.userId,
       relatedEntityType: 'leaveRequest',
       relatedEntityId: leaveRequest.id,
+      // One submission is one transition, however often it is announced.
+      transitionId: `submitted:${new Date(leaveRequest.updatedAt).getTime()}`,
       relatedRecordNumber: leaveRequest.id,
       metadata: {
         employeeName: `${leaveRequest.employee.firstName} ${leaveRequest.employee.lastName}`,
@@ -811,7 +845,7 @@ export class LeaveService {
         approvalAssigneeUserIds: recipientUserIds,
         targetUrl: `/leaves/${leaveRequest.id}`,
       },
-    });
+    };
   }
 
   async listMyLeaveRequests(
@@ -1799,11 +1833,12 @@ export class LeaveService {
 
     // Resolved outside the transaction: it reads policy tables and the
     // transaction should hold the balance row for as short a time as it can.
-    const negativeBalanceAllowed =
+    const maximumNegativeBalance =
       action === 'approve'
-        ? await this.isNegativeBalanceAllowed(leaveRequest)
-        : false;
+        ? await this.resolveMaximumNegativeBalance(leaveRequest)
+        : null;
 
+    let workflowEnqueued = false;
     await this.prisma.$transaction(async (tx) => {
       await this.leaveRepository.updateLeaveApprovalStep(
         currentUser.tenantId,
@@ -1877,9 +1912,29 @@ export class LeaveService {
           await this.recordApprovedLeaveConsumption(
             { ...leaveRequest, status: LeaveRequestStatus.APPROVED },
             tx,
-            negativeBalanceAllowed,
+            maximumNegativeBalance,
           );
         }
+      }
+
+      // WP-03.S6: the decision and its workflow event commit together. The
+      // transition is identified by the decision and the instant it was taken,
+      // read here so it is the committed row's own value.
+      const decided = await tx.leaveRequest.findFirst({
+        where: { id: leaveRequestId, tenantId: currentUser.tenantId },
+        select: { updatedAt: true },
+      });
+      if (decided) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            this.buildDecisionEvent(
+              leaveRequest,
+              currentUser,
+              action,
+              decided.updatedAt,
+            ),
+          );
       }
     });
 
@@ -1918,6 +1973,25 @@ export class LeaveService {
       leaveRequestId,
     );
     await this.notificationsService.emit({
+      ...this.buildDecisionEvent(
+        updated,
+        currentUser,
+        action,
+        new Date(updated.updatedAt),
+      ),
+      workflowEnqueued,
+    });
+
+    return this.mapLeaveRequest(updated, currentUser);
+  }
+
+  private buildDecisionEvent(
+    request: LeaveRequestWithRelations,
+    currentUser: AuthenticatedUser,
+    action: 'approve' | 'reject',
+    decidedAt: Date,
+  ) {
+    return {
       tenantId: currentUser.tenantId,
       eventKey:
         action === 'approve'
@@ -1926,16 +2000,16 @@ export class LeaveService {
       moduleKey: 'leave',
       actorUserId: currentUser.userId,
       relatedEntityType: 'leaveRequest',
-      relatedEntityId: updated.id,
-      relatedRecordNumber: updated.id,
+      relatedEntityId: request.id,
+      relatedRecordNumber: request.id,
+      // The decision and the instant it was taken identify the transition.
+      transitionId: `${action}:${decidedAt.getTime()}`,
       metadata: {
-        employeeName: `${updated.employee.firstName} ${updated.employee.lastName}`,
-        leaveTypeName: updated.leaveType.name,
-        targetUrl: `/leaves/${updated.id}`,
+        employeeName: `${request.employee.firstName} ${request.employee.lastName}`,
+        leaveTypeName: request.leaveType.name,
+        targetUrl: `/leaves/${request.id}`,
       },
-    });
-
-    return this.mapLeaveRequest(updated, currentUser);
+    };
   }
 
   private async syncGenericLeaveApproval(
@@ -2130,15 +2204,18 @@ export class LeaveService {
     });
   }
 
-  /** Whether the policy rule that applies to this request lets the balance go negative. */
-  private async isNegativeBalanceAllowed(
+  /**
+   * The overdraft ceiling of the policy rule that applies to this request, or
+   * null when the rule does not let the balance go negative.
+   */
+  private async resolveMaximumNegativeBalance(
     leaveRequest: LeaveRequestWithRelations,
-  ): Promise<boolean> {
+  ): Promise<Prisma.Decimal | null> {
     const employee = await this.employeesRepository.findByIdAndTenant(
       leaveRequest.tenantId,
       leaveRequest.employeeId,
     );
-    if (!employee) return false;
+    if (!employee) return null;
 
     const policy = await this.resolveApplicableLeavePolicy(
       leaveRequest.tenantId,
@@ -2151,13 +2228,18 @@ export class LeaveService {
       leaveRequest.leaveTypeId,
     );
 
-    return Boolean(rule?.negativeBalanceAllowed);
+    // null means overdraft is not allowed. An allowed rule with no maximum is a
+    // ceiling of zero, exactly as the submission check treats it.
+    return rule?.negativeBalanceAllowed
+      ? (rule.maximumNegativeBalance ?? new Prisma.Decimal(0))
+      : null;
   }
 
   private async recordApprovedLeaveConsumption(
     leaveRequest: LeaveRequestWithRelations,
     db: Prisma.TransactionClient,
-    negativeBalanceAllowed: boolean,
+    /** The overdraft ceiling, or null when the rule does not allow one. */
+    maximumNegativeBalance: Prisma.Decimal | null,
   ) {
     if (leaveRequest.status !== LeaveRequestStatus.APPROVED) {
       return;
@@ -2208,12 +2290,19 @@ export class LeaveService {
      * smaller remainder and matches nothing. The throw rolls the whole decision
      * back, so the step stays pending and nothing is half-applied.
      */
+    /*
+     * The floor is -maximumNegativeBalance (zero when overdraft is not allowed),
+     * so the condition is 	otalRemaining - days >= -max. Before, an allowed
+     * overdraft had NO floor here: the ceiling was checked per request at
+     * submission against a balance that ignores pending requests, so several
+     * pending requests could each pass and their approvals could go arbitrarily
+     * far past the maximum (BUG-3197).
+     */
+    const ceiling = maximumNegativeBalance ?? new Prisma.Decimal(0);
     const deducted = await db.leaveBalance.updateMany({
       where: {
         ...balanceKey,
-        ...(negativeBalanceAllowed
-          ? {}
-          : { totalRemaining: { gte: leaveRequest.totalDays } }),
+        totalRemaining: { gte: leaveRequest.totalDays.minus(ceiling) },
       },
       data: {
         totalUsed: { increment: leaveRequest.totalDays },
@@ -2226,15 +2315,24 @@ export class LeaveService {
       return;
     }
 
-    if (!negativeBalanceAllowed) {
-      throw new ConflictException({
+    const notEnough = () =>
+      new ConflictException({
         code: 'LEAVE_REQUEST_FAILED',
         message:
           'There is not enough leave balance to approve this request. Reject it, or adjust the employee entitlement first.',
       });
+    if (maximumNegativeBalance === null) {
+      throw notEnough();
     }
-
-    // Overdraft is allowed and there is no balance row yet: create it overdrawn.
+    // A balance row exists but the floor refused the deduction: the overdraft
+    // ceiling is reached.
+    if ((await db.leaveBalance.count({ where: balanceKey })) > 0) {
+      throw notEnough();
+    }
+    // No balance row yet: it can be created overdrawn, but only within the ceiling.
+    if (leaveRequest.totalDays.greaterThan(maximumNegativeBalance)) {
+      throw notEnough();
+    }
     await db.leaveBalance.upsert({
       where: { tenantId_employeeId_leaveTypeId: balanceKey },
       create: {

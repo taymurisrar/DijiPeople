@@ -19,6 +19,8 @@ export const TENANT_FEATURE_KEYS = {
   ATTENDANCE: 'attendance',
   TIMESHEETS: 'timesheets',
   PROJECTS: 'projects',
+  WORK_MANAGEMENT: 'work-management',
+  WORK_INTELLIGENCE: 'work-intelligence',
   RECRUITMENT: 'recruitment',
   ONBOARDING: 'onboarding',
   DOCUMENTS: 'documents',
@@ -67,6 +69,12 @@ export const ENTITLEMENT_GATED_MODULES: Readonly<
   payroll: TENANT_FEATURE_KEYS.PAYROLL,
   payslips: TENANT_FEATURE_KEYS.PAYROLL,
   projects: TENANT_FEATURE_KEYS.PROJECTS,
+  'work-items': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'work-digests': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'work-dashboards': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'daily-updates': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'work-profiles': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  contributions: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   recruitment: TENANT_FEATURE_KEYS.RECRUITMENT,
   'tax-rules': TENANT_FEATURE_KEYS.PAYROLL,
   'time-payroll': TENANT_FEATURE_KEYS.PAYROLL,
@@ -105,6 +113,24 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   AttendanceOperationsController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
   GatewayAdminController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
   WorkSiteReadinessController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
+  // DP-MASTER WP-15.S1 (ADR-0032): one module, two tiers. Basic utilization is part of
+  // work-management (Growth and Enterprise); labor rates and project cost are
+  // work-intelligence (Enterprise only), so the module cannot be gated as a whole.
+  // Work-component ALM packaging is also work-intelligence, still enforced in the
+  // service layer (TenantEntitlementService.assertEntitled) because those controllers
+  // are shared with work-management.
+  WorkUtilizationController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  LaborRatesController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  WorkLaborCostController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  // WP-15.S2: project budget burn and the delivery forecast.
+  WorkPlanningController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  // WP-18.S2: the operations center is work-management; only its forecast wraps the
+  // work-intelligence planning forecast, so it is Enterprise.
+  WorkOperationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkOperationsForecastController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  WorkRetainersController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkRetainerSetupController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  EmployeeSkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */

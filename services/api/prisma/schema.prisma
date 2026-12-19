@@ -2125,6 +2125,41 @@ model Tenant {
   demoBatchId                     String?
   seedSource                      String?
   users                           User[]
+  workUnits                       WorkUnit[]
+  workProfiles                    WorkProfile[]
+  workProfileVersions             WorkProfileVersion[]
+  employeeWorkProfileAssignments  EmployeeWorkProfileAssignment[]
+  workItems                       WorkItem[]
+  workQueues                      WorkQueue[]
+  workDowntimeEvents              WorkDowntimeEvent[]
+  workAssets                      WorkAsset[]
+  workAssetAssignments            WorkAssetAssignment[]
+  workAssetMaintenance            WorkAssetMaintenance[]
+  workBlockerReroutes             WorkBlockerReroute[]
+  workQualityRubrics              WorkQualityRubric[]
+  workQualityRubricVersions       WorkQualityRubricVersion[]
+  workQualityDefectCategories     WorkQualityDefectCategory[]
+  workQualitySamplingPlans        WorkQualitySamplingPlan[]
+  workQualityReviews              WorkQualityReview[]
+  workIncidents                   WorkIncident[]
+  workIncidentActions             WorkIncidentAction[]
+  workServiceFeedback             WorkServiceFeedback[]
+  dailyUpdatePolicy               DailyUpdatePolicy?
+  dutyTemplates                   DutyTemplate[]
+  dailyUpdateScopes               DailyUpdateScopePolicy[]
+  laborRates                      LaborRate[]
+  digestSubscriptions             DigestSubscription[]
+  digestRuns                      DigestRun[]
+  rosterEntries                   RosterEntry[]
+  shiftSwapRequests               ShiftSwapRequest[]
+  openShifts                      OpenShift[]
+  discussionMessages              WorkDiscussionMessage[]
+  projectTemplates                ProjectTemplate[]
+  projectClosures                 ProjectClosure[]
+  meetings                        MeetingRecord[]
+  workDecisions                   WorkDecision[]
+  dailyUpdates                    DailyUpdate[]
+  contributionEntries             ContributionEntry[]
   /// Identities whose last-used workspace is this tenant. Advisory only —
   /// `onDelete: SetNull` on the other side, so deleting a tenant clears the
   /// preference rather than orphaning or blocking the identity.
@@ -2401,6 +2436,8 @@ model Tenant {
   @@index([demoBatchId])
   @@index([environmentType])
   @@index([environmentGroupId])
+  employeeSkills EmployeeSkill[]
+  projectRetainers ProjectRetainer[]
   @@index([customerAccountId, environmentType])
 }
 
@@ -5104,6 +5141,7 @@ model UserInvitation {
 
 model Employee {
   id                             String                        @id @default(uuid())
+  laborRates                     LaborRate[]
   tenantId                       String
   employeeCode                   String
   recordType                     EmployeeRecordType            @default(INTERNAL_EMPLOYEE)
@@ -5306,7 +5344,14 @@ model Employee {
   @@index([tenantId, isDraftProfile])
   @@index([tenantId, sourceCandidateId])
   @@index([tenantId, sourceApplicationId])
+  skills EmployeeSkill[]
   @@index([tenantId, sourceJobOpeningId])
+  workProfileAssignments         EmployeeWorkProfileAssignment[]
+  ownedWorkItems                 WorkItem[]                    @relation("WorkItemOwner")
+  workItemContributions          WorkItemContributor[]
+  ownedWorkBlockers              WorkItemBlocker[]
+  contributionEntries            ContributionEntry[]
+  dailyUpdates                   DailyUpdate[]
 }
 
 model EmploymentType {
@@ -6887,6 +6932,7 @@ model ProjectRole {
 
 model Project {
   id                         String                      @id @default(uuid())
+  closure                    ProjectClosure?
   tenantId                   String
   organizationId             String?
   businessUnitId             String?
@@ -6943,6 +6989,7 @@ model Project {
   scopedWorkSchedules        WorkSchedule[]              @relation("ScopedProjectWorkSchedules")
   holidayAssignments         HolidayCalendarAssignment[]
   assignments                ProjectAssignment[]
+  workItems                  WorkItem[]
   timesheetEntries           TimesheetEntry[]
   payrollCostAllocationLines PayrollCostAllocationLine[]
 
@@ -6959,6 +7006,7 @@ model Project {
   @@index([tenantId, currencyCode])
   @@index([tenantId, holidayCalendarId])
   @@index([tenantId, workScheduleId])
+  retainers ProjectRetainer[]
   @@index([tenantId, status])
 }
 
@@ -11125,7 +11173,7 @@ model AgentTrackingSettings {
   idleThresholdSeconds     Int       @default(120)
   awayThresholdSeconds     Int       @default(600)
   captureActiveApp         Boolean   @default(true)
-  captureWindowTitle       Boolean   @default(true)
+  captureWindowTitle       Boolean   @default(false)
   allowCameraAccess        Boolean   @default(false)
   allowMicrophoneAccess    Boolean   @default(false)
   allowLocationAccess      Boolean   @default(false)
@@ -11148,7 +11196,7 @@ model AgentTrackingSettings {
   allowClipboardCapture    Boolean   @default(false)
   allowScreenshotCapture   Boolean   @default(false)
   clipboardFullContent     Boolean   @default(false)
-  dlpConsentRequired       Boolean   @default(false)
+  dlpConsentRequired       Boolean   @default(true)
   screenshotRetentionDays  Int       @default(30)
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
@@ -11368,6 +11416,10 @@ enum CustomizationSolutionComponentType {
   actionBar
   widget
   environmentVariable
+  /// Work components (DP-MASTER WP-21.S1): carried by the one package engine.
+  workUnit
+  workProfile
+  workQueue
 }
 
 /// Where a package's content came from in THIS workspace. A LOCAL package is
@@ -11937,6 +11989,10 @@ enum DataImportMode {
 enum DataRowStatus {
   PENDING
   VALID
+  /// An import row whose apply is under way. Set per chunk BEFORE any row of the
+  /// chunk is applied, so after a crash the lowest-numbered IN_PROGRESS row is the
+  /// only one whose outcome is unknown (rows are applied strictly in order).
+  IN_PROGRESS
   INVALID
   CREATED
   UPDATED
@@ -11989,6 +12045,11 @@ model DataJob {
   completedAt       DateTime?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
+  /// Which worker process owns the job while it is PROCESSING.
+  claimedBy         String?
+  /// Ownership lapses at this time unless the owner renews it. A PROCESSING job
+  /// past its lease belongs to a dead process and is eligible for recovery.
+  leaseExpiresAt    DateTime?
   submittedByUserId String?
   tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   submittedByUser   User?           @relation("DataJobSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: SetNull)
@@ -11997,6 +12058,9 @@ model DataJob {
 
   @@unique([tenantId, kind, idempotencyKey])
   @@index([tenantId, kind, status, createdAt])
+  /// The worker poll (`WHERE status = QUEUED AND cancelledAt IS NULL ORDER BY createdAt`) names no tenant, so no index above can serve it.
+  @@index([status, createdAt])
+  @@index([status, leaseExpiresAt])
   @@index([tenantId, moduleKey, createdAt])
   @@index([tenantId, submittedByUserId])
 }
@@ -12071,6 +12135,9 @@ model DataMappingProfile {
 model Workflow {
   id          String            @id @default(uuid())
   tenantId    String
+  /// Stable logical key (DP-MASTER WP-03.S2). Never changes on rename; packages
+  /// and reports refer to it, not to the row id or the display name.
+  workflowKey String?
   scopeKey    String
   /// Null means the workflow applies to every module.
   moduleKey   String?
@@ -12088,8 +12155,10 @@ model Workflow {
   event       NotificationEvent @relation(fields: [eventCode], references: [code], onDelete: Restrict)
   actions     WorkflowAction[]
   runs        WorkflowRun[]
+  versions    WorkflowVersion[]
 
   @@unique([tenantId, name])
+  @@unique([tenantId, workflowKey])
   @@index([tenantId, eventCode, status])
   @@index([tenantId, moduleKey])
   @@index([scopeKey])
@@ -12124,10 +12193,69 @@ model WorkflowRun {
   error         String?
   correlationId String?
   context       Json?
+  /// The published version that executed. Null for runs recorded before versioning.
+  workflowVersionId String?
+  /// The event this run answers (the outbox event id, or a generated id for an
+  /// inline run). One workflow runs once per event: a redelivered event finds this
+  /// run and resumes it instead of starting a second one. Null for earlier runs.
+  eventId       String?
   workflow      Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflowVersion WorkflowVersion? @relation(fields: [workflowVersionId], references: [id], onDelete: SetNull)
+  steps         WorkflowRunStep[]
 
+  @@unique([workflowId, eventId])
   @@index([tenantId, workflowId, startedAt])
   @@index([tenantId, status])
+}
+
+/// One action for one recipient inside a workflow run: the ledger that makes
+/// retries safe. A retry re-runs only steps that failed and may still succeed;
+/// a step that already succeeded is never run again. `stepKey` is
+/// `eventId:workflowVersionId:actionIndex:recipientMode`.
+model WorkflowRunStep {
+  id            String             @id @default(uuid())
+  tenantId      String
+  runId         String
+  stepKey       String
+  actionIndex   Int
+  actionType    WorkflowActionType
+  /// SUBJECT / ACTOR / FIXED / CANDIDATE: the mode, never the address.
+  recipientMode String
+  status        WorkflowStepStatus
+  /// True when no retry can help (no recipient could be resolved).
+  permanent     Boolean            @default(false)
+  attempts      Int                @default(0)
+  lastError     String?
+  startedAt     DateTime           @default(now())
+  finishedAt    DateTime?
+  /// Position of the recipient inside the action (0 for the first or only one).
+  recipientIndex Int               @default(0)
+  /// The template this step rendered, pinned by the first send of the action so a
+  /// retry or a later recipient never switches template, and the version it had.
+  templateId    String?
+  templateVersion Int?
+  /// The immutable content revision this step rendered (WP-04.S2).
+  templateRevisionId String?
+  /// True when the template was edited between the pinned send and this one.
+  templateDrift Boolean            @default(false)
+  /// The delivery log row the e-mail service wrote, and what that row said last.
+  deliveryLogId String?
+  deliveryStatus EmailDeliveryStatus?
+  reconciledAt  DateTime?
+  run           WorkflowRun        @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, stepKey])
+  @@index([tenantId, deliveryStatus])
+  @@index([runId])
+  @@index([tenantId, status])
+}
+
+enum WorkflowStepStatus {
+  /// Claimed before the send, so a crash mid-send is visible and is retried.
+  IN_PROGRESS
+  SUCCEEDED
+  FAILED
+  SKIPPED
 }
 
 enum WorkflowStatus {
@@ -12140,10 +12268,33 @@ enum WorkflowActionType {
   SEND_EMAIL
 }
 
+/// An immutable snapshot of what an ACTIVE workflow does, minted on every save
+/// that changes its behaviour. Runs record the version that executed.
+model WorkflowVersion {
+  id          String        @id @default(uuid())
+  tenantId    String
+  workflowId  String
+  version     Int
+  definition  Json
+  checksum    String
+  publishedAt DateTime      @default(now())
+  publishedBy String?
+  workflow    Workflow      @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  runs        WorkflowRun[]
+
+  @@unique([workflowId, version])
+  @@index([tenantId, workflowId])
+}
+
 enum WorkflowRunStatus {
+  /// Not finished: steps are waiting for a retry.
+  RUNNING
   SUCCEEDED
   FAILED
   SKIPPED
+  /// Some actions ran and others failed. Not SUCCEEDED: a half-delivered
+  /// rule must be visible and retryable, never reported as a clean run.
+  PARTIALLY_FAILED
 }
 
 /// Previous password hashes, so a user cannot cycle back to a recent one.
@@ -13460,6 +13611,10 @@ enum DomainEventType {
   TENANT_DELETION_REQUESTED
   TENANT_ERASURE_REQUESTED
   TENANT_ERASED
+  /// A tenant business event that workflows may react to (DP-MASTER WP-03.S3).
+  /// Written to the outbox so the actions run durably, with retries, instead of
+  /// inline in the request that caused the event.
+  WORKFLOW_EVENT_RECEIVED
 }
 
 model OutboxEvent {
@@ -15311,4 +15466,1773 @@ model BankTransferEvidence {
 
   @@index([claimId, scanStatus])
   @@index([checksumSha256])
+}
+
+// ---------------------------------------------------------------------------
+// Work profiles (DP-MASTER WP-35.S1, ADR-0030)
+//
+// What a role, site or person does and how it is measured, configured rather
+// than coded. A profile's behaviour lives in immutable published VERSIONS;
+// records produced under a profile pin the version they were created under, so
+// editing a definition never rewrites history. Keys are stable, tenant-unique
+// and portable (never the row id).
+// ---------------------------------------------------------------------------
+
+enum WorkUnitKind {
+  DURATION
+  COUNT
+  DUTY_COMPLETION
+  CURRENCY
+}
+
+enum WorkProfileVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model WorkUnit {
+  id          String       @id @default(uuid())
+  tenantId    String
+  /// Stable portable key; immutable after creation.
+  key         String
+  name        String
+  /// Immutable after creation: changing it would change what published versions mean.
+  kind        WorkUnitKind
+  isActive    Boolean      @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+model WorkProfile {
+  id          String                          @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  isActive    Boolean                         @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime                        @default(now())
+  updatedAt   DateTime                        @updatedAt
+  tenant      Tenant                          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions    WorkProfileVersion[]
+  assignments EmployeeWorkProfileAssignment[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+model WorkProfileVersion {
+  id          String                   @id @default(uuid())
+  tenantId    String
+  profileId   String
+  /// Monotonic per profile.
+  version     Int
+  status      WorkProfileVersionStatus @default(DRAFT)
+  /// { workTypes: [...] } - validated by work-profile-definition.ts. Immutable once PUBLISHED.
+  definition  Json
+  checksum    String?
+  /// The window in which this version is the one in force.
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
+  publishedAt   DateTime?
+  publishedById String?
+  createdById   String?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile       WorkProfile              @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, version])
+  @@index([tenantId, profileId, status])
+}
+
+/// DP-MASTER WP-02.S1 (ADR-0030). A thin record for work that has a lifecycle of
+/// its own: a task, a service job, one occurrence of a duty. Transactions,
+/// outputs, events and contributions are NOT work items; they are ledger entries
+/// that point at a work reference (WP-30). A project is optional context, never a
+/// required parent. Archived, never deleted.
+model WorkItem {
+  id                   String           @id @default(uuid())
+  tenantId             String
+  kind                 WorkItemKind
+  title                String
+  description          String?
+  status               WorkItemStatus   @default(OPEN)
+  priority             WorkItemPriority @default(NORMAL)
+  /// The one accountable person. Effort lives on contributors, never here.
+  ownerEmployeeId      String?
+  projectId            String?
+  /// Subtasks. Set at creation only, so a parent chain cannot form a cycle.
+  parentId             String?
+  /// The work type key inside the profile version below (WP-35), if any.
+  workTypeKey          String?
+  /// The profile version this item was created under; history never recalculates.
+  workProfileVersionId String?
+  /// Optional context, not required parents.
+  businessUnitId       String?
+  teamId               String?
+  departmentId         String?
+  dueAt                DateTime?
+  startedAt            DateTime?
+  completedAt          DateTime?
+  archivedAt           DateTime?
+  /// A pointer to the same work in another system. Never trusted as an identity.
+  externalSystem       String?
+  externalRef          String?
+  /// The milestone this item rolls up into (WP-06.S2); another WorkItem of kind MILESTONE.
+  milestoneId          String?
+  /// The queue this item waits in (WP-06.S1). Optional: most work is not queued.
+  queueId              String?
+  /// When someone first picked it up or answered. Null until then.
+  respondedAt          DateTime?
+  /// Fixed when the item is queued, from the queue's SLA at that moment, so a
+  /// later change to the queue never rewrites what an item was promised.
+  responseDueAt        DateTime?
+  resolutionDueAt      DateTime?
+  createdById          String?
+  updatedById          String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  queue                WorkQueue?       @relation(fields: [queueId], references: [id], onDelete: SetNull)
+  milestone            WorkItem?        @relation("WorkItemMilestone", fields: [milestoneId], references: [id], onDelete: SetNull)
+  milestoneItems       WorkItem[]       @relation("WorkItemMilestone")
+  dutyOccurrence       DutyOccurrence?
+  ownerChanges         WorkItemOwnerChange[]
+  blockers             WorkItemBlocker[]
+  qualityReviews       WorkQualityReview[]
+  incidents            WorkIncident[]
+  serviceFeedback      WorkServiceFeedback[]
+  owner                Employee?        @relation("WorkItemOwner", fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
+  project              Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  parent               WorkItem?        @relation("WorkItemSubtasks", fields: [parentId], references: [id], onDelete: SetNull)
+  children             WorkItem[]       @relation("WorkItemSubtasks")
+  contributors         WorkItemContributor[]
+  contributions        ContributionEntry[]
+  dependsOn            WorkItemDependency[]  @relation("WorkItemDependent")
+  blocks               WorkItemDependency[]  @relation("WorkItemPrerequisite")
+
+  @@index([tenantId, status])
+  @@index([tenantId, ownerEmployeeId, status])
+  @@index([tenantId, projectId])
+  @@index([tenantId, parentId])
+  @@index([tenantId, kind, status])
+  @@index([tenantId, archivedAt])
+  @@index([tenantId, externalSystem, externalRef])
+  @@index([tenantId, queueId, status])
+  @@index([tenantId, resolutionDueAt])
+  @@index([tenantId, projectId, kind])
+  @@index([tenantId, milestoneId])
+}
+
+/// One person's share of a work item, with their own estimate and actual. Totals
+/// sum these rows, one per person, so shared work is never double counted.
+model WorkItemContributor {
+  id              String   @id @default(uuid())
+  tenantId        String
+  workItemId      String
+  employeeId      String
+  estimateMinutes Int?
+  actualMinutes   Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  workItem        WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  employee        Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([workItemId, employeeId])
+  @@index([tenantId, employeeId])
+}
+
+/// `workItemId` cannot finish before `dependsOnId` does. Cycles are refused by
+/// the service inside the write transaction.
+model WorkItemDependency {
+  id          String   @id @default(uuid())
+  tenantId    String
+  workItemId  String
+  dependsOnId String
+  createdById String?
+  createdAt   DateTime @default(now())
+  workItem    WorkItem @relation("WorkItemDependent", fields: [workItemId], references: [id], onDelete: Cascade)
+  dependsOn   WorkItem @relation("WorkItemPrerequisite", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@unique([workItemId, dependsOnId])
+  @@index([tenantId, dependsOnId])
+}
+
+enum WorkItemKind {
+  TASK
+  SERVICE_JOB
+  DUTY_OCCURRENCE
+  /// A dated checkpoint of a project that tasks roll up into (WP-06.S2).
+  MILESTONE
+}
+
+enum WorkItemStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+
+enum WorkItemPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model EmployeeWorkProfileAssignment {
+  id            String      @id @default(uuid())
+  tenantId      String
+  employeeId    String
+  profileId     String
+  effectiveFrom DateTime
+  /// Null = open-ended. Windows for one employee and one profile never overlap.
+  effectiveTo   DateTime?
+  createdById   String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee      Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  profile       WorkProfile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, employeeId, effectiveFrom])
+  @@index([tenantId, profileId])
+}
+
+/// DP-MASTER WP-30.S1 (M01, M02). One piece of evidence that work happened:
+/// planned or unplanned, in any of the seven work types, from any source. It is
+/// not a timesheet and not a performance score. Entries are immutable facts; a
+/// correction appends a revision that supersedes the entry, so history is never
+/// rewritten. Time (an interval) and output (a quantity) are different things and
+/// are never converted into one another here: a quantity keeps its own unit.
+model ContributionEntry {
+  id                   String                     @id @default(uuid())
+  tenantId             String
+  /// Whose contribution this is.
+  employeeId           String
+  workKind             ContributionWorkKind
+  /// The work type key inside the profile version (WP-35), if any.
+  workTypeKey          String?
+  /// The profile version in force when the entry was recorded; never recalculated.
+  workProfileVersionId String?
+  /// Optional link to work that has a lifecycle. Not required: a mentoring hour
+  /// or a counted transaction has no work item.
+  workItemId           String?
+  category             ContributionCategory       @default(PLANNED)
+  measure              ContributionMeasure
+  /// Event time. For an INTERVAL it equals startsAt.
+  occurredAt           DateTime
+  startsAt             DateTime?
+  endsAt               DateTime?
+  /// IANA zone the entry was captured in; needed to read a shift or an overnight
+  /// interval the way the person experienced it.
+  timezone             String
+  /// Aggregate count for QUANTITY entries, in the unit below. Never converted.
+  quantity             Decimal?                   @db.Decimal(18, 4)
+  unitKey              String?
+  source               ContributionSource
+  sourceSystem         String?
+  sourceRef            String?
+  /// Tenant-unique identity of the real-world event, so the same event arriving
+  /// twice (a retried upload, two integrations) is one entry. Moves to the newest
+  /// revision when an entry is corrected.
+  dedupeKey            String?
+  verification         ContributionVerification   @default(UNVERIFIED)
+  reviewedById         String?
+  reviewedAt           DateTime?
+  reviewNote           String?
+  /// Captured without a connection and synced later; first-class, not an error.
+  capturedOffline      Boolean                    @default(false)
+  /// The device clock when it was captured, for offline entries.
+  capturedAt           DateTime?
+  /// Recorded after the allowed window; always needs a reason.
+  retrospective        Boolean                    @default(false)
+  note                 String?
+  state                ContributionState          @default(ACTIVE)
+  /// 1 for the original; each correction is the previous revision + 1.
+  revision             Int                        @default(1)
+  supersedesId         String?
+  correctionReason     String?
+  createdById          String?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+  tenant               Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee             Employee                   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  workItem             WorkItem?                  @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+  supersedes           ContributionEntry?         @relation("ContributionRevisions", fields: [supersedesId], references: [id], onDelete: SetNull)
+  supersededBy         ContributionEntry[]        @relation("ContributionRevisions")
+
+  @@unique([tenantId, dedupeKey])
+  @@index([tenantId, employeeId, occurredAt])
+  @@index([tenantId, employeeId, state, verification])
+  @@index([tenantId, workItemId])
+  @@index([tenantId, workKind, occurredAt])
+}
+
+/// The seven approved work types (U01).
+enum ContributionWorkKind {
+  TASK
+  TRANSACTION
+  DUTY
+  OUTPUT
+  SERVICE
+  EVENT
+  CONTRIBUTION
+}
+
+enum ContributionCategory {
+  PLANNED
+  UNPLANNED
+  SUPPORT
+  MENTORING
+  KNOWLEDGE
+  QUALITY
+  SALES
+  ADMIN
+  TRAINING
+  COVER
+  /// Time the worker could not work for a reason outside their control.
+  DOWNTIME
+  /// Time waiting on a dependency; distinct from downtime and from idle.
+  BLOCKED
+}
+
+enum ContributionMeasure {
+  /// A start and an end: elapsed time.
+  INTERVAL
+  /// A count of units. Not time.
+  QUANTITY
+  /// It happened (a duty performed, an event attended); no duration or count.
+  OCCURRENCE
+}
+
+enum ContributionSource {
+  SELF_REPORT
+  SUPERVISOR
+  MANUAL_IMPORT
+  INTEGRATION
+  WORK_RECORD
+  TIME_RECORD
+}
+
+enum ContributionVerification {
+  /// Recorded, not yet reviewed. Different from "no evidence", which is the
+  /// absence of an entry.
+  UNVERIFIED
+  VERIFIED
+  /// The employee or a reviewer says it is wrong.
+  DISPUTED
+  REJECTED
+}
+
+enum ContributionState {
+  ACTIVE
+  /// Replaced by a later revision; kept as history.
+  SUPERSEDED
+  WITHDRAWN
+}
+
+/// DP-MASTER WP-06.S1. A place work waits before and while someone does it: a
+/// service desk, a clinic's request list, a production line's job board. It
+/// needs no Project. The SLA minutes are defaults stamped onto each item when it
+/// is queued.
+model WorkQueue {
+  id                   String     @id @default(uuid())
+  tenantId             String
+  /// Stable lowercase key; what packages and integrations name.
+  key                  String
+  name                 String
+  description          String?
+  teamId               String?
+  businessUnitId       String?
+  responseSlaMinutes   Int?
+  resolutionSlaMinutes Int?
+  isActive             Boolean    @default(true)
+  createdById          String?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  tenant               Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items                WorkItem[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+/// Who held a work item and who it went to, so a reassignment view can show the
+/// chain without reading the audit log. Append-only.
+model WorkItemOwnerChange {
+  id             String   @id @default(uuid())
+  tenantId       String
+  workItemId     String
+  fromEmployeeId String?
+  toEmployeeId   String?
+  reason         String?
+  changedById    String?
+  createdAt      DateTime @default(now())
+  workItem       WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, workItemId, createdAt])
+  @@index([tenantId, toEmployeeId])
+}
+
+/// DP-MASTER WP-27. How a tenant runs daily updates: which days, by when. Off until
+/// a tenant turns it on, so nobody is prompted by default.
+model DailyUpdatePolicy {
+  id                     String   @id @default(uuid())
+  tenantId               String   @unique
+  enabled                Boolean  @default(false)
+  /// ISO weekdays, 1 = Monday ... 7 = Sunday. An update is expected only on these.
+  workingDays            Int[]
+  /// Minutes after local midnight by which the update is due.
+  deadlineMinutes        Int      @default(1080)
+  /// IANA zone the deadline is read in.
+  timezone               String   @default("UTC")
+  requireAcknowledgement Boolean  @default(false)
+  updatedById            String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+/// One employee's update for one calendar day. At most one per employee and day,
+/// so an update is never duplicated; edits after submission are audited.
+model DailyUpdate {
+  id               String            @id @default(uuid())
+  tenantId         String
+  employeeId       String
+  forDate          DateTime          @db.Date
+  status           DailyUpdateStatus @default(DRAFT)
+  summary          String?
+  /// Submitted after the policy deadline for that day.
+  late             Boolean           @default(false)
+  submittedAt      DateTime?
+  acknowledgedById String?
+  acknowledgedAt   DateTime?
+  /// Bumped on every edit after the first save; the before/after is in the audit log.
+  version          Int               @default(1)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee         Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  items            DailyUpdateItem[]
+
+  @@unique([tenantId, employeeId, forDate])
+  @@index([tenantId, forDate, status])
+}
+
+/// A line of an update. Lines drafted from evidence keep the id of what they came
+/// from, so the same work is never logged twice.
+model DailyUpdateItem {
+  id                  String                @id @default(uuid())
+  tenantId            String
+  dailyUpdateId       String
+  section             DailyUpdateSection
+  text                String
+  origin              DailyUpdateItemOrigin @default(MANUAL)
+  contributionEntryId String?
+  workItemId          String?
+  position            Int                   @default(0)
+  dailyUpdate         DailyUpdate           @relation(fields: [dailyUpdateId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, dailyUpdateId])
+}
+
+enum DailyUpdateStatus {
+  DRAFT
+  SUBMITTED
+  ACKNOWLEDGED
+}
+
+enum DailyUpdateSection {
+  COMPLETED
+  IN_PROGRESS
+  NEXT
+  BLOCKER
+  UNPLANNED
+  ACHIEVEMENT
+}
+
+enum DailyUpdateItemOrigin {
+  /// Proposed from recorded evidence; the employee can edit or remove it.
+  DRAFTED
+  MANUAL
+}
+
+/// DP-MASTER WP-38.S1. Why a piece of work cannot move, who must act, and by when.
+/// A blocker is about the WORK, not the person: the cause is recorded by people
+/// and may be reclassified by a reviewer, but it is never inferred, and it
+/// starts UNDETERMINED so nobody is blamed by default. The time a blocker was
+/// open is reported beside effort, never subtracted from it.
+model WorkItemBlocker {
+  id               String                @id @default(uuid())
+  tenantId         String
+  workItemId       String
+  category         WorkBlockerCategory
+  /// Who or what is responsible for the delay. Never set by the system.
+  cause            WorkBlockerCause      @default(UNDETERMINED)
+  causeSetById     String?
+  reason           String
+  status           WorkBlockerStatus     @default(OPEN)
+  /// The person who must act to clear it. Optional until someone is named.
+  ownerEmployeeId  String?
+  dueAt            DateTime?
+  raisedById       String?
+  raisedAt         DateTime              @default(now())
+  /// 0 = not escalated. Each escalation is a deliberate act, audited.
+  escalationLevel  Int                   @default(0)
+  escalatedAt      DateTime?
+  resolvedAt       DateTime?
+  resolvedById     String?
+  resolution       String?
+  /// WP-38.S3: the team and queue the blocker is routed to. Plain ids validated by the
+  /// service (the same shape WorkItemOwnerChange uses); the owner above is the person.
+  routedTeamId     String?
+  routedQueueId    String?
+  /// Compare-and-set counter: two people rerouting at once change it once.
+  routeVersion     Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  workItem         WorkItem              @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  owner            Employee?             @relation(fields: [ownerEmployeeId], references: [id], onDelete: SetNull)
+  reroutes         WorkBlockerReroute[]
+
+  @@index([tenantId, workItemId, status])
+  @@index([tenantId, routedTeamId, status])
+  @@index([tenantId, routedQueueId, status])
+  @@index([tenantId, status, dueAt])
+  @@index([tenantId, ownerEmployeeId, status])
+}
+
+/// WP-38.S3. Who held a blocker and who it went to. Append-only: a reroute is never
+/// edited, so the chain of hands is a fact, not a claim.
+model WorkBlockerReroute {
+  id                  String          @id @default(uuid())
+  tenantId            String
+  blockerId           String
+  fromTeamId          String?
+  fromQueueId         String?
+  fromOwnerEmployeeId String?
+  fromDueAt           DateTime?
+  toTeamId            String?
+  toQueueId           String?
+  toOwnerEmployeeId   String?
+  toDueAt             DateTime?
+  reason              String
+  routedByUserId      String
+  createdAt           DateTime        @default(now())
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  blocker             WorkItemBlocker @relation(fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, blockerId, createdAt])
+}
+
+enum WorkDowntimeKind {
+  EQUIPMENT_FAILURE
+  PLANNED_MAINTENANCE
+  SYSTEM_OUTAGE
+  UTILITY_OR_FACILITY
+  OTHER
+}
+
+enum WorkDowntimeReviewStatus {
+  PENDING_REVIEW
+  CONFIRMED
+  /// Kept with its note, and out of every figure.
+  REJECTED
+}
+
+enum WorkDowntimeStatus {
+  ACTIVE
+  /// Entered in error or superseded. Kept, never deleted, and out of every figure.
+  VOIDED
+}
+
+/// WP-38.S3. An equipment or asset outage: an interval in which people could not work,
+/// for a reason that is not their effort. It reduces NET CAPACITY for the people it
+/// affects and is reported beside recognised effort, never netted out of it. The cause
+/// reuses WorkBlockerCause and starts UNDETERMINED: no automatic blame.
+model WorkDowntimeEvent {
+  id                  String             @id @default(uuid())
+  tenantId            String
+  /// The asset named at the time of writing. When assetId is set these are a SNAPSHOT of
+  /// the register row, so history reads the same after a later rename; when it is not,
+  /// they are the free-text name and optional code the feature began with.
+  assetName           String
+  assetCode           String?
+  /// The register asset, when one was chosen. SetNull: assets are retired, never deleted,
+  /// so this only fires on tenant erasure, where the snapshot above still stands.
+  assetId             String?
+  kind                WorkDowntimeKind
+  cause               WorkBlockerCause   @default(UNDETERMINED)
+  causeSetById        String?
+  reason              String
+  startsAt            DateTime
+  /// Null while the outage is ongoing; it is read as "until now" and clipped to the period.
+  endsAt              DateTime?
+  /// The schedule and shift the outage is tied to (plain ids, validated by the service).
+  scheduleId          String?
+  shiftTemplateId     String?
+  /// People affected, resolved when the event is written (explicit people plus the owner
+  /// and contributors of the affected work), so a later reassignment cannot rewrite
+  /// whose capacity an outage reduced.
+  affectedEmployeeIds String[]
+  affectedWorkItemIds String[]
+  status              WorkDowntimeStatus @default(ACTIVE)
+  /// Self-reported events wait here; only CONFIRMED events reduce capacity. Events a manager,
+  /// HR or an administrator records are CONFIRMED at once, as before this column existed.
+  reviewStatus        WorkDowntimeReviewStatus @default(CONFIRMED)
+  reviewedById        String?
+  reviewedAt          DateTime?
+  reviewNote          String?
+  voidedAt            DateTime?
+  voidedById          String?
+  voidReason          String?
+  reportedById        String?
+  /// Compare-and-set counter for closing and editing.
+  version             Int                @default(0)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset               WorkAsset?         @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  maintenance         WorkAssetMaintenance[]
+  incidents           WorkIncident[]
+
+  @@index([tenantId, status, startsAt])
+  @@index([tenantId, scheduleId, status])
+  @@index([tenantId, reportedById])
+  @@index([tenantId, assetId])
+  @@index([tenantId, reviewStatus])
+}
+
+enum WorkAssetStatus {
+  ACTIVE
+  /// Out of service for good. Kept with its history, never deleted, and takes no new
+  /// downtime, assignment or planned maintenance.
+  RETIRED
+}
+
+enum WorkAssetAssigneeKind {
+  EMPLOYEE
+  TEAM
+  LOCATION
+}
+
+enum WorkAssetMaintenanceType {
+  PREVENTIVE
+  CORRECTIVE
+  INSPECTION
+}
+
+enum WorkAssetMaintenanceStatus {
+  PLANNED
+  /// Immutable: a completed record is corrected only by voiding it with a reason.
+  COMPLETED
+  /// Entered in error. Kept, never deleted, and out of every figure.
+  VOIDED
+}
+
+/// A lightweight reusable asset register (DP-MASTER WP-38.S3 residual). The smallest
+/// thing downtime, assignment and maintenance can all point at: a stable key per tenant,
+/// a name, a free category tag. No lending workflow, barcode, depreciation or procurement.
+/// The site, owner and team are plain ids checked by the service, as WorkDowntimeEvent
+/// does for its schedule, so the register adds no relation to the large Employee model.
+model WorkAsset {
+  id              String                  @id @default(uuid())
+  tenantId        String
+  /// Stable per-tenant code. Unique with the tenant, never reused (assets are retired).
+  key             String
+  name            String
+  /// A free tag, not an enum: tenants name their own categories.
+  category        String?
+  description     String?
+  status          WorkAssetStatus         @default(ACTIVE)
+  /// Location (work site) the asset normally sits at.
+  locationId      String?
+  ownerEmployeeId String?
+  retiredAt       DateTime?
+  retiredById     String?
+  retireReason    String?
+  /// Compare-and-set counter for editing and retiring.
+  version         Int                     @default(0)
+  createdById     String?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  tenant          Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignments     WorkAssetAssignment[]
+  maintenance     WorkAssetMaintenance[]
+  downtimeEvents  WorkDowntimeEvent[]
+  incidents       WorkIncident[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, locationId])
+}
+
+/// Who or where an asset is assigned over a period. At most ONE open assignment
+/// (endsAt null) per asset, enforced by a partial unique index in the migration, which
+/// Prisma cannot express; the service maps the violation to 409.
+model WorkAssetAssignment {
+  id           String                @id @default(uuid())
+  tenantId     String
+  assetId      String
+  assigneeKind WorkAssetAssigneeKind
+  /// Employee, Team or Location id, matching assigneeKind (validated by the service).
+  assigneeId   String
+  startsAt     DateTime
+  /// Null while the assignment is open.
+  endsAt       DateTime?
+  note         String?
+  assignedById String?
+  endedById    String?
+  createdAt    DateTime              @default(now())
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset        WorkAsset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, assetId, startsAt])
+  @@index([tenantId, assigneeKind, assigneeId])
+}
+
+/// Planned and performed maintenance on an asset. Never deleted: a completed record is
+/// immutable and an error is voided with a reason.
+model WorkAssetMaintenance {
+  id                    String                     @id @default(uuid())
+  tenantId              String
+  assetId               String
+  type                  WorkAssetMaintenanceType
+  status                WorkAssetMaintenanceStatus @default(PLANNED)
+  plannedFor            DateTime?
+  performedAt           DateTime?
+  performedByEmployeeId String?
+  notes                 String?
+  /// The outage this maintenance followed or caused, when there was one.
+  downtimeEventId       String?
+  completedById         String?
+  voidedAt              DateTime?
+  voidedById            String?
+  voidReason            String?
+  version               Int                        @default(0)
+  createdById           String?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  tenant                Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset                 WorkAsset                  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  downtimeEvent         WorkDowntimeEvent?         @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, assetId, status])
+  @@index([tenantId, status, plannedFor])
+}
+
+enum WorkQualityVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum WorkQualityReviewStatus {
+  /// Sampled, not yet looked at. Never a failure: it is simply not in the denominator.
+  PENDING
+  REVIEWED
+  /// A reviewer judged the sample could not be reviewed (evidence missing, item voided).
+  /// Kept with its reason and reported on its own; never a failure either.
+  WAIVED
+}
+
+enum WorkQualityOutcome {
+  ACCEPTED
+  REWORK
+  DEFECT
+}
+
+/// DP-MASTER WP-37.S1. A quality rubric or checklist: a stable key and a history of
+/// immutable published versions, mirroring WorkProfile. The criteria live in the version.
+model WorkQualityRubric {
+  id          String                     @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  isActive    Boolean                    @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+  tenant      Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions    WorkQualityRubricVersion[]
+  plans       WorkQualitySamplingPlan[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+model WorkQualityRubricVersion {
+  id            String                   @id @default(uuid())
+  tenantId      String
+  rubricId      String
+  /// Monotonic per rubric.
+  version       Int
+  status        WorkQualityVersionStatus @default(DRAFT)
+  /// { criteria: [{ key, label, required }] } - validated by work-quality-rubric.ts.
+  /// Immutable once PUBLISHED: a review pins the version it was scored against.
+  definition    Json
+  checksum      String?
+  publishedAt   DateTime?
+  publishedById String?
+  createdById   String?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rubric        WorkQualityRubric        @relation(fields: [rubricId], references: [id], onDelete: Cascade)
+  reviews       WorkQualityReview[]
+
+  @@unique([rubricId, version])
+  @@index([tenantId, rubricId, status])
+}
+
+/// A tenant's defect taxonomy. A review stores the category KEY, so deactivating a
+/// category never rewrites history.
+model WorkQualityDefectCategory {
+  id          String   @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+/// Which finished work is sampled for review, and how much of it. Sampling is a
+/// deterministic function of (plan, work item), so the same period always draws the
+/// same sample and a redraw adds nothing.
+model WorkQualitySamplingPlan {
+  id          String              @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  rubricId    String
+  /// Optional filters on the finished work eligible for sampling.
+  workTypeKey String?
+  teamId      String?
+  queueId     String?
+  /// 1..100: the share of eligible finished work to sample.
+  ratePercent Int
+  isActive    Boolean             @default(true)
+  /// Compare-and-set counter for edits.
+  version     Int                 @default(0)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rubric      WorkQualityRubric   @relation(fields: [rubricId], references: [id], onDelete: Restrict)
+  reviews     WorkQualityReview[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+  @@index([tenantId, rubricId])
+}
+
+/// One sampled work item and what a reviewer found. Immutable once REVIEWED.
+model WorkQualityReview {
+  id                String                   @id @default(uuid())
+  tenantId          String
+  workItemId        String
+  /// Null for an ad hoc sample.
+  planId            String?
+  rubricVersionId   String
+  /// Whose work it was when it was sampled; a later reassignment cannot rewrite it.
+  subjectEmployeeId String?
+  status            WorkQualityReviewStatus  @default(PENDING)
+  outcome           WorkQualityOutcome?
+  defectCategoryKey String?
+  /// [{ key, result: PASS|FAIL|NOT_APPLICABLE }] against the pinned version.
+  results           Json?
+  note              String?
+  waivedReason      String?
+  sampledById       String?
+  reviewerUserId    String?
+  reviewedAt        DateTime?
+  /// Compare-and-set counter: two reviewers submitting at once change it once.
+  version           Int                      @default(0)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  tenant            Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workItem          WorkItem                 @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  plan              WorkQualitySamplingPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  rubricVersion     WorkQualityRubricVersion @relation(fields: [rubricVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, planId, workItemId])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, workItemId])
+  @@index([tenantId, subjectEmployeeId, status])
+  @@index([tenantId, planId, status])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-37.S2. Operational incident and hazard records, access-scoped
+// investigations, corrective/preventive actions (CAPA) and service feedback.
+//
+// Not a clinical, manufacturing-execution or legal case system. A report is
+// never deleted: it is WITHDRAWN/VOIDED with a reason, so nobody can make a
+// report disappear to improve a figure. Employee ids are plain strings checked
+// by the service (as WorkDowntimeEvent does), so this adds no relation to the
+// large Employee model.
+// ---------------------------------------------------------------------------
+
+enum WorkIncidentKind {
+  INCIDENT
+  HAZARD
+  NEAR_MISS
+}
+
+enum WorkIncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkIncidentStatus {
+  /// Reported; waiting for an investigator.
+  REPORTED
+  INVESTIGATING
+  /// Immutable except for an audited reopen.
+  CLOSED
+  /// Withdrawn or voided with a reason; kept, never deleted, out of every figure.
+  VOIDED
+}
+
+enum WorkIncidentActionKind {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum WorkIncidentActionStatus {
+  OPEN
+  /// The owner says it is done; it counts for nothing until someone else verifies it.
+  COMPLETED
+  VERIFIED
+  /// Closed with an evidence note. Immutable except for an audited reopen.
+  CLOSED
+  CANCELLED
+}
+
+enum WorkServiceFeedbackStatus {
+  NEW
+  ACKNOWLEDGED
+}
+
+model WorkIncident {
+  id                       String                @id @default(uuid())
+  tenantId                 String
+  kind                     WorkIncidentKind
+  severity                 WorkIncidentSeverity
+  title                    String
+  description              String
+  occurredAt               DateTime
+  /// Work site the event happened at (plain id, validated by the service).
+  locationId               String?
+  workItemId               String?
+  assetId                  String?
+  downtimeEventId          String?
+  /// Who reported it. Kept so a reporter can follow their own report; NEVER returned to
+  /// anyone else when `anonymous`, and returned to investigators and managers only when not.
+  reporterEmployeeId       String
+  anonymous                Boolean               @default(false)
+  status                   WorkIncidentStatus    @default(REPORTED)
+  investigatorEmployeeId   String?
+  investigatorAssignedAt   DateTime?
+  investigatorAssignedById String?
+  findings                 String?
+  rootCause                String?
+  /// Reuses the downtime vocabulary: worker-controllable vs team, management or external.
+  rootCauseClass           WorkBlockerCause?
+  closedAt                 DateTime?
+  closedById               String?
+  closureNote              String?
+  reopenCount              Int                   @default(0)
+  voidedAt                 DateTime?
+  voidedById               String?
+  voidReason               String?
+  voidedByReporter         Boolean               @default(false)
+  /// Compare-and-set counter for every transition.
+  version                  Int                   @default(0)
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+  tenant                   Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workItem                 WorkItem?             @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+  asset                    WorkAsset?            @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  downtimeEvent            WorkDowntimeEvent?    @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  actions                  WorkIncidentAction[]
+  feedback                 WorkServiceFeedback[]
+
+  @@index([tenantId, status, occurredAt])
+  @@index([tenantId, reporterEmployeeId])
+  @@index([tenantId, investigatorEmployeeId, status])
+  @@index([tenantId, severity, status])
+  @@index([tenantId, assetId])
+  @@index([tenantId, workItemId])
+}
+
+/// A corrective or preventive action raised by an investigation. The owner completes it; a
+/// DIFFERENT person verifies it; closure records the evidence. Nothing is deleted.
+model WorkIncidentAction {
+  id               String                   @id @default(uuid())
+  tenantId         String
+  incidentId       String
+  kind             WorkIncidentActionKind
+  title            String
+  description      String?
+  ownerEmployeeId  String
+  dueDate          DateTime
+  status           WorkIncidentActionStatus @default(OPEN)
+  completedAt      DateTime?
+  completedById    String?
+  completionNote   String?
+  verifiedAt       DateTime?
+  verifiedById     String?
+  verificationNote String?
+  closedAt         DateTime?
+  closedById       String?
+  /// The evidence the action did what it was raised to do.
+  closureNote      String?
+  cancelReason     String?
+  reopenCount      Int                      @default(0)
+  version          Int                      @default(0)
+  createdById      String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  tenant           Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  incident         WorkIncident             @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, dueDate])
+  @@index([tenantId, ownerEmployeeId, status])
+  @@index([tenantId, incidentId])
+}
+
+/// Feedback about the service delivered (a customer, a colleague, a site visitor), recorded by
+/// an employee. Optionally linked to the work it concerned or to an incident it led to.
+model WorkServiceFeedback {
+  id                   String                    @id @default(uuid())
+  tenantId             String
+  /// 1 (poor) to 5 (excellent), enforced by a check constraint in the migration.
+  rating               Int
+  category             String?
+  comment              String
+  workItemId           String?
+  incidentId           String?
+  recordedByEmployeeId String
+  anonymous            Boolean                   @default(false)
+  status               WorkServiceFeedbackStatus @default(NEW)
+  acknowledgedAt       DateTime?
+  acknowledgedById     String?
+  acknowledgeNote      String?
+  version              Int                       @default(0)
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  tenant               Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workItem             WorkItem?                 @relation(fields: [workItemId], references: [id], onDelete: SetNull)
+  incident             WorkIncident?             @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, recordedByEmployeeId])
+  @@index([tenantId, workItemId])
+}
+
+
+enum WorkBlockerCategory {
+  WAITING_ON_PERSON
+  WAITING_ON_APPROVAL
+  EQUIPMENT_OR_SYSTEM_DOWNTIME
+  EXTERNAL_PARTY
+  MATERIAL_OR_STOCK
+  DECISION_NEEDED
+  ACCESS_OR_TOOLING
+  OTHER
+}
+
+enum WorkBlockerCause {
+  /// Not yet judged. The default; the system never assigns another value.
+  UNDETERMINED
+  WORKER_CONTROLLABLE
+  TEAM_CONTROLLABLE
+  MANAGEMENT
+  EXTERNAL
+}
+
+enum WorkBlockerStatus {
+  OPEN
+  RESOLVED
+  CANCELLED
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-04.S2. Immutable e-mail template revisions.
+//
+// A template row is edited in place, so a retry used to render whatever the row
+// said NOW. A revision is the exact content of one version, written when that
+// version is created and never changed, so a retry renders the revision the first
+// attempt used.
+// ---------------------------------------------------------------------------
+
+model EmailTemplateRevision {
+  id                 String   @id @default(uuid())
+  /// Null for a platform (system) template, like the template it snapshots.
+  tenantId           String?
+  templateId         String
+  version            Int
+  subjectTemplate    String
+  htmlTemplate       String
+  textTemplate       String?
+  availableVariables Json
+  /// sha256 of the content above, so identical content is recognisable.
+  checksum           String
+  createdById        String?
+  createdAt          DateTime @default(now())
+
+  @@unique([templateId, version])
+  @@index([tenantId, templateId])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-36.S1. Duties, checklists and handovers.
+//
+// A duty is recurring work with a lifecycle of its own, so each occurrence is a
+// WorkItem of kind DUTY_OCCURRENCE (ADR-0030); these tables hold what a work item
+// does not: the recurrence, the checklist and the handover between people.
+// ---------------------------------------------------------------------------
+
+model DutyTemplate {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  /// Stable lowercase key; what packages and integrations name.
+  key                String
+  name               String
+  description        String?
+  /// ISO weekdays the duty recurs on, 1 = Monday ... 7 = Sunday.
+  weekdays           Int[]
+  /// IANA zone the dates and times are read in.
+  timezone           String               @default("UTC")
+  /// Minutes after local midnight the occurrence starts and is due. Optional.
+  startMinutes       Int?
+  dueMinutes         Int?
+  /// Who normally does it. Either may be null: an unassigned duty waits in a queue.
+  assigneeEmployeeId String?
+  teamId             String?
+  isActive           Boolean              @default(true)
+  createdById        String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  checklist          DutyChecklistItem[]
+  occurrences        DutyOccurrence[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+model DutyChecklistItem {
+  id             String       @id @default(uuid())
+  tenantId       String
+  dutyTemplateId String
+  position       Int          @default(0)
+  label          String
+  required       Boolean      @default(true)
+  dutyTemplate   DutyTemplate @relation(fields: [dutyTemplateId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, dutyTemplateId])
+}
+
+/// One generated occurrence of a duty on one date. Unique per template and date, so
+/// generating twice (a retried job, two instances) yields one.
+model DutyOccurrence {
+  id             String                 @id @default(uuid())
+  tenantId       String
+  dutyTemplateId String
+  forDate        DateTime               @db.Date
+  workItemId     String                 @unique
+  createdAt      DateTime               @default(now())
+  dutyTemplate   DutyTemplate           @relation(fields: [dutyTemplateId], references: [id], onDelete: Cascade)
+  /// Lets a list be filtered and paged by the work item's visibility in SQL (WP-36.S2).
+  workItem       WorkItem               @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  checks         DutyOccurrenceCheck[]
+  handovers      DutyHandover[]
+
+  @@unique([tenantId, dutyTemplateId, forDate])
+  @@index([tenantId, forDate])
+}
+
+/// The checklist as it stood when the occurrence was generated: editing the template
+/// later never rewrites an occurrence already in progress.
+model DutyOccurrenceCheck {
+  id            String         @id @default(uuid())
+  tenantId      String
+  occurrenceId  String
+  position      Int            @default(0)
+  label         String
+  required      Boolean        @default(true)
+  completedAt   DateTime?
+  completedById String?
+  note          String?
+  occurrence    DutyOccurrence @relation(fields: [occurrenceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, occurrenceId])
+}
+
+/// A handover from the person finishing to the person starting. It must be
+/// acknowledged by the receiver; an unacknowledged one stays visible.
+model DutyHandover {
+  id               String                @id @default(uuid())
+  tenantId         String
+  occurrenceId     String?
+  fromEmployeeId   String
+  toEmployeeId     String?
+  teamId           String?
+  note             String
+  status           DutyHandoverStatus    @default(OPEN)
+  acknowledgedById String?
+  acknowledgedAt   DateTime?
+  createdAt        DateTime              @default(now())
+  occurrence       DutyOccurrence?       @relation(fields: [occurrenceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, toEmployeeId, status])
+}
+
+enum DutyHandoverStatus {
+  OPEN
+  ACKNOWLEDGED
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-28.S1. Meetings, discussions and the decision register.
+// Action items are work items; the link table says which decision they came from.
+// ---------------------------------------------------------------------------
+
+model MeetingRecord {
+  id                    String            @id @default(uuid())
+  tenantId              String
+  title                 String
+  agenda                String?
+  scheduledAt           DateTime
+  heldAt                DateTime?
+  facilitatorEmployeeId String?
+  notes                 String?
+  status                MeetingStatus     @default(PLANNED)
+  /// Optional context: the work or blocker it is about.
+  workItemId            String?
+  blockerId             String?
+  projectId             String?
+  createdById           String?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  tenant                Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  attendees             MeetingAttendee[]
+  decisions             WorkDecision[]
+
+  @@index([tenantId, scheduledAt])
+  @@index([tenantId, status])
+}
+
+model MeetingAttendee {
+  id         String        @id @default(uuid())
+  tenantId   String
+  meetingId  String
+  employeeId String
+  attended   Boolean?
+  meeting    MeetingRecord @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, employeeId])
+  @@index([tenantId, employeeId])
+}
+
+enum MeetingStatus {
+  PLANNED
+  HELD
+  CANCELLED
+}
+
+/// A decision, who owns it, and what it superseded. Decisions are never deleted or
+/// rewritten: changing one creates a new decision that supersedes it.
+model WorkDecision {
+  id              String           @id @default(uuid())
+  tenantId        String
+  title           String
+  context         String?
+  decision        String
+  status          DecisionStatus   @default(DECIDED)
+  ownerEmployeeId String?
+  decidedAt       DateTime         @default(now())
+  meetingId       String?
+  workItemId      String?
+  blockerId       String?
+  projectId       String?
+  supersedesId    String?
+  /// Why it was reversed, kept on the decision so it can be read back (WP-28.S2).
+  reversedReason  String?
+  reversedAt      DateTime?
+  reversedById    String?
+  createdById     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  meeting         MeetingRecord?   @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  supersedes      WorkDecision?    @relation("DecisionSupersedes", fields: [supersedesId], references: [id], onDelete: SetNull)
+  supersededBy    WorkDecision[]   @relation("DecisionSupersedes")
+  actions         DecisionAction[]
+
+  @@index([tenantId, status, decidedAt])
+  @@index([tenantId, workItemId])
+  @@index([tenantId, blockerId])
+}
+
+/// Which work item (an action) came out of which decision.
+model DecisionAction {
+  id         String       @id @default(uuid())
+  tenantId   String
+  decisionId String
+  workItemId String
+  createdAt  DateTime     @default(now())
+  decision   WorkDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@unique([decisionId, workItemId])
+  @@index([tenantId, workItemId])
+}
+
+enum DecisionStatus {
+  PROPOSED
+  DECIDED
+  SUPERSEDED
+  REVERSED
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-27.S2. Daily-update policies scoped below the tenant, and the
+// record that a missed update was escalated (so a retried job never escalates twice).
+// The tenant-wide DailyUpdatePolicy stays the default; the most specific scope wins:
+// team, then business unit, then the tenant policy.
+// ---------------------------------------------------------------------------
+
+model DailyUpdateScopePolicy {
+  id                     String       @id @default(uuid())
+  tenantId               String
+  teamId                 String?
+  businessUnitId         String?
+  enabled                Boolean      @default(true)
+  cadence                DailyUpdateCadence @default(WORKING_DAYS)
+  /// ISO weekdays for the WORKING_DAYS cadence; ignored for PER_SHIFT.
+  workingDays            Int[]
+  /// Minutes after local midnight (WORKING_DAYS) or after the shift ends (PER_SHIFT).
+  deadlineMinutes        Int          @default(1080)
+  timezone               String       @default("UTC")
+  requireAcknowledgement Boolean      @default(false)
+  /// Minutes after the deadline at which a missed update is escalated; null = never.
+  escalateAfterMinutes   Int?
+  updatedById            String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+  tenant                 Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, teamId])
+  @@unique([tenantId, businessUnitId])
+  @@index([tenantId, enabled])
+}
+
+enum DailyUpdateCadence {
+  WORKING_DAYS
+  PER_SHIFT
+}
+
+model DailyUpdateEscalation {
+  id         String   @id @default(uuid())
+  tenantId   String
+  employeeId String
+  forDate    DateTime @db.Date
+  notifiedAt DateTime @default(now())
+
+  @@unique([tenantId, employeeId, forDate])
+  @@index([tenantId, forDate])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-15.S1. Internal cost and billable rates, effective-dated.
+// Rates are confidential: read and write need their own permission, never the
+// plain employee read.
+// ---------------------------------------------------------------------------
+
+enum LaborRateKind {
+  COST
+  BILLABLE
+}
+
+model LaborRate {
+  id          String        @id @default(uuid())
+  tenantId    String
+  employeeId  String
+  kind        LaborRateKind
+  /// Per hour, in the currency below.
+  amount      Decimal       @db.Decimal(14, 4)
+  currency    String
+  effectiveFrom DateTime    @db.Date
+  effectiveTo DateTime?     @db.Date
+  createdById String?
+  createdAt   DateTime      @default(now())
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee    Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, kind, effectiveFrom])
+  @@index([tenantId, employeeId, kind])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-29.S1. Stakeholder digests: who gets what, when, and the one
+// record per period that makes delivery idempotent and visible.
+// ---------------------------------------------------------------------------
+
+enum DigestAudience {
+  EXECUTIVE
+  MANAGER
+  PROJECT
+  CUSTOMER
+}
+
+enum DigestCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+  EXCEPTION_ONLY
+}
+
+enum DigestChannel {
+  IN_APP
+  EMAIL
+}
+
+enum DigestRunStatus {
+  PENDING_APPROVAL
+  READY
+  DELIVERED
+  SUPPRESSED
+  FAILED
+}
+
+model DigestSubscription {
+  id            String         @id @default(uuid())
+  tenantId      String
+  userId        String
+  audience      DigestAudience
+  cadence       DigestCadence
+  channel       DigestChannel  @default(IN_APP)
+  /// Narrows the digest: a project, a team or a customer. Null = the subscriber's whole reach.
+  projectId     String?
+  teamId        String?
+  customerId    String?
+  /// ISO weekdays the digest may be sent on (1..7); empty = any.
+  sendWeekdays  Int[]
+  /// Minutes after local midnight in the zone below.
+  sendMinutes   Int            @default(480)
+  timezone      String         @default("UTC")
+  isActive      Boolean        @default(true)
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  runs          DigestRun[]
+
+  @@unique([tenantId, userId, audience, projectId, teamId, customerId, cadence])
+  @@index([tenantId, isActive, cadence])
+}
+
+/// One digest for one subscription and one period. Unique per period key, so a
+/// retried job or a second instance cannot send it twice; the content hash is how
+/// an unchanged digest is suppressed.
+model DigestRun {
+  id             String             @id @default(uuid())
+  tenantId       String
+  subscriptionId String
+  periodKey      String
+  periodStart    DateTime
+  periodEnd      DateTime
+  status         DigestRunStatus    @default(READY)
+  contentHash    String?
+  itemCount      Int                @default(0)
+  /// Customer-facing reports are held until someone approves the redacted content.
+  requiresApproval Boolean          @default(false)
+  approvedById   String?
+  approvedAt     DateTime?
+  deliveredAt    DateTime?
+  failureReason  String?
+  content        Json?
+  createdAt      DateTime           @default(now())
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subscription   DigestSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, periodKey])
+  @@index([tenantId, status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-09.S3. The roster: a person's actual shift on a date when it is
+// different from, or more specific than, their schedule pattern; open shifts
+// people can claim; swaps that exchange two entries once approved.
+// ---------------------------------------------------------------------------
+
+enum RosterEntrySource {
+  MANUAL
+  SWAP
+  OPEN_SHIFT
+}
+
+model RosterEntry {
+  id              String            @id @default(uuid())
+  tenantId        String
+  employeeId      String
+  forDate         DateTime          @db.Date
+  /// Null with isOff true = a day off the schedule would otherwise work.
+  shiftTemplateId String?
+  isOff           Boolean           @default(false)
+  source          RosterEntrySource @default(MANUAL)
+  createdById     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, forDate])
+  @@index([tenantId, forDate])
+}
+
+enum ShiftSwapStatus {
+  PENDING_COUNTERPART
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model ShiftSwapRequest {
+  id                      String          @id @default(uuid())
+  tenantId                String
+  requesterEmployeeId     String
+  counterpartEmployeeId   String
+  requesterDate           DateTime        @db.Date
+  counterpartDate         DateTime        @db.Date
+  status                  ShiftSwapStatus @default(PENDING_COUNTERPART)
+  reason                  String?
+  decidedById             String?
+  decidedAt               DateTime?
+  decisionNote            String?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  tenant                  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, requesterEmployeeId])
+  @@index([tenantId, counterpartEmployeeId])
+}
+
+enum OpenShiftStatus {
+  OPEN
+  CLAIMED
+  CANCELLED
+}
+
+model OpenShift {
+  id                  String          @id @default(uuid())
+  tenantId            String
+  forDate             DateTime        @db.Date
+  shiftTemplateId     String
+  teamId              String?
+  status              OpenShiftStatus @default(OPEN)
+  claimedByEmployeeId String?
+  claimedAt           DateTime?
+  createdById         String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  tenant              Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, forDate])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-28.S4. Discussion threads on a decision or a meeting: replies,
+// child questions and their answers. Messages are corrected, never deleted.
+// ---------------------------------------------------------------------------
+
+enum DiscussionKind {
+  COMMENT
+  QUESTION
+  ANSWER
+}
+
+model WorkDiscussionMessage {
+  id           String         @id @default(uuid())
+  tenantId     String
+  decisionId   String?
+  meetingId    String?
+  parentId     String?
+  kind         DiscussionKind @default(COMMENT)
+  body         String
+  authorId     String
+  /// A QUESTION is resolved when answered or closed by its author or the owner.
+  resolvedAt   DateTime?
+  resolvedById String?
+  editedAt     DateTime?
+  createdAt    DateTime       @default(now())
+  tenant       Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent       WorkDiscussionMessage?  @relation("DiscussionReplies", fields: [parentId], references: [id], onDelete: Restrict)
+  replies      WorkDiscussionMessage[] @relation("DiscussionReplies")
+
+  @@index([tenantId, decisionId, createdAt])
+  @@index([tenantId, meetingId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-06.S4. Project templates (phases and starter work) and the
+// closure record of a project.
+// ---------------------------------------------------------------------------
+
+model ProjectTemplate {
+  id          String   @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  /// { phases: [{ name, tasks: [{ title, estimateMinutes?, dependsOn?: [index] }] }] }
+  definition  Json
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, key])
+  @@index([tenantId, isActive])
+}
+
+enum ProjectClosureStatus {
+  IN_REVIEW
+  CLOSED
+  REOPENED
+}
+
+model ProjectClosure {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  projectId          String               @unique
+  status             ProjectClosureStatus @default(IN_REVIEW)
+  reviewNote         String?
+  /// Counted at the moment of closing so the record shows what was open then.
+  openItemsAtClose   Int                  @default(0)
+  reassignedItems    Int                  @default(0)
+  closedById         String?
+  closedAt           DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project            Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+// ---------------------------------------------------------------------------
+// DP-MASTER WP-15.S2 residuals. Skills a person holds (verified, effective-dated)
+// and recurring retainer periods on a project. Both tenant-owned.
+// ---------------------------------------------------------------------------
+
+enum SkillProficiency {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum SkillVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  REVOKED
+}
+
+/// One skill one person holds over a window. `skill` is the normalised key (lower
+/// case, single spaces) that project requiredSkills text is matched against;
+/// `displayName` keeps what a human typed.
+model EmployeeSkill {
+  id                 String                  @id @default(uuid())
+  tenantId           String
+  employeeId         String
+  skill              String
+  displayName        String
+  proficiency        SkillProficiency
+  verificationStatus SkillVerificationStatus @default(UNVERIFIED)
+  verifiedAt         DateTime?
+  verifiedById       String?
+  effectiveFrom      DateTime                @db.Date
+  effectiveTo        DateTime?               @db.Date
+  createdById        String?
+  updatedById        String?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  tenant             Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee           Employee                @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, employeeId, skill, effectiveFrom])
+  @@index([tenantId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, skill])
+}
+
+enum RetainerPeriod {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+  EVERY_N_MONTHS
+}
+
+enum RetainerCarryOver {
+  NONE
+  UNUSED_HOURS_ONE_PERIOD
+}
+
+/// A recurring allowance on a RETAINER project. Periods are whole calendar months
+/// counted from `anchorDate` in the effective work-schedule timezone. The hours and
+/// the value live on one row but are read through different privileges: the value
+/// only behind project-costs.read (ADR-0033).
+model ProjectRetainer {
+  id               String            @id @default(uuid())
+  tenantId         String
+  projectId        String
+  period           RetainerPeriod
+  intervalMonths   Int
+  anchorDate       DateTime          @db.Date
+  allocatedMinutes Int?
+  allocatedValue   Decimal?          @db.Decimal(14, 2)
+  currency         String?
+  carryOver        RetainerCarryOver @default(NONE)
+  effectiveFrom    DateTime          @db.Date
+  effectiveTo      DateTime?         @db.Date
+  createdById      String?
+  updatedById      String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, projectId, effectiveFrom])
+  @@index([tenantId])
+  @@index([tenantId, projectId])
 }

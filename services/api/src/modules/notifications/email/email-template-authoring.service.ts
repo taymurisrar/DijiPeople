@@ -40,7 +40,10 @@ import {
   EmailTemplateScopeLevel,
   parseNotificationScopeKey,
 } from '../notifications.constants';
-import { NotificationsRepository } from '../notifications.repository';
+import {
+  emailTemplateContentChecksum,
+  NotificationsRepository,
+} from '../notifications.repository';
 import type { EmailTemplateVariableDefinition } from '../system-email-templates.copy';
 import { sanitizeEmailTemplateHtml } from './email-safety';
 import { EmailTemplateRendererService } from './email-template-renderer.service';
@@ -228,6 +231,171 @@ export class EmailTemplateAuthoringService {
     templateId: string,
     dto: UpdateEmailTemplateDto,
   ) {
+    return this.applyUpdate(currentUser, templateId, dto, {
+      action: 'EMAIL_TEMPLATE_UPDATED',
+    });
+  }
+
+  /*
+   * WP-04.S3. One page of a template's history, newest first. Reading history
+   * is open to whoever may read the template (like preview); only a restore
+   * needs the customization entitlement.
+   */
+  async listRevisions(
+    currentUser: AuthenticatedUser,
+    templateId: string,
+    query: { page?: number; pageSize?: number },
+  ) {
+    const features = await this.enabledFeatureKeys(currentUser.tenantId);
+    const template = await this.findTemplateForTenant(
+      currentUser.tenantId,
+      templateId,
+      features,
+    );
+    const page = Math.max(1, query.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
+    const { total, items } = await this.repository.listTemplateRevisions(
+      currentUser.tenantId,
+      template.id,
+      page,
+      pageSize,
+    );
+    const [authors, pins] = await Promise.all([
+      this.repository.findUserDisplayNames(currentUser.tenantId, [
+        ...new Set(
+          items.flatMap((item) => (item.createdById ? [item.createdById] : [])),
+        ),
+      ]),
+      this.repository.countRunsPinningRevisions(
+        currentUser.tenantId,
+        items.map((item) => item.id),
+      ),
+    ]);
+    const currentChecksum = emailTemplateContentChecksum(template);
+
+    return {
+      items: items.map((revision) =>
+        mapRevisionSummary(revision, {
+          currentChecksum,
+          authors,
+          pins,
+        }),
+      ),
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async getRevision(
+    currentUser: AuthenticatedUser,
+    templateId: string,
+    revisionId: string,
+  ) {
+    const features = await this.enabledFeatureKeys(currentUser.tenantId);
+    const template = await this.findTemplateForTenant(
+      currentUser.tenantId,
+      templateId,
+      features,
+    );
+    const revision = await this.repository.findTemplateRevision(
+      currentUser.tenantId,
+      template.id,
+      revisionId,
+    );
+    if (!revision) {
+      throw new NotFoundException('Template revision was not found.');
+    }
+    const [authors, pins] = await Promise.all([
+      this.repository.findUserDisplayNames(
+        currentUser.tenantId,
+        revision.createdById ? [revision.createdById] : [],
+      ),
+      this.repository.countRunsPinningRevisions(currentUser.tenantId, [
+        revision.id,
+      ]),
+    ]);
+
+    return {
+      ...mapRevisionSummary(revision, {
+        currentChecksum: emailTemplateContentChecksum(template),
+        authors,
+        pins,
+      }),
+      subjectTemplate: revision.subjectTemplate,
+      htmlTemplate: revision.htmlTemplate,
+      textTemplate: revision.textTemplate,
+    };
+  }
+
+  /*
+   * WP-04.S3. Writes a revision's content back as a NEW authoring update through
+   * the ordinary update path: the template version increments, the audit row
+   * carries before and after, and the content goes through the same sanitiser
+   * as any save. The revision itself is only ever read. A revision whose HTML the
+   * sanitiser would change is refused rather than silently rewritten, because
+   * restoring "this exact version" would then not be what the person asked for.
+   */
+  async restoreRevision(
+    currentUser: AuthenticatedUser,
+    templateId: string,
+    revisionId: string,
+  ) {
+    this.assertCustomizationEntitled(
+      await this.enabledFeatureKeys(currentUser.tenantId),
+    );
+    const existing = await this.assertTenantTemplate(
+      currentUser.tenantId,
+      templateId,
+    );
+    if (existing.status === EmailTemplateStatus.ARCHIVED) {
+      throw new ConflictException({
+        code: 'EMAIL_TEMPLATE_ARCHIVED',
+        message: 'An archived email template cannot be restored.',
+      });
+    }
+    const revision = await this.repository.findTemplateRevision(
+      currentUser.tenantId,
+      existing.id,
+      revisionId,
+    );
+    if (!revision) {
+      throw new NotFoundException('Template revision was not found.');
+    }
+    if (
+      sanitizeEmailTemplateHtml(revision.htmlTemplate) !== revision.htmlTemplate
+    ) {
+      throw new BadRequestException({
+        code: 'EMAIL_TEMPLATE_REVISION_UNSAFE',
+        message:
+          'This revision contains markup that can no longer be restored.',
+      });
+    }
+
+    return this.applyUpdate(
+      currentUser,
+      templateId,
+      {
+        subjectTemplate: revision.subjectTemplate,
+        htmlTemplate: revision.htmlTemplate,
+        textTemplate: revision.textTemplate,
+      },
+      {
+        action: 'EMAIL_TEMPLATE_RESTORED',
+        extra: {
+          restoredRevisionId: revision.id,
+          restoredRevisionVersion: revision.version,
+        },
+      },
+    );
+  }
+
+  private async applyUpdate(
+    currentUser: AuthenticatedUser,
+    templateId: string,
+    dto: UpdateEmailTemplateDto,
+    auditAs: { action: string; extra?: Record<string, unknown> },
+  ) {
     this.assertCustomizationEntitled(
       await this.enabledFeatureKeys(currentUser.tenantId),
     );
@@ -334,7 +502,13 @@ export class EmailTemplateAuthoringService {
       template = activated;
     }
 
-    await this.audit(currentUser, 'EMAIL_TEMPLATE_UPDATED', template, existing);
+    await this.audit(
+      currentUser,
+      auditAs.action,
+      template,
+      existing,
+      auditAs.extra,
+    );
     return mapEmailTemplate(
       template,
       await this.enabledFeatureKeys(currentUser.tenantId),
@@ -758,6 +932,34 @@ function prepareContent(
   }
 
   return { subjectTemplate, htmlTemplate, textTemplate };
+}
+
+function mapRevisionSummary(
+  revision: {
+    id: string;
+    version: number;
+    checksum: string;
+    createdById: string | null;
+    createdAt: Date;
+  },
+  context: {
+    currentChecksum: string;
+    authors: ReadonlyMap<string, string>;
+    pins: ReadonlyMap<string, number>;
+  },
+) {
+  return {
+    id: revision.id,
+    revision: revision.version,
+    createdAt: revision.createdAt,
+    createdById: revision.createdById,
+    createdByName: revision.createdById
+      ? (context.authors.get(revision.createdById) ?? null)
+      : null,
+    checksum: revision.checksum.slice(0, 8),
+    equalsCurrent: revision.checksum === context.currentChecksum,
+    pinnedByRuns: context.pins.get(revision.id) ?? 0,
+  };
 }
 
 function auditSnapshot(template: EmailTemplate) {
