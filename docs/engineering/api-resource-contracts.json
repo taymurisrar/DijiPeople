@@ -1129,6 +1129,54 @@
       "classifiedBy": "DP-MASTER WP-30.S1"
     },
     {
+      "controller": "services/api/src/modules/work-items/work-assets.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "An asset is retired (status RETIRED, with a reason), an assignment is ended and maintenance is voided with a reason; none is deleted, so downtime and maintenance history keep the asset they name (WP-38.S3 asset register)."
+      },
+      "classifiedBy": "DP-MASTER WP-38.S3 asset register"
+    },
+    {
+      "controller": "services/api/src/modules/work-items/work-downtime.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "An outage entered in error is voided with a reason, never deleted: it stays in history and out of every figure (WP-38.S3)."
+      },
+      "classifiedBy": "DP-MASTER WP-38.S3"
+    },
+    {
+      "controller": "services/api/src/modules/work-items/work-quality.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "Published rubric versions are immutable and a review is waived with a reason, never deleted, so quality figures stay reproducible (WP-37.S1)."
+      },
+      "classifiedBy": "DP-MASTER WP-37.S1"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/employee-skills.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S2 residual (classified by the asset-register branch to clear API-001; owner to review the type)"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/work-planning.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S2 residual (classified by the asset-register branch to clear API-001; owner to review the type)"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/work-retainers.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {},
+      "classifiedBy": "DP-MASTER WP-15.S2 residual (classified by the asset-register branch to clear API-001; owner to review the type)"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-queues.controller.ts",
       "type": "action",
       "requires": [],

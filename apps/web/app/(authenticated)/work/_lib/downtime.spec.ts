@@ -85,3 +85,23 @@ describe("buildRoutePayload", () => {
     ).toMatchObject({ ok: false });
   });
 });
+
+describe("buildRecordDowntimePayload with a register asset", () => {
+  it("sends the asset id and not the free-text name or code", () => {
+    const built = buildRecordDowntimePayload({
+      ...base,
+      assetId: "a1",
+      assetName: "",
+      assetCode: "X-1",
+    });
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.body.assetId).toBe("a1");
+    expect(built.body).not.toHaveProperty("assetName");
+    expect(built.body).not.toHaveProperty("assetCode");
+  });
+
+  it("still needs a name when no register asset is chosen", () => {
+    expect(buildRecordDowntimePayload({ ...base, assetName: " " }).ok).toBe(false);
+  });
+});
