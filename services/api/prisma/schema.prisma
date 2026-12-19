@@ -2132,6 +2132,9 @@ model Tenant {
   workItems                       WorkItem[]
   workQueues                      WorkQueue[]
   workDowntimeEvents              WorkDowntimeEvent[]
+  workAssets                      WorkAsset[]
+  workAssetAssignments            WorkAssetAssignment[]
+  workAssetMaintenance            WorkAssetMaintenance[]
   workBlockerReroutes             WorkBlockerReroute[]
   workQualityRubrics              WorkQualityRubric[]
   workQualityRubricVersions       WorkQualityRubricVersion[]
@@ -16049,9 +16052,14 @@ enum WorkDowntimeStatus {
 model WorkDowntimeEvent {
   id                  String             @id @default(uuid())
   tenantId            String
-  /// No asset register exists yet, so the asset is named; the code is optional.
+  /// The asset named at the time of writing. When assetId is set these are a SNAPSHOT of
+  /// the register row, so history reads the same after a later rename; when it is not,
+  /// they are the free-text name and optional code the feature began with.
   assetName           String
   assetCode           String?
+  /// The register asset, when one was chosen. SetNull: assets are retired, never deleted,
+  /// so this only fires on tenant erasure, where the snapshot above still stands.
+  assetId             String?
   kind                WorkDowntimeKind
   cause               WorkBlockerCause   @default(UNDETERMINED)
   causeSetById        String?
@@ -16077,10 +16085,133 @@ model WorkDowntimeEvent {
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
   tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset               WorkAsset?         @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  maintenance         WorkAssetMaintenance[]
 
   @@index([tenantId, status, startsAt])
   @@index([tenantId, scheduleId, status])
   @@index([tenantId, reportedById])
+  @@index([tenantId, assetId])
+}
+
+enum WorkAssetStatus {
+  ACTIVE
+  /// Out of service for good. Kept with its history, never deleted, and takes no new
+  /// downtime, assignment or planned maintenance.
+  RETIRED
+}
+
+enum WorkAssetAssigneeKind {
+  EMPLOYEE
+  TEAM
+  LOCATION
+}
+
+enum WorkAssetMaintenanceType {
+  PREVENTIVE
+  CORRECTIVE
+  INSPECTION
+}
+
+enum WorkAssetMaintenanceStatus {
+  PLANNED
+  /// Immutable: a completed record is corrected only by voiding it with a reason.
+  COMPLETED
+  /// Entered in error. Kept, never deleted, and out of every figure.
+  VOIDED
+}
+
+/// A lightweight reusable asset register (DP-MASTER WP-38.S3 residual). The smallest
+/// thing downtime, assignment and maintenance can all point at: a stable key per tenant,
+/// a name, a free category tag. No lending workflow, barcode, depreciation or procurement.
+/// The site, owner and team are plain ids checked by the service, as WorkDowntimeEvent
+/// does for its schedule, so the register adds no relation to the large Employee model.
+model WorkAsset {
+  id              String                  @id @default(uuid())
+  tenantId        String
+  /// Stable per-tenant code. Unique with the tenant, never reused (assets are retired).
+  key             String
+  name            String
+  /// A free tag, not an enum: tenants name their own categories.
+  category        String?
+  description     String?
+  status          WorkAssetStatus         @default(ACTIVE)
+  /// Location (work site) the asset normally sits at.
+  locationId      String?
+  ownerEmployeeId String?
+  retiredAt       DateTime?
+  retiredById     String?
+  retireReason    String?
+  /// Compare-and-set counter for editing and retiring.
+  version         Int                     @default(0)
+  createdById     String?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  tenant          Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignments     WorkAssetAssignment[]
+  maintenance     WorkAssetMaintenance[]
+  downtimeEvents  WorkDowntimeEvent[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, locationId])
+}
+
+/// Who or where an asset is assigned over a period. At most ONE open assignment
+/// (endsAt null) per asset, enforced by a partial unique index in the migration, which
+/// Prisma cannot express; the service maps the violation to 409.
+model WorkAssetAssignment {
+  id           String                @id @default(uuid())
+  tenantId     String
+  assetId      String
+  assigneeKind WorkAssetAssigneeKind
+  /// Employee, Team or Location id, matching assigneeKind (validated by the service).
+  assigneeId   String
+  startsAt     DateTime
+  /// Null while the assignment is open.
+  endsAt       DateTime?
+  note         String?
+  assignedById String?
+  endedById    String?
+  createdAt    DateTime              @default(now())
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset        WorkAsset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, assetId, startsAt])
+  @@index([tenantId, assigneeKind, assigneeId])
+}
+
+/// Planned and performed maintenance on an asset. Never deleted: a completed record is
+/// immutable and an error is voided with a reason.
+model WorkAssetMaintenance {
+  id                    String                     @id @default(uuid())
+  tenantId              String
+  assetId               String
+  type                  WorkAssetMaintenanceType
+  status                WorkAssetMaintenanceStatus @default(PLANNED)
+  plannedFor            DateTime?
+  performedAt           DateTime?
+  performedByEmployeeId String?
+  notes                 String?
+  /// The outage this maintenance followed or caused, when there was one.
+  downtimeEventId       String?
+  completedById         String?
+  voidedAt              DateTime?
+  voidedById            String?
+  voidReason            String?
+  version               Int                        @default(0)
+  createdById           String?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  tenant                Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset                 WorkAsset                  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  downtimeEvent         WorkDowntimeEvent?         @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, assetId, status])
+  @@index([tenantId, status, plannedFor])
 }
 
 enum WorkQualityVersionStatus {

@@ -41,6 +41,7 @@ export type DowntimeEvent = {
   id: string;
   assetName: string;
   assetCode: string | null;
+  assetId: string | null;
   kind: DowntimeKind;
   cause: BlockerCause;
   reason: string;
@@ -101,6 +102,8 @@ export function buildDowntimeSummaryQuery(range: { from: string; to: string }): 
 }
 
 export function buildRecordDowntimePayload(input: {
+  /** A register asset; when chosen the API takes the name and code from it. */
+  assetId?: string;
   assetName: string;
   assetCode: string;
   kind: string;
@@ -110,7 +113,8 @@ export function buildRecordDowntimePayload(input: {
   scheduleId: string;
   employeeIds: string[];
 }): Built<{
-  assetName: string;
+  assetId?: string;
+  assetName?: string;
   assetCode?: string;
   kind: DowntimeKind;
   reason: string;
@@ -120,7 +124,9 @@ export function buildRecordDowntimePayload(input: {
   employeeIds: string[];
 }> {
   const assetName = input.assetName.trim();
-  if (assetName.length < 2) return { ok: false, message: "Name the asset." };
+  if (!input.assetId && assetName.length < 2) {
+    return { ok: false, message: "Name the asset." };
+  }
   if (!(DOWNTIME_KINDS as readonly string[]).includes(input.kind)) {
     return { ok: false, message: "Choose what kind of outage it was." };
   }
@@ -139,8 +145,12 @@ export function buildRecordDowntimePayload(input: {
   return {
     ok: true,
     body: {
-      assetName,
-      ...(input.assetCode.trim() ? { assetCode: input.assetCode.trim() } : {}),
+      ...(input.assetId
+        ? { assetId: input.assetId }
+        : {
+            assetName,
+            ...(input.assetCode.trim() ? { assetCode: input.assetCode.trim() } : {}),
+          }),
       kind: input.kind as DowntimeKind,
       reason: input.reason.trim(),
       startsAt,

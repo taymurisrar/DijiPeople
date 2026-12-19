@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ValidateIf,
   ArrayMaxSize,
   IsArray,
   IsBoolean,
@@ -25,10 +26,17 @@ export const DOWNTIME_KINDS = [
 ] as const;
 
 export class CreateDowntimeDto {
+  /** A register asset. When set, the name and code are taken from it. */
+  @IsOptional()
+  @IsUUID()
+  assetId?: string;
+
+  /** Free text, required only when no register asset is chosen. */
+  @ValidateIf((o: CreateDowntimeDto) => !o.assetId)
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  assetName!: string;
+  assetName?: string;
 
   @IsOptional()
   @IsString()
@@ -126,6 +134,10 @@ export class ListDowntimeDto {
   scheduleId?: string;
 
   @IsOptional()
+  @IsUUID()
+  assetId?: string;
+
+  @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     value === 'true' ? true : value === 'false' ? false : value,
   )
@@ -152,4 +164,12 @@ export class DowntimeSummaryDto {
 
   @IsDateString()
   to!: string;
+
+  /** Also group the outage time by register asset. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  byAsset?: boolean;
 }

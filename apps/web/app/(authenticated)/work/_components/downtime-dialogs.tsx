@@ -27,6 +27,7 @@ export type DowntimePending =
   | { kind: "close" | "cause" | "void"; event: DowntimeEvent };
 
 export type ScheduleOption = { id: string; name: string };
+export type AssetOption = { id: string; key: string; name: string };
 
 const KIND_OPTIONS = DOWNTIME_KINDS.map((value) => ({
   value,
@@ -46,6 +47,7 @@ export function DowntimeDialogs({
   onClose,
   onDone,
   pending,
+  assets,
   people,
   schedules,
 }: {
@@ -53,6 +55,7 @@ export function DowntimeDialogs({
   onClose: () => void;
   onDone: () => void;
   pending: DowntimePending | null;
+  assets: AssetOption[];
   people: PersonOption[];
   schedules: ScheduleOption[];
 }) {
@@ -65,6 +68,7 @@ export function DowntimeDialogs({
     case "record":
       return (
         <RecordDialog
+          assets={assets}
           onClose={onClose}
           onDone={done}
           people={people}
@@ -88,16 +92,19 @@ export function DowntimeDialogs({
 }
 
 function RecordDialog({
+  assets,
   onClose,
   onDone,
   people,
   schedules,
 }: {
+  assets: AssetOption[];
   onClose: () => void;
   onDone: () => void;
   people: PersonOption[];
   schedules: ScheduleOption[];
 }) {
+  const [assetId, setAssetId] = useState("");
   const [assetName, setAssetName] = useState("");
   const [assetCode, setAssetCode] = useState("");
   const [kind, setKind] = useState("");
@@ -114,6 +121,7 @@ function RecordDialog({
       onSubmit={async () => {
         const problem = await send(
           buildRecordDowntimePayload({
+            assetId,
             assetName,
             assetCode,
             kind,
@@ -130,8 +138,23 @@ function RecordDialog({
       }}
       title="Record outage"
     >
-      <TextField label="Asset" onChange={setAssetName} required value={assetName} />
-      <TextField label="Asset code" onChange={setAssetCode} value={assetCode} />
+      {assets.length ? (
+        <SelectField
+          label="Register asset"
+          onChange={setAssetId}
+          options={[
+            { value: "", label: "Not in the register" },
+            ...assets.map((a) => ({ value: a.id, label: `${a.name} (${a.key})` })),
+          ]}
+          value={assetId}
+        />
+      ) : null}
+      {assetId ? null : (
+        <>
+          <TextField label="Asset" onChange={setAssetName} required value={assetName} />
+          <TextField label="Asset code" onChange={setAssetCode} value={assetCode} />
+        </>
+      )}
       <SelectField
         label="Kind"
         onChange={setKind}
