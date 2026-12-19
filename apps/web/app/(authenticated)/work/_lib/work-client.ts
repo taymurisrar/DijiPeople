@@ -23,6 +23,7 @@ export async function workRequest<T>(
     | "work-blockers"
     | "work-downtime"
     | "work-assets"
+    | "work-incidents"
     | "work-quality"
     | "work-duties"
     | "work-meetings"

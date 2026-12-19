@@ -765,6 +765,151 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * DP-MASTER WP-37.S2 on a REAL database: an existing tenant provisioned before
+   * incidents existed has no work-incidents rows. Re-running bootstrap gives the system
+   * roles exactly what the matrix says: every role may report, a manager reads and
+   * investigates, HR also manages, the CEO reads. A manager is NOT given manage, so a
+   * reporter's line manager cannot assign, verify, close or void.
+   */
+  describe('existing tenant: work-incidents backfill', () => {
+    let tenantId: string;
+    let customRoleId: string;
+
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            entityKey: 'work-incidents',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'work-incidents.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('incidents');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before incidents existed: no rows of any kind for them.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'work-incidents' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'work-incidents.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'work-incidents.' } },
+      });
+      const custom = await prisma.role.create({
+        data: {
+          tenantId,
+          key: `wi-custom-${suffix}`,
+          name: `WI custom ${suffix}`,
+          roleType: 'CUSTOM',
+          accessLevel: 'USER',
+        },
+        select: { id: true },
+      });
+      customRoleId = custom.id;
+      await prisma.rolePrivilege.create({
+        data: {
+          tenantId,
+          roleId: customRoleId,
+          entityKey: 'work-incidents',
+          privilege: 'READ',
+          accessLevel: 'NONE',
+        },
+      });
+    });
+
+    it('starts with no incident definitions for the tenant', async () => {
+      expect(
+        await prisma.permission.count({
+          where: { tenantId, key: { startsWith: 'work-incidents.' } },
+        }),
+      ).toBe(0);
+    });
+
+    it('gives each system role what the matrix says, and every role the right to report', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'work-incidents.investigate',
+        'work-incidents.read',
+        'work-incidents.report',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).toEqual([
+        'CREATE:SELF',
+        'READ:PARENT_CHILD_BUSINESS_UNIT',
+        'WRITE:PARENT_CHILD_BUSINESS_UNIT',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'work-incidents.investigate',
+        'work-incidents.manage',
+        'work-incidents.read',
+        'work-incidents.report',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual([
+        'work-incidents.read',
+        'work-incidents.report',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual(['CREATE:SELF']);
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual([
+        'work-incidents.report',
+      ]);
+      for (const role of [ROLE_KEYS.RECRUITER, ROLE_KEYS.PAYROLL_MANAGER]) {
+        expect(await grantsOf(role)).toEqual(['work-incidents.report']);
+      }
+    });
+
+    it('never overwrites an explicit row an administrator already set', async () => {
+      const rows = await prisma.rolePrivilege.findMany({
+        where: { tenantId, roleId: customRoleId, entityKey: 'work-incidents' },
+        select: { privilege: true, accessLevel: true },
+      });
+      expect(rows).toEqual([{ privilege: 'READ', accessLevel: 'NONE' }]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'work-incidents' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 

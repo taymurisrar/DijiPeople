@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**393 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**394 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-285 screens, 36 runtime-driven.
+286 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -294,6 +294,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/work/digests` | `apps/web/app/(authenticated)/work/digests/page.tsx` | _bespoke_ | — |
 | `/work/downtime` | `apps/web/app/(authenticated)/work/downtime/page.tsx` | _bespoke_ | — |
 | `/work/duties` | `apps/web/app/(authenticated)/work/duties/page.tsx` | _bespoke_ | — |
+| `/work/incidents` | `apps/web/app/(authenticated)/work/incidents/page.tsx` | _bespoke_ | — |
 | `/work/labor-cost` | `apps/web/app/(authenticated)/work/labor-cost/page.tsx` | _bespoke_ | — |
 | `/work/meetings` | `apps/web/app/(authenticated)/work/meetings/page.tsx` | _bespoke_ | — |
 | `/work/operations` | `apps/web/app/(authenticated)/work/operations/page.tsx` | _bespoke_ | — |

@@ -163,6 +163,17 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_QUALITY_READ],
   },
+  /* WP-37.S2 - incident and hazard reports, corrective actions and service feedback. Any employee may report; plan-gated by `work-management`. */
+  {
+    href: "/work/incidents",
+    label: "Incidents",
+    description: "Report an incident or hazard, and follow it through investigation and corrective action.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [
+      PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
+      PERMISSION_KEYS.WORK_INCIDENTS_READ,
+    ],
+  },
   /* WP-36.S3 - duties, checklists and handovers reuse the work-items permissions - plan-gated by `work-management`. */
   {
     href: "/work/duties",

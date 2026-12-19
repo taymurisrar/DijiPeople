@@ -1147,6 +1147,15 @@
       "classifiedBy": "DP-MASTER WP-38.S3"
     },
     {
+      "controller": "services/api/src/modules/work-items/work-incidents.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A report is never deleted: its reporter withdraws it, or a manager voids a not-yet-investigated low or medium one, each with a reason that stays visible to the reporter, so nobody can make a report disappear to improve a figure. Actions are cancelled with a reason and incidents are closed and audited-reopened (WP-37.S2)."
+      },
+      "classifiedBy": "DP-MASTER WP-37.S2"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-quality.controller.ts",
       "type": "action",
       "requires": [],
