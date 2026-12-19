@@ -335,26 +335,19 @@ export class WorkPlanningService {
       };
     }
 
-    const [calendar, schedules, history, outages] =
-      await Promise.all([
-        loadCalendarFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
-        loadScheduleFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
-        loadEvidence(
-          this.prisma,
-          tenantId,
-          ids,
-          historyFromInstant,
-          startsOnInstant,
-        ),
-        // Recorded outages over the horizon, read exactly as /work-utilization reads them.
-        loadOutageIntervals(
-          this.prisma,
-          tenantId,
-          ids,
-          historyFrom,
-          horizonEnd,
-        ),
-      ]);
+    const [calendar, schedules, history, outages] = await Promise.all([
+      loadCalendarFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
+      loadScheduleFacts(this.prisma, tenantId, ids, historyFrom, horizonEnd),
+      loadEvidence(
+        this.prisma,
+        tenantId,
+        ids,
+        historyFromInstant,
+        startsOnInstant,
+      ),
+      // Recorded outages over the horizon, read exactly as /work-utilization reads them.
+      loadOutageIntervals(this.prisma, tenantId, ids, historyFrom, horizonEnd),
+    ]);
 
     // A person who has left, or whose record is deleted, has no capacity to forecast
     // with: their remaining work makes the forecast Unavailable rather than assuming
