@@ -31,6 +31,7 @@ import {
   slugifyWorkflowKey,
 } from './workflow-versioning';
 import { WORKFLOW_RECIPIENT_MODES } from './workflow-runtime.service';
+import { isRegisteredWorkflowAction } from './workflow-registry';
 
 const SCOPE_LABELS: Record<EmailTemplateScopeLevel, string> = {
   TENANT: 'tenant',
@@ -296,6 +297,13 @@ export class WorkflowsService {
 
     return actions.map((action, index) => {
       const type = action.type ?? WorkflowActionType.SEND_EMAIL;
+
+      // Fail closed: an action type with no registry entry cannot be authored.
+      if (!isRegisteredWorkflowAction(type)) {
+        throw new BadRequestException(
+          `Action type "${String(type)}" is not a registered workflow action.`,
+        );
+      }
 
       if (type === WorkflowActionType.SEND_EMAIL) {
         if (!action.templateId && !action.templateKey?.trim()) {

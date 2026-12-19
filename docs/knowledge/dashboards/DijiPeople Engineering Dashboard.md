@@ -9,7 +9,7 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 260 |
+| Open total | 261 |
 | Blocked | 4 |
 | Awaiting a product decision | 18 |
 | Deferred | 128 |
@@ -126,6 +126,7 @@
 | [[ITEM-0077-re-read-the-packaged-agent-archive-after-the-node-pre-gyp-up|ITEM-0077]] | Re-read the packaged agent archive after the node-pre-gyp upgrade | TEST_GAP | MEDIUM | READY | apps/agent-desktop, package-lock.json | PLAN_REQUIRED |
 | [[ITEM-0078-no-end-to-end-payment-to-provisioned-tenant-run-against-stri|ITEM-0078]] | No end-to-end payment to provisioned tenant run against Stripe test mode | TEST_GAP | MEDIUM | READY | api:billing, api:tenant-control-plane, api:outbox, apps/landing | PLAN_REQUIRED |
 | [[ITEM-0116-53-bug-fixes-are-regression-covered-but-have-never-been-qa-r|ITEM-0116]] | 53 bug fixes are regression-covered but have never been QA-retested | TEST_GAP | MEDIUM | READY | — | FIX_NOW |
+| [[ITEM-0260-wp-03-s6-real-service-atomicity-e2e-for-leave-and-recruitmen|ITEM-0260]] | WP-03.S6: real-service atomicity e2e for leave and recruitment workflow producers | TEST_GAP | LOW | READY | leave, recruitment, workflows | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
 | [[ITEM-0245-recruitment-settings-are-not-implemented-28-keys-and-hire-st|ITEM-0245]] | Recruitment settings are NOT_IMPLEMENTED (28 keys) and hire starts no onboarding | TEST_GAP | — | READY | recruitment, onboarding, tenant-settings | PLAN_REQUIRED |
 | [[ITEM-0257-track-and-root-cause-browser-flow-w-flakiness-work-intellige|ITEM-0257]] | Track and root-cause Browser Flow W flakiness (work-intelligence journey) | TEST_GAP | — | TRIAGE_REQUIRED | — | TRIAGE_REQUIRED |
@@ -853,6 +854,7 @@
 | [[ITEM-0240-platform-health-degradation-raises-no-alert-health-is-pull-o|ITEM-0240]] | Platform health degradation raises no alert; health is pull-only behind a platform login | INFRA | MEDIUM | TRIAGE_REQUIRED | services/api | TRIAGE_REQUIRED |
 | [[ITEM-0023-tenant-dataregion-populated-from-market-at-provisioning|ITEM-0023]] | Tenant.dataRegion populated from market at provisioning | FOLLOW_UP | LOW | READY | services/api/prisma, api:tenant-control-plane | PLAN_REQUIRED |
 | [[ITEM-0108-decide-whether-the-roughly-one-hour-session-lifetime-is-idle|ITEM-0108]] | Decide whether the roughly one-hour session lifetime is idle or absolute | PRODUCT_DECISION | LOW | READY | api:auth | PLAN_REQUIRED |
+| [[ITEM-0260-wp-03-s6-real-service-atomicity-e2e-for-leave-and-recruitmen|ITEM-0260]] | WP-03.S6: real-service atomicity e2e for leave and recruitment workflow producers | TEST_GAP | LOW | READY | leave, recruitment, workflows | FIX_NOW |
 | [[BUG-1964-record-headings-and-dialog-titles-are-singularised-by-stripp|BUG-1964]] | Record headings and dialog titles are singularised by stripping a trailing s | UX | LOW | FIXED | apps/web | DONE |
 | [[BUG-2007-projects-and-customers-can-be-created-but-never-deleted|BUG-2007]] | Projects and customers can be created but never deleted | BUG | LOW | FIXED | api:projects, apps/web | DONE |
 | [[BUG-2010-the-dashboard-recent-changes-list-renders-unformatted-iso-86|BUG-2010]] | The dashboard Recent changes list renders unformatted ISO-8601 timestamps | UX | LOW | FIXED | apps/web | DONE |
@@ -929,6 +931,7 @@
 - [[ADR-0032-work-management-entitlement-tiers|ADR-0032 - Work management entitlement tiers]]
 - [[ADR-0033-project-costs-privilege|ADR-0033 - Project labor cost is its own privilege, separate from labor rates]]
 - [[ADR-0034-project-lifecycle-privilege|ADR-0034 - Project lifecycle is a narrow, project-scoped privilege]]
+- [[ADR-0035-durable-workflow-enqueue-is-atomic|ADR-0035 - Durable workflow enqueue is atomic with the domain transaction]]
 - [[decision-a-bug-record-is-its-own-backlog-item|Decision — A bug record **is** its own backlog item]]
 - [[decision-ci-verdict-gates-shared-merges|Decision — A shared-target merge requires a read CI verdict on the exact SHA]]
 - [[decision-platform-admin-is-a-separate-identity|Decision — Platform admin is a separate identity, not an elevated tenant user]]
@@ -939,14 +942,14 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 602 |
-| Backlog items | 258 |
+| Backlog items | 259 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |
 | Release records | 10 |
 | Module notes | 32 |
 | Architecture notes | 22 |
-| Decision notes (ADR + generated) | 38 |
+| Decision notes (ADR + generated) | 39 |
 | Implementation records | 7 |
 
 **Awaiting Architect triage: 5.** A record nobody has
