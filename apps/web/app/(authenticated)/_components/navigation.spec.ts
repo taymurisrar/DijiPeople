@@ -416,3 +416,20 @@ describe("the work entries marked hiddenForSelfService", () => {
     expect(hrefs(EMPLOYEE_KEYS, true)).toContain("/work/queues");
   });
 });
+
+describe("the Downtime entry for self-reporting", () => {
+  const visible = (permissionKeys: string[]) =>
+    resolveVisibleDashboardNavItems({
+      enabledFeatureKeys: null,
+      isReportingManager: false,
+      isSelfService: false,
+      permissionKeys,
+      roleKeys: [],
+      businessUnitAccess: { accessibleBusinessUnitIds: [] } as never,
+    }).map((item) => item.href);
+
+  it("shows an employee who may report downtime, and nobody with neither key", () => {
+    expect(visible(["employees.update", "work-downtime.report"])).toContain("/work/downtime");
+    expect(visible(["employees.update"])).not.toContain("/work/downtime");
+  });
+});

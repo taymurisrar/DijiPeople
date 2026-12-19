@@ -1,4 +1,7 @@
-import { activeOutageWhere, loadOutageIntervals } from './work-downtime-intervals';
+import {
+  activeOutageWhere,
+  loadOutageIntervals,
+} from './work-downtime-intervals';
 
 /*
  * The one shared outage filter. A self-reported outage that is PENDING_REVIEW or
@@ -35,7 +38,7 @@ describe('activeOutageWhere', () => {
       from,
       to,
     );
-    expect(findMany.mock.calls[0][0].where).toEqual(
+    expect((findMany.mock.calls[0] as [{ where: unknown }])[0].where).toEqual(
       activeOutageWhere('t1', ['e1', 'e2'], from, to),
     );
     expect(map.get('e1')).toHaveLength(1);
