@@ -357,9 +357,9 @@ describeWithDatabase()('Asset register (e2e)', () => {
       expect(found.body.total).toBe(1);
       expect(found.body.items[0].id).toBe(asset.id);
       const byCategory = await call(hana, 'get', '/work-assets?category=Lathe');
-      expect(
-        byCategory.body.items.some((a: any) => a.id === asset.id),
-      ).toBe(true);
+      expect(byCategory.body.items.some((a: any) => a.id === asset.id)).toBe(
+        true,
+      );
       const renamed = await call(hana, 'patch', `/work-assets/${asset.id}`, {
         name: 'Lathe 2',
       });
@@ -375,9 +375,9 @@ describeWithDatabase()('Asset register (e2e)', () => {
       expect(
         (await call(hana, 'patch', `/work-assets/${asset.id}`, {})).status,
       ).toBe(400);
-      expect((await call(hana, 'delete', `/work-assets/${asset.id}`)).status).toBe(
-        404,
-      );
+      expect(
+        (await call(hana, 'delete', `/work-assets/${asset.id}`)).status,
+      ).toBe(404);
     });
 
     it('hides an asset from another tenant: 404 on every route', async () => {
@@ -610,7 +610,8 @@ describeWithDatabase()('Asset register (e2e)', () => {
       ).toBe(409);
       // Voiding needs a reason, works on a completed record, and cannot repeat.
       expect(
-        (await call(hana, 'post', `${base}/${planned.body.id}/void`, {})).status,
+        (await call(hana, 'post', `${base}/${planned.body.id}/void`, {}))
+          .status,
       ).toBe(400);
       const voided = await call(
         hana,
@@ -702,11 +703,17 @@ describeWithDatabase()('Asset register (e2e)', () => {
         assigneeId: locationId,
       });
       expect(
-        (await call(hana, 'post', `/work-assets/${asset.id}/retire`, {})).status,
+        (await call(hana, 'post', `/work-assets/${asset.id}/retire`, {}))
+          .status,
       ).toBe(400);
-      const retired = await call(hana, 'post', `/work-assets/${asset.id}/retire`, {
-        reason: 'Scrapped after the fire',
-      });
+      const retired = await call(
+        hana,
+        'post',
+        `/work-assets/${asset.id}/retire`,
+        {
+          reason: 'Scrapped after the fire',
+        },
+      );
       expect(retired.status).toBe(201);
       expect(retired.body).toMatchObject({
         status: 'RETIRED',
@@ -745,11 +752,18 @@ describeWithDatabase()('Asset register (e2e)', () => {
         expect({ path, status: res.status }).toEqual({ path, status: 409 });
       }
       expect(
-        (await call(hana, 'patch', `/work-assets/${asset.id}`, { name: 'Zombie' }))
-          .status,
+        (
+          await call(hana, 'patch', `/work-assets/${asset.id}`, {
+            name: 'Zombie',
+          })
+        ).status,
       ).toBe(409);
       // It stays in the register, with its history.
-      const listed = await call(hana, 'get', '/work-assets?status=RETIRED&take=100');
+      const listed = await call(
+        hana,
+        'get',
+        '/work-assets?status=RETIRED&take=100',
+      );
       expect(listed.body.items.some((a: any) => a.id === asset.id)).toBe(true);
     });
   });
@@ -851,11 +865,7 @@ describeWithDatabase()('Asset register (e2e)', () => {
     });
 
     it('groups outage time by asset on request, with free text as its own group', async () => {
-      const plain = await call(
-        hana,
-        'get',
-        `/work-downtime/summary?${PERIOD}`,
-      );
+      const plain = await call(hana, 'get', `/work-downtime/summary?${PERIOD}`);
       expect(plain.status).toBe(200);
       expect(plain.body.byAsset).toBeUndefined();
       const grouped = await call(

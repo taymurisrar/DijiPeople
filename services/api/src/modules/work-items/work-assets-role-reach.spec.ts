@@ -30,9 +30,7 @@ describe('who reaches the asset register', () => {
     const declared = Object.getOwnPropertyNames(
       WorkAssetsController.prototype,
     ).filter((name) => name !== 'constructor');
-    expect(declared.sort()).toEqual(
-      [...READ_ROUTES, ...MANAGE_ROUTES].sort(),
-    );
+    expect(declared.sort()).toEqual([...READ_ROUTES, ...MANAGE_ROUTES].sort());
   });
 
   it.each(READ_ROUTES)('%s: the same roles that read downtime', (handler) => {
@@ -47,17 +45,20 @@ describe('who reaches the asset register', () => {
     }
   });
 
-  it.each(MANAGE_ROUTES)('%s: the same roles that record downtime', (handler) => {
-    for (const role of ALL_ROLES) {
-      expect({
-        role,
-        reaches: roleCanReach(role, WorkAssetsController, handler),
-      }).toEqual({
-        role,
-        reaches: roleCanReach(role, WorkDowntimeController, 'create'),
-      });
-    }
-  });
+  it.each(MANAGE_ROUTES)(
+    '%s: the same roles that record downtime',
+    (handler) => {
+      for (const role of ALL_ROLES) {
+        expect({
+          role,
+          reaches: roleCanReach(role, WorkAssetsController, handler),
+        }).toEqual({
+          role,
+          reaches: roleCanReach(role, WorkDowntimeController, 'create'),
+        });
+      }
+    },
+  );
 
   it('gives the CEO read but not the register, and employees nothing', () => {
     expect(roleCanReach(ROLE_KEYS.CEO, WorkAssetsController, 'list')).toBe(

@@ -610,7 +610,12 @@ export class WorkDowntimeService {
     const byAsset = () => {
       const map = new Map<
         string,
-        { assetId: string | null; name: string; code: string | null; iv: Interval[] }
+        {
+          assetId: string | null;
+          name: string;
+          code: string | null;
+          iv: Interval[];
+        }
       >();
       for (const r of rows) {
         const key = r.assetId ?? 'UNLINKED';

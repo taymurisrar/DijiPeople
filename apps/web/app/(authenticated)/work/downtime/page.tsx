@@ -17,10 +17,6 @@ export default async function DowntimePage() {
   }
 
   const [page, people, schedules, assets] = await Promise.all([
-    // The register picker is optional: an account without access just types the name.
-    apiRequestJson<{ items?: AssetRow[] }>("/work-assets?status=ACTIVE&take=100")
-      .then((response) => response.items ?? [])
-      .catch((): AssetRow[] => []),
     apiRequestJson<DowntimePage>(
       `/work-downtime?${buildDowntimeQuery({ status: "ACTIVE" })}`,
     ),
@@ -33,6 +29,10 @@ export default async function DowntimePage() {
         Array.isArray(response) ? response : (response.items ?? []),
       )
       .catch((): ScheduleRow[] => []),
+    // The register picker is optional: an account without access just types the name.
+    apiRequestJson<{ items?: AssetRow[] }>("/work-assets?status=ACTIVE&take=100")
+      .then((response) => response.items ?? [])
+      .catch((): AssetRow[] => []),
   ]);
 
   return (
