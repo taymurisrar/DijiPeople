@@ -1092,6 +1092,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'business-trips:CREATE': SecurityAccessLevel.SELF,
     'business-trips:DELETE': SecurityAccessLevel.SELF,
     'hierarchy:READ': SecurityAccessLevel.SELF,
+    // Reports their own downtime for review; the service refuses any other person.
+    'work-downtime:CREATE': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
     // update-feed the installed agent checks (TASK-0025). The AGENT read
     // privilege pairs with the `appDownloads.read` legacy key granted below;
@@ -1502,6 +1504,8 @@ export function matrixPrivilegeToPermissionKey(
     'hierarchy:manage': 'hierarchy.update',
     // WP-37.S1: the review act is named for what it is, not for the matrix action.
     'work-quality:approve': 'work-quality.review',
+    // Self-reported downtime: named for the act, not the matrix action.
+    'work-downtime:create': 'work-downtime.report',
     'leave-requests:read': 'leave-requests.read',
     'leave-requests:create': 'leave-requests.create',
     'leave-requests:approve': 'leave-requests.approve',

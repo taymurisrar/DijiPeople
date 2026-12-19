@@ -13,7 +13,10 @@ import {
   DOWNTIME_KIND_LABELS,
   buildCloseDowntimePayload,
   buildDowntimeCausePayload,
+  buildConfirmPayload,
   buildRecordDowntimePayload,
+  buildRejectPayload,
+  buildReportDowntimePayload,
   buildVoidPayload,
   type DowntimeEvent,
 } from "../_lib/downtime";
@@ -24,7 +27,8 @@ import { MomentField } from "./moment-field";
 
 export type DowntimePending =
   | { kind: "record" }
-  | { kind: "close" | "cause" | "void"; event: DowntimeEvent };
+  | { kind: "report" }
+  | { kind: "close" | "cause" | "void" | "confirm" | "reject"; event: DowntimeEvent };
 
 export type ScheduleOption = { id: string; name: string };
 export type AssetOption = { id: string; key: string; name: string };
@@ -75,6 +79,12 @@ export function DowntimeDialogs({
           schedules={schedules}
         />
       );
+    case "report":
+      return <ReportDialog onClose={onClose} onDone={done} />;
+    case "confirm":
+      return <ConfirmDialog event={pending.event} onClose={onClose} onDone={done} />;
+    case "reject":
+      return <RejectDialog event={pending.event} onClose={onClose} onDone={done} />;
     case "close":
       return <CloseDialog event={pending.event} onClose={onClose} onDone={done} />;
     case "cause":
@@ -182,6 +192,101 @@ function RecordDialog({
         required
         value={employeeIds}
       />
+    </ActionDialog>
+  );
+}
+
+/** An employee reports their own outage. No people to choose: it names the reporter. */
+function ReportDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [assetName, setAssetName] = useState("");
+  const [assetCode, setAssetCode] = useState("");
+  const [kind, setKind] = useState("");
+  const [reason, setReason] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Report downtime"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(
+          buildReportDowntimePayload({ assetName, assetCode, kind, reason, startsAt, endsAt }),
+          (body) => workRequest("work-downtime", "/report", { method: "POST", body }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title="Report downtime"
+    >
+      <TextField label="Asset" onChange={setAssetName} required value={assetName} />
+      <TextField label="Asset code" onChange={setAssetCode} value={assetCode} />
+      <SelectField
+        label="Kind"
+        onChange={setKind}
+        options={KIND_OPTIONS}
+        placeholder="Select a kind"
+        required
+        value={kind}
+      />
+      <TextAreaField label="What happened" onChange={setReason} required rows={3} value={reason} />
+      <MomentField label="Started" onChange={setStartsAt} required value={startsAt} />
+      <MomentField label="Ended" onChange={setEndsAt} required value={endsAt} />
+    </ActionDialog>
+  );
+}
+
+function ConfirmDialog({
+  event,
+  onClose,
+  onDone,
+}: {
+  event: DowntimeEvent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [note, setNote] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Confirm report"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(buildConfirmPayload(note), (body) =>
+          workRequest("work-downtime", `/${event.id}/confirm`, { method: "POST", body }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title={`Confirm downtime report: ${event.assetName}`}
+    >
+      <TextAreaField label="Note" onChange={setNote} rows={3} value={note} />
+    </ActionDialog>
+  );
+}
+
+function RejectDialog({
+  event,
+  onClose,
+  onDone,
+}: {
+  event: DowntimeEvent;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [note, setNote] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Reject report"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(buildRejectPayload(note), (body) =>
+          workRequest("work-downtime", `/${event.id}/reject`, { method: "POST", body }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title={`Reject downtime report: ${event.assetName}`}
+    >
+      <TextAreaField label="Note" onChange={setNote} required rows={3} value={note} />
     </ActionDialog>
   );
 }

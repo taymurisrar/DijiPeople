@@ -17,14 +17,20 @@ import {
 } from "../_lib/blockers";
 import {
   DOWNTIME_NOTE,
+  DOWNTIME_REVIEW_LABELS,
+  DOWNTIME_REVIEW_STATUSES,
   DOWNTIME_STATUSES,
   buildDowntimeQuery,
   buildDowntimeSummaryQuery,
   downtimeStatusTone,
   isActiveEvent,
+  isPendingReview,
   kindLabel,
+  reviewLabel,
+  reviewTone,
   type DowntimeEvent,
   type DowntimePage,
+  type DowntimeReviewStatus,
   type DowntimeStatus,
   type DowntimeSummary,
 } from "../_lib/downtime";
@@ -39,7 +45,19 @@ import {
 } from "./downtime-dialogs";
 import { SummaryTile } from "./summary-tile";
 
-type Filters = { status: DowntimeStatus | ""; ongoing: boolean };
+type Filters = {
+  status: DowntimeStatus | "";
+  ongoing: boolean;
+  reviewStatus: DowntimeReviewStatus | "";
+};
+
+const REVIEW_OPTIONS = [
+  { value: "", label: "All reviews" },
+  ...DOWNTIME_REVIEW_STATUSES.map((value) => ({
+    value,
+    label: DOWNTIME_REVIEW_LABELS[value],
+  })),
+];
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -58,17 +76,26 @@ const STATUS_OPTIONS = [
 export function DowntimeManager({
   assets,
   canManage,
+  canReport = false,
   initialPage,
+  mineOnly = false,
   people,
   schedules,
 }: {
   assets: AssetOption[];
   canManage: boolean;
+  canReport?: boolean;
   initialPage: DowntimePage;
+  /** Only the caller's own reports: no team list, no summary. */
+  mineOnly?: boolean;
   people: PersonOption[];
   schedules: ScheduleOption[];
 }) {
-  const [filters, setFilters] = useState<Filters>({ status: "ACTIVE", ongoing: false });
+  const [filters, setFilters] = useState<Filters>({
+    status: mineOnly ? "" : "ACTIVE",
+    ongoing: false,
+    reviewStatus: "",
+  });
   const [rows, setRows] = useState<DowntimeEvent[]>(initialPage.items ?? []);
   const [total, setTotal] = useState(initialPage.total ?? 0);
   const [loading, setLoading] = useState(false);
@@ -86,7 +113,7 @@ export function DowntimeManager({
     try {
       const page = await workRequest<DowntimePage>(
         "work-downtime",
-        `?${buildDowntimeQuery({ ...next, skip })}`,
+        `${mineOnly ? "/mine" : ""}?${buildDowntimeQuery({ ...next, skip })}`,
       );
       setRows((current) => (skip ? [...current, ...page.items] : page.items));
       setTotal(page.total);
@@ -95,7 +122,7 @@ export function DowntimeManager({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mineOnly]);
 
   const loadSummary = useCallback(async (range: { from: string; to: string }) => {
     const problem = validateWorkloadPeriod(range);
@@ -121,8 +148,8 @@ export function DowntimeManager({
   }, []);
 
   useEffect(() => {
-    void loadSummary(defaultBlockerPeriod());
-  }, [loadSummary]);
+    if (!mineOnly) void loadSummary(defaultBlockerPeriod());
+  }, [loadSummary, mineOnly]);
 
   const change = (patch: Partial<Filters>) => {
     const next = { ...filters, ...patch };
@@ -131,7 +158,7 @@ export function DowntimeManager({
   };
   const refresh = () => {
     void fetchPage(filters, 0);
-    void loadSummary(period);
+    if (!mineOnly) void loadSummary(period);
   };
 
   const columns: DataTableColumn<DowntimeEvent>[] = [
@@ -157,6 +184,16 @@ export function DowntimeManager({
           <StatusPill tone="neutral">{kindLabel(row.kind)}</StatusPill>
           <StatusPill tone={causeTone(row.cause)}>{causeLabel(row.cause)}</StatusPill>
           {row.status === "VOIDED" ? <StatusPill tone="muted">Voided</StatusPill> : null}
+        </div>
+      ),
+    },
+    {
+      key: "review",
+      header: "Review",
+      render: (row) => (
+        <div className="grid gap-1 text-sm">
+          <StatusPill tone={reviewTone(row.reviewStatus)}>{reviewLabel(row.reviewStatus)}</StatusPill>
+          {row.reviewNote ? <span className="text-muted">{row.reviewNote}</span> : null}
         </div>
       ),
     },
@@ -195,7 +232,37 @@ export function DowntimeManager({
       key: "actions",
       header: "Actions",
       render: (row) =>
-        canManage && isActiveEvent(row) ? (
+        canManage && isPendingReview(row) ? (
+          <div className="flex flex-wrap gap-1.5">
+            <Button
+              aria-label={`Confirm downtime report: ${row.assetName}`}
+              disabled={loading}
+              onClick={() => setPending({ kind: "confirm", event: row })}
+              size="xs"
+              variant="primary"
+            >
+              Confirm
+            </Button>
+            <Button
+              aria-label={`Reject downtime report: ${row.assetName}`}
+              disabled={loading}
+              onClick={() => setPending({ kind: "reject", event: row })}
+              size="xs"
+              variant="outline"
+            >
+              Reject
+            </Button>
+            <Button
+              aria-label={`Void outage: ${row.assetName}`}
+              disabled={loading}
+              onClick={() => setPending({ kind: "void", event: row })}
+              size="xs"
+              variant="danger-soft"
+            >
+              Void
+            </Button>
+          </div>
+        ) : canManage && isActiveEvent(row) ? (
           <div className="flex flex-wrap gap-1.5">
             {row.ongoing ? (
               <Button
@@ -235,6 +302,7 @@ export function DowntimeManager({
 
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+      {mineOnly ? null : (
       <section aria-label="Outage summary" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         <div className="flex flex-wrap items-end gap-4">
           <DateField
@@ -293,20 +361,36 @@ export function DowntimeManager({
           />
         ) : null}
       </section>
+      )}
 
       <section aria-label="Outages list" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         <div className="flex flex-wrap items-end gap-4">
+          {mineOnly ? null : (
+            <>
+              <SelectField
+                label="Status"
+                onChange={(value) => change({ status: value as DowntimeStatus | "" })}
+                options={STATUS_OPTIONS}
+                value={filters.status}
+              />
+              <CheckboxField
+                checked={filters.ongoing}
+                label="Ongoing"
+                onChange={(ongoing) => change({ ongoing })}
+              />
+            </>
+          )}
           <SelectField
-            label="Status"
-            onChange={(value) => change({ status: value as DowntimeStatus | "" })}
-            options={STATUS_OPTIONS}
-            value={filters.status}
+            label="Review"
+            onChange={(value) => change({ reviewStatus: value as DowntimeReviewStatus | "" })}
+            options={REVIEW_OPTIONS}
+            value={filters.reviewStatus}
           />
-          <CheckboxField
-            checked={filters.ongoing}
-            label="Ongoing"
-            onChange={(ongoing) => change({ ongoing })}
-          />
+          {canReport ? (
+            <Button onClick={() => setPending({ kind: "report" })} variant="secondary">
+              Report downtime
+            </Button>
+          ) : null}
           {canManage ? (
             <Button onClick={() => setPending({ kind: "record" })} variant="primary">
               Record outage
@@ -330,7 +414,11 @@ export function DowntimeManager({
             columns={columns}
             emptyState={
               <EmptyState
-                description="Outages recorded for people you reach appear here."
+                description={
+                  mineOnly
+                    ? "Downtime you report appears here."
+                    : "Outages recorded for people you reach appear here."
+                }
                 title="No outages to show"
               />
             }

@@ -22,7 +22,7 @@ import {
  * Environment as Flow W (docs/development/work-gui-stack.md); it needs E2E_DATABASE_URL
  * (a throwaway database) and skips loudly without it.
  *
- * Roles: employee (no downtime privilege), manager (reads and manages downtime within
+ * Roles: employee (may only report their own downtime), manager (reads and manages downtime within
  * reach), hr (reads and manages), ceo (reads only). Every page is checked at 390, 768
  * and 1280 px for horizontal overflow and critical/serious axe violations.
  *
@@ -85,6 +85,26 @@ async function dialogOf(page: Page, name: RegExp | string) {
 async function setMoment(scope: Page | ReturnType<Page['getByRole']>, label: string, date: string, time: string) {
   await field(scope as Page, `${label} date`).fill(date);
   await field(scope as Page, `${label} time`).fill(time);
+}
+
+/**
+ * The list hydrates after its first paint (the server and browser format dates differently), and a
+ * click that lands before that is dropped. Click again until the dialog is really there.
+ */
+async function clickOpening(page: Page, button: ReturnType<Page['getByRole']>, name: RegExp | string) {
+  await expect(async () => {
+    await button.click();
+    await expect(page.getByRole('dialog', { name })).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 60_000 });
+  return dialogOf(page, name);
+}
+
+/** choose(), retried: a combobox clicked before the list hydrates never opens. */
+async function chooseSettled(page: Page, label: string, option: RegExp) {
+  await expect(async () => {
+    await page.getByRole('combobox', { name: new RegExp(`^${label}`) }).click();
+    await page.getByRole('option', { name: option }).first().click({ timeout: 3_000 });
+  }).toPass({ timeout: 60_000 });
 }
 
 async function downtimeRow(page: Page, asset: string) {
@@ -196,8 +216,7 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       const page = await openAs('hr', '/work/downtime');
       await expect(page.getByRole('heading', { name: 'Downtime', level: 2 })).toBeVisible({ timeout: 60_000 });
 
-      await page.getByRole('button', { name: 'Record outage', exact: true }).first().click();
-      const dialog = await dialogOf(page, /Record outage/);
+      const dialog = await clickOpening(page, page.getByRole('button', { name: 'Record outage', exact: true }).first(), /Record outage/);
       await dialog.getByRole('textbox', { name: /^Asset(?! code)/ }).fill(ASSET);
       await choose(page, dialog, 'Kind', /Equipment failure/i);
       await field(dialog, 'What happened').fill(`Hydraulic pump failed ${RUN}`);
@@ -216,8 +235,7 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       expect(stored).toMatchObject({ cause: 'UNDETERMINED', ongoing: true, affectedCount: 1 });
 
       // Close it: 10:00-12:30 is exactly 150 minutes.
-      await row.getByRole('button', { name: `Close outage: ${ASSET}` }).click();
-      const close = await dialogOf(page, new RegExp(`Close outage: ${ASSET}`));
+      const close = await clickOpening(page, row.getByRole('button', { name: `Close outage: ${ASSET}` }), new RegExp(`Close outage: ${ASSET}`));
       await setMoment(close, 'Ended', DAY, '12:30');
       await close.getByRole('button', { name: /Close outage/ }).last().click();
       await expect(close).toBeHidden({ timeout: 30_000 });
@@ -225,8 +243,7 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       expect(await apiDowntime('hr', outageId)).toMatchObject({ ongoing: false });
 
       // HR is not named by the outage, so HR may judge the cause.
-      await row.getByRole('button', { name: `Set outage cause: ${ASSET}` }).click();
-      const cause = await dialogOf(page, new RegExp(`Set outage cause: ${ASSET}`));
+      const cause = await clickOpening(page, row.getByRole('button', { name: `Set outage cause: ${ASSET}` }), new RegExp(`Set outage cause: ${ASSET}`));
       await choose(page, cause, 'Cause', /External/i);
       await cause.getByRole('button', { name: /Set cause|Save|Confirm/ }).last().click();
       await expect(cause).toBeHidden({ timeout: 30_000 });
@@ -277,8 +294,11 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
 
       const page = await openAs('manager', '/work/downtime');
       const row = await downtimeRow(page, ASSET_MANAGER);
-      await row.getByRole('button', { name: `Close outage: ${ASSET_MANAGER}` }).click();
-      const close = await dialogOf(page, new RegExp(`Close outage: ${ASSET_MANAGER}`));
+      const close = await clickOpening(
+        page,
+        row.getByRole('button', { name: `Close outage: ${ASSET_MANAGER}` }),
+        new RegExp(`Close outage: ${ASSET_MANAGER}`),
+      );
       await setMoment(close, 'Ended', '2031-04-08', '12:00');
       await close.getByRole('button', { name: /Close outage/ }).last().click();
       await expect(close.getByRole('alert')).toContainText(/names you|another manager/i, { timeout: 30_000 });
@@ -313,8 +333,7 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
 
       const page = await openAs('hr', '/work/downtime');
       const row = await downtimeRow(page, ASSET_VOID);
-      await row.getByRole('button', { name: `Void outage: ${ASSET_VOID}` }).click();
-      const dialog = await dialogOf(page, new RegExp(`Void outage: ${ASSET_VOID}`));
+      const dialog = await clickOpening(page, row.getByRole('button', { name: `Void outage: ${ASSET_VOID}` }), new RegExp(`Void outage: ${ASSET_VOID}`));
       await field(dialog, 'Reason').fill('Entered in error');
       await dialog.getByRole('button', { name: /Void/ }).last().click();
       await expect(dialog).toBeHidden({ timeout: 30_000 });
@@ -331,10 +350,128 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       expect((await ws.a.raw('hr', 'POST', `/api/work-downtime/${made.id}/void`, { reason: 'Again please' })).status).toBe(409);
     });
 
-    test('roles: an employee has no downtime, the CEO reads but cannot record; widths, axe and keyboard hold', async () => {
+    test('an employee reports their own downtime; a manager confirms one and rejects another', async () => {
+      test.setTimeout(420_000);
+      // A past Tuesday: a report covers an outage that has already ended.
+      const REPORT_DAY = '2026-11-03';
+      const REPORT_WEEK = 'from=2026-11-02T00:00:00.000Z&to=2026-11-09T00:00:00.000Z';
+      const CONFIRMED = `Slicer ${RUN}`;
+      const REJECTED = `Mixer ${RUN}`;
+      const downtimeOf = async () =>
+        (await ws.a.api('hr', 'GET', `/api/work-utilization?${REPORT_WEEK}&employeeId=${ws.a.employeeIds.employee}`)).people[0]
+          .downtimeMinutes as number;
+      const baseline = await downtimeOf();
+      // Whether the utilization sources name this outage: the persisted outcome beside the UI one.
+      const sourced = async (eventId: string) =>
+        (
+          (await ws.a.api('hr', 'GET', `/api/work-utilization/${ws.a.employeeIds.employee}/sources?${REPORT_WEEK}`)).rows as Array<{
+            kind: string;
+            id: string;
+          }>
+        ).some((r) => r.kind === 'DOWNTIME' && r.id === eventId);
+
+      const report = async (asset: string, from: string, to: string) => {
+        const page = await openAs('employee', '/work/downtime');
+        await expect(page.getByRole('heading', { name: 'Downtime', level: 2 })).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole('button', { name: 'Record outage' })).toHaveCount(0);
+        const dialog = await clickOpening(
+          page,
+          page.getByRole('button', { name: 'Report downtime', exact: true }).first(),
+          /Report downtime/,
+        );
+        await dialog.getByRole('textbox', { name: /^Asset(?! code)/ }).fill(asset);
+        await choose(page, dialog, 'Kind', /Equipment failure/i);
+        await field(dialog, 'What happened').fill(`Blade seized ${RUN}`);
+        await setMoment(dialog, 'Started', REPORT_DAY, from);
+        await setMoment(dialog, 'Ended', REPORT_DAY, to);
+        await dialog.getByRole('button', { name: 'Report downtime', exact: true }).click();
+        await expect(dialog).toBeHidden({ timeout: 30_000 });
+        const row = await downtimeRow(page, asset);
+        await expect(row).toContainText('Pending review');
+        return page;
+      };
+      const mineId = async (asset: string) => {
+        const mine = await ws.a.api('employee', 'GET', '/api/work-downtime/mine?take=100');
+        const found = (mine.items as Array<Record<string, unknown>>).find((e) => e.assetName === asset);
+        expect(found, `${asset} persisted`).toBeTruthy();
+        created.downtime.push(found!.id as string);
+        return found!;
+      };
+
+      await report(CONFIRMED, '09:00', '10:30');
+      const first = await mineId(CONFIRMED);
+      expect(first).toMatchObject({ reviewStatus: 'PENDING_REVIEW', affectedCount: 1 });
+      // Pending: no figure moves.
+      expect(await downtimeOf()).toBe(baseline);
+      expect(await sourced(first.id as string)).toBe(false);
+
+      // The manager sees it under the pending filter and confirms it.
+      const manager = await openAs('manager', '/work/downtime');
+      await chooseSettled(manager, 'Review', /Pending review/i);
+      const row = await downtimeRow(manager, CONFIRMED);
+      const confirm = await clickOpening(
+        manager,
+        row.getByRole('button', { name: `Confirm downtime report: ${CONFIRMED}` }),
+        /Confirm downtime report/,
+      );
+      await confirm.getByRole('button', { name: 'Confirm report' }).click();
+      await expect(confirm).toBeHidden({ timeout: 30_000 });
+      await expect
+        .poll(async () => ((await apiDowntime('manager', first.id as string)).reviewStatus as string))
+        .toBe('CONFIRMED');
+      const confirmedDowntime = await downtimeOf();
+      // Confirmed: the outage is now a source of the employee's figures (what it removes depends
+      // on the schedule that covers that day, never more than its 90 minutes).
+      expect(await sourced(first.id as string)).toBe(true);
+      expect(confirmedDowntime - baseline).toBeGreaterThanOrEqual(0);
+      expect(confirmedDowntime - baseline).toBeLessThanOrEqual(90);
+
+      // A second report is rejected, with a note the reporter reads, and changes nothing.
+      await report(REJECTED, '13:00', '15:00');
+      const second = await mineId(REJECTED);
+      const reviewer = await openAs('manager', '/work/downtime');
+      await chooseSettled(reviewer, 'Review', /Pending review/i);
+      const rejectRow = await downtimeRow(reviewer, REJECTED);
+      const reject = await clickOpening(
+        reviewer,
+        rejectRow.getByRole('button', { name: `Reject downtime report: ${REJECTED}` }),
+        /Reject downtime report/,
+      );
+      await reject.getByRole('button', { name: 'Reject report' }).click();
+      await expect(reject.getByRole('alert')).toBeVisible();
+      await field(reject, 'Note').fill('The line ran that afternoon');
+      await reject.getByRole('button', { name: 'Reject report' }).click();
+      await expect(reject).toBeHidden({ timeout: 30_000 });
+      expect(await apiDowntime('manager', second.id as string)).toMatchObject({
+        reviewStatus: 'REJECTED',
+        reviewNote: 'The line ran that afternoon',
+      });
+      expect(await downtimeOf()).toBe(confirmedDowntime);
+      expect(await sourced(second.id as string)).toBe(false);
+
+      const own = await openAs('employee', '/work/downtime');
+      await expect(await downtimeRow(own, CONFIRMED)).toContainText('Confirmed');
+      const rejectedRow = await downtimeRow(own, REJECTED);
+      await expect(rejectedRow).toContainText('Rejected');
+      await expect(rejectedRow).toContainText('The line ran that afternoon');
+      // The employee reaches no review action and no one else's events.
+      await expect(own.getByRole('button', { name: /Confirm downtime report|Reject downtime report/ })).toHaveCount(0);
+      expect((await ws.a.raw('employee', 'POST', `/api/work-downtime/${second.id as string}/confirm`, {})).status).toBe(403);
+
+      await checkWidths(own, 'downtime (employee)', async () => {
+        await expect(own.getByRole('region', { name: 'Outages list' }).or(own.getByLabel('Outages list'))).toBeVisible();
+      });
+      await checkWidths(reviewer, 'downtime (reviewer)', async () => {
+        await expect(reviewer.getByRole('region', { name: 'Outages list' }).or(reviewer.getByLabel('Outages list'))).toBeVisible();
+      });
+    });
+
+    test('roles: an employee only reports their own, the CEO reads but cannot record; widths, axe and keyboard hold', async () => {
       test.setTimeout(300_000);
-      const denied = await openAs('employee', '/work/downtime');
-      await expect(denied.getByText('You do not have access to this area.')).toBeVisible({ timeout: 60_000 });
+      // An employee may open the page to report their own outage, and nothing else.
+      const own = await openAs('employee', '/work/downtime');
+      await expect(own.getByRole('button', { name: 'Report downtime', exact: true }).first()).toBeVisible({ timeout: 60_000 });
+      await expect(own.getByRole('button', { name: 'Record outage' })).toHaveCount(0);
       expect((await ws.a.raw('employee', 'GET', '/api/work-downtime')).status).toBe(403);
       expect(
         (await ws.a.raw('employee', 'POST', '/api/work-downtime', { assetName: 'x', kind: 'EQUIPMENT_FAILURE', reason: 'y', startsAt: `${DAY}T10:00:00.000Z`, employeeIds: [ws.a.employeeIds.employee] })).status,
@@ -432,8 +569,7 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       await expect(page.getByText(`Routed to ${TEAM_B}`)).toBeVisible({ timeout: 60_000 });
       const hr = await openAs('hr', '/work/blockers');
       await hr.getByPlaceholder('Search blockers').fill(BLOCKER_REASON);
-      await hr.getByRole('button', { name: /^Route blocker: / }).first().click();
-      const third = await dialogOf(hr, /Route blocker/);
+      const third = await clickOpening(hr, hr.getByRole('button', { name: /^Route blocker: / }).first(), /Route blocker/);
       const entries = third.getByRole('list', { name: 'Routing history' }).getByRole('listitem');
       await expect(entries).toHaveCount(2, { timeout: 30_000 });
       await expect(entries.nth(0)).toContainText(TEAM);
@@ -527,8 +663,7 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       await page.reload();
       const open = page.getByRole('button', { name: `Review: Checked work ${RUN}` });
       await expect(open).toBeVisible({ timeout: 60_000 });
-      await open.click();
-      const dialog = await dialogOf(page, new RegExp(`Review: Checked work ${RUN}`));
+      const dialog = await clickOpening(page, open, new RegExp(`Review: Checked work ${RUN}`));
       for (let i = 0; i < 6; i += 1) {
         await page.keyboard.press('Tab');
         expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);

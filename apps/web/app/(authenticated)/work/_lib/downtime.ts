@@ -28,6 +28,25 @@ export const DOWNTIME_KIND_LABELS: Record<DowntimeKind, string> = {
 export const DOWNTIME_STATUSES = ["ACTIVE", "VOIDED"] as const;
 export type DowntimeStatus = (typeof DOWNTIME_STATUSES)[number];
 
+export const DOWNTIME_REVIEW_STATUSES = ["PENDING_REVIEW", "CONFIRMED", "REJECTED"] as const;
+export type DowntimeReviewStatus = (typeof DOWNTIME_REVIEW_STATUSES)[number];
+
+export const DOWNTIME_REVIEW_LABELS: Record<DowntimeReviewStatus, string> = {
+  PENDING_REVIEW: "Pending review",
+  CONFIRMED: "Confirmed",
+  REJECTED: "Rejected",
+};
+
+export function reviewLabel(status: string): string {
+  return DOWNTIME_REVIEW_LABELS[status as DowntimeReviewStatus] ?? status;
+}
+
+export function reviewTone(status: string): Tone {
+  if (status === "PENDING_REVIEW") return "warning";
+  if (status === "REJECTED") return "danger";
+  return "good";
+}
+
 export function kindLabel(kind: string): string {
   return DOWNTIME_KIND_LABELS[kind as DowntimeKind] ?? kind;
 }
@@ -50,6 +69,9 @@ export type DowntimeEvent = {
   scheduleId: string | null;
   scheduleName: string | null;
   status: DowntimeStatus;
+  reviewStatus: DowntimeReviewStatus;
+  reviewedAt: string | null;
+  reviewNote: string | null;
   voidReason: string | null;
   ongoing: boolean;
   durationMinutes: number;
@@ -73,6 +95,13 @@ export type DowntimeSummary = {
 export const DOWNTIME_NOTE =
   "An outage takes capacity from the schedule. It is never subtracted from recognised effort, and no cause is assigned until a reviewer records one.";
 
+/** A report waits for a reviewer who is not named on it. */
+export function isPendingReview(
+  event: Pick<DowntimeEvent, "status" | "reviewStatus">,
+): boolean {
+  return event.status === "ACTIVE" && event.reviewStatus === "PENDING_REVIEW";
+}
+
 export function isActiveEvent(event: Pick<DowntimeEvent, "status">): boolean {
   return event.status === "ACTIVE";
 }
@@ -80,11 +109,13 @@ export function isActiveEvent(event: Pick<DowntimeEvent, "status">): boolean {
 export function buildDowntimeQuery(input: {
   status?: DowntimeStatus | "";
   ongoing?: boolean;
+  reviewStatus?: DowntimeReviewStatus | "";
   skip?: number;
 }): string {
   const params = new URLSearchParams();
   if (input.status) params.set("status", input.status);
   if (input.ongoing) params.set("ongoing", "true");
+  if (input.reviewStatus) params.set("reviewStatus", input.reviewStatus);
   if (input.skip) params.set("skip", String(input.skip));
   params.set("take", "50");
   return params.toString();
@@ -159,6 +190,56 @@ export function buildRecordDowntimePayload(input: {
       employeeIds: input.employeeIds,
     },
   };
+}
+
+/** An employee's own report: it names the reporter and covers an outage that has ended. */
+export function buildReportDowntimePayload(input: {
+  assetName: string;
+  assetCode: string;
+  kind: string;
+  reason: string;
+  startsAt: string;
+  endsAt: string;
+}): Built<{
+  assetName: string;
+  assetCode?: string;
+  kind: DowntimeKind;
+  reason: string;
+  startsAt: string;
+  endsAt: string;
+}> {
+  const assetName = input.assetName.trim();
+  if (assetName.length < 2) return { ok: false, message: "Name the asset." };
+  if (!(DOWNTIME_KINDS as readonly string[]).includes(input.kind)) {
+    return { ok: false, message: "Choose what kind of outage it was." };
+  }
+  if (input.reason.trim().length < 3) return { ok: false, message: "Say what happened." };
+  if (!input.startsAt) return { ok: false, message: "Say when it started." };
+  if (!input.endsAt) return { ok: false, message: "Say when it ended." };
+  const startsAt = isoFromLocalDateTime(input.startsAt);
+  const endsAt = isoFromLocalDateTime(input.endsAt);
+  if (!(endsAt > startsAt)) return { ok: false, message: "It must end after it started." };
+  return {
+    ok: true,
+    body: {
+      assetName,
+      ...(input.assetCode.trim() ? { assetCode: input.assetCode.trim() } : {}),
+      kind: input.kind as DowntimeKind,
+      reason: input.reason.trim(),
+      startsAt,
+      endsAt,
+    },
+  };
+}
+
+export function buildConfirmPayload(note: string): Built<{ note?: string }> {
+  return { ok: true, body: note.trim() ? { note: note.trim() } : {} };
+}
+
+export function buildRejectPayload(note: string): Built<{ note: string }> {
+  return note.trim().length < 3
+    ? { ok: false, message: "Say why it is being rejected." }
+    : { ok: true, body: { note: note.trim() } };
 }
 
 export function buildCloseDowntimePayload(endsAt: string, startsAt: string): Built<{ endsAt: string }> {

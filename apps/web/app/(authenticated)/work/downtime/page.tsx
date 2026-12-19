@@ -12,8 +12,39 @@ type AssetRow = { id: string; key: string; name: string };
 
 export default async function DowntimePage() {
   const user = await requireSessionUser("/work/downtime");
-  if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_DOWNTIME_READ)) {
+  const canRead = hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_DOWNTIME_READ);
+  const canReport = hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_DOWNTIME_REPORT);
+  if (!canRead && !canReport) {
     return <AccessDeniedState />;
+  }
+
+  // Someone who may only report sees their own reports; the team list, the summary and the
+  // pickers need the read privilege and are not asked for.
+  if (!canRead) {
+    const mine = await apiRequestJson<DowntimePage>(
+      `/work-downtime/mine?${buildDowntimeQuery({})}`,
+    );
+    return (
+      <div className="space-y-6">
+        <section>
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">
+            Work
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
+            Downtime
+          </h2>
+        </section>
+        <DowntimeManager
+          assets={[]}
+          canManage={false}
+          canReport
+          initialPage={mine}
+          mineOnly
+          people={[]}
+          schedules={[]}
+        />
+      </div>
+    );
   }
 
   const [page, people, schedules, assets] = await Promise.all([
@@ -51,6 +82,7 @@ export default async function DowntimePage() {
           user.permissionKeys,
           PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,
         )}
+        canReport={canReport}
         initialPage={page}
         people={people}
         schedules={schedules.map((s) => ({ id: s.id, name: s.name }))}

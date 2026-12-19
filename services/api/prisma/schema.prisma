@@ -16039,6 +16039,13 @@ enum WorkDowntimeKind {
   OTHER
 }
 
+enum WorkDowntimeReviewStatus {
+  PENDING_REVIEW
+  CONFIRMED
+  /// Kept with its note, and out of every figure.
+  REJECTED
+}
+
 enum WorkDowntimeStatus {
   ACTIVE
   /// Entered in error or superseded. Kept, never deleted, and out of every figure.
@@ -16076,6 +16083,12 @@ model WorkDowntimeEvent {
   affectedEmployeeIds String[]
   affectedWorkItemIds String[]
   status              WorkDowntimeStatus @default(ACTIVE)
+  /// Self-reported events wait here; only CONFIRMED events reduce capacity. Events a manager,
+  /// HR or an administrator records are CONFIRMED at once, as before this column existed.
+  reviewStatus        WorkDowntimeReviewStatus @default(CONFIRMED)
+  reviewedById        String?
+  reviewedAt          DateTime?
+  reviewNote          String?
   voidedAt            DateTime?
   voidedById          String?
   voidReason          String?
@@ -16092,6 +16105,7 @@ model WorkDowntimeEvent {
   @@index([tenantId, scheduleId, status])
   @@index([tenantId, reportedById])
   @@index([tenantId, assetId])
+  @@index([tenantId, reviewStatus])
 }
 
 enum WorkAssetStatus {

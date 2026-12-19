@@ -11,6 +11,7 @@ import {
   WorkBlockerCause,
   WorkAssetStatus,
   WorkDowntimeKind,
+  WorkDowntimeReviewStatus,
   WorkDowntimeStatus,
 } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
@@ -26,6 +27,7 @@ import type {
   CreateDowntimeDto,
   DowntimeSummaryDto,
   ListDowntimeDto,
+  ReportDowntimeDto,
   UpdateDowntimeDto,
 } from './dto/work-downtime.dto';
 import { WorkItemsService } from './work-items.service';
@@ -53,6 +55,9 @@ const AUDIT = {
   UPDATED: 'WORK_DOWNTIME_UPDATED',
   CAUSE: 'WORK_DOWNTIME_CAUSE_SET',
   VOIDED: 'WORK_DOWNTIME_VOIDED',
+  REPORTED: 'WORK_DOWNTIME_REPORTED',
+  CONFIRMED: 'WORK_DOWNTIME_CONFIRMED',
+  REJECTED: 'WORK_DOWNTIME_REJECTED',
 } as const;
 
 const MAX_SPAN_DAYS = 90;
@@ -75,6 +80,10 @@ const SELECT = {
   affectedEmployeeIds: true,
   affectedWorkItemIds: true,
   status: true,
+  reviewStatus: true,
+  reviewedById: true,
+  reviewedAt: true,
+  reviewNote: true,
   voidedAt: true,
   voidReason: true,
   reportedById: true,
@@ -211,6 +220,25 @@ export class WorkDowntimeService {
     if (party) throw new ForbiddenException({ code, message });
   }
 
+  /**
+   * A reviewed report (confirmed or rejected) is immutable except by void, and a report
+   * still waiting for review is decided before it is edited.
+   */
+  private assertEditable(row: Row) {
+    if (row.reviewStatus === WorkDowntimeReviewStatus.PENDING_REVIEW) {
+      throw new ConflictException({
+        code: 'WORK_DOWNTIME_PENDING_REVIEW',
+        message: 'Confirm or reject this report before changing it.',
+      });
+    }
+    if (row.reviewedAt !== null) {
+      throw new ConflictException({
+        code: 'WORK_DOWNTIME_REVIEWED',
+        message: 'A reviewed report cannot be changed; void it instead.',
+      });
+    }
+  }
+
   private assertSpan(startsAt: Date, endsAt: Date | null) {
     if (endsAt === null) return;
     if (!(endsAt > startsAt)) {
@@ -338,6 +366,8 @@ export class WorkDowntimeService {
           reason: dto.reason.trim(),
           startsAt,
           endsAt,
+          // Recorded by someone with authority over the people it names: nothing to review.
+          reviewStatus: WorkDowntimeReviewStatus.CONFIRMED,
           scheduleId: dto.scheduleId ?? null,
           shiftTemplateId: dto.shiftTemplateId ?? null,
           affectedEmployeeIds: affected,
@@ -361,6 +391,172 @@ export class WorkDowntimeService {
     });
   }
 
+  /**
+   * An employee reports their own outage. It names the caller and nobody else, it is
+   * written PENDING_REVIEW, and until a reviewer confirms it no figure reads it.
+   */
+  async report(user: AuthenticatedUser, dto: ReportDowntimeDto) {
+    const startsAt = new Date(dto.startsAt);
+    const endsAt = new Date(dto.endsAt);
+    this.assertSpan(startsAt, endsAt);
+    if (endsAt.getTime() > Date.now() + 5 * 60_000) {
+      problem(
+        'WORK_DOWNTIME_PERIOD_INVALID',
+        'A report covers an outage that has already ended.',
+      );
+    }
+    const self = await this.prisma.employee.findFirst({
+      where: { tenantId: user.tenantId, userId: user.userId, isDeleted: false },
+      select: { id: true },
+    });
+    if (!self) {
+      throw new ForbiddenException({
+        code: 'WORK_DOWNTIME_NO_EMPLOYEE',
+        message: 'Only an employee can report downtime.',
+      });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.workDowntimeEvent.create({
+        data: {
+          tenantId: user.tenantId,
+          assetName: dto.assetName.trim(),
+          assetCode: dto.assetCode?.trim() || null,
+          kind: dto.kind as WorkDowntimeKind,
+          reason: dto.reason.trim(),
+          startsAt,
+          endsAt,
+          reviewStatus: WorkDowntimeReviewStatus.PENDING_REVIEW,
+          affectedEmployeeIds: [self.id],
+          affectedWorkItemIds: [],
+          reportedById: user.userId,
+        },
+        select: SELECT,
+      });
+      await this.audit.log(
+        {
+          tenantId: user.tenantId,
+          actorUserId: user.userId,
+          action: AUDIT.REPORTED,
+          entityType: 'WorkDowntimeEvent',
+          entityId: created.id,
+          afterSnapshot: { ...created },
+        },
+        tx,
+      );
+      return (await this.present(user, [created]))[0];
+    });
+  }
+
+  /** The caller's own reports and their review status; nobody else's. */
+  async mine(user: AuthenticatedUser, query: ListDowntimeDto) {
+    const where: Prisma.WorkDowntimeEventWhereInput = {
+      tenantId: user.tenantId,
+      reportedById: user.userId,
+      ...(query.reviewStatus
+        ? { reviewStatus: query.reviewStatus as WorkDowntimeReviewStatus }
+        : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.workDowntimeEvent.findMany({
+        where,
+        select: SELECT,
+        orderBy: [{ startsAt: 'desc' }, { id: 'asc' }],
+        take: query.take ?? 50,
+        skip: query.skip ?? 0,
+      }),
+      this.prisma.workDowntimeEvent.count({ where }),
+    ]);
+    return { items: await this.present(user, rows), total };
+  }
+
+  /** Confirm a self-report, so it counts. */
+  async confirm(user: AuthenticatedUser, id: string, note?: string) {
+    return this.decide(user, id, WorkDowntimeReviewStatus.CONFIRMED, note);
+  }
+
+  /** Reject a self-report: kept with the reviewer's note, counted nowhere. */
+  async reject(user: AuthenticatedUser, id: string, note: string) {
+    return this.decide(user, id, WorkDowntimeReviewStatus.REJECTED, note);
+  }
+
+  private async decide(
+    user: AuthenticatedUser,
+    id: string,
+    decision: WorkDowntimeReviewStatus,
+    note?: string,
+  ) {
+    const before = await this.visibleRow(user, id);
+    if (
+      before.reviewStatus !== WorkDowntimeReviewStatus.PENDING_REVIEW ||
+      before.status !== WorkDowntimeStatus.ACTIVE
+    ) {
+      throw new ConflictException({
+        code: 'WORK_DOWNTIME_NOT_PENDING',
+        message: 'This report is not waiting for review.',
+      });
+    }
+    // Nobody decides a report about themselves, nor one they filed.
+    await this.assertNotAffected(
+      user,
+      before,
+      'WORK_DOWNTIME_SELF_REVIEW',
+      'A report that names you cannot be reviewed by you; another manager reviews it.',
+    );
+    if (before.reportedById === user.userId) {
+      throw new ForbiddenException({
+        code: 'WORK_DOWNTIME_SELF_REVIEW',
+        message: 'You cannot review a report you filed.',
+      });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      // Compare-and-set on the status, so two reviewers decide it once.
+      const moved = await tx.workDowntimeEvent.updateMany({
+        where: {
+          id,
+          tenantId: user.tenantId,
+          status: WorkDowntimeStatus.ACTIVE,
+          reviewStatus: WorkDowntimeReviewStatus.PENDING_REVIEW,
+        },
+        data: {
+          reviewStatus: decision,
+          reviewedById: user.userId,
+          reviewedAt: new Date(),
+          reviewNote: note?.trim() || null,
+          version: { increment: 1 },
+        },
+      });
+      if (moved.count !== 1) {
+        throw new ConflictException({
+          code: 'WORK_DOWNTIME_NOT_PENDING',
+          message: 'This report was already reviewed.',
+        });
+      }
+      const after = await tx.workDowntimeEvent.findFirstOrThrow({
+        where: { id, tenantId: user.tenantId },
+        select: SELECT,
+      });
+      await this.audit.log(
+        {
+          tenantId: user.tenantId,
+          actorUserId: user.userId,
+          action:
+            decision === WorkDowntimeReviewStatus.CONFIRMED
+              ? AUDIT.CONFIRMED
+              : AUDIT.REJECTED,
+          entityType: 'WorkDowntimeEvent',
+          entityId: id,
+          beforeSnapshot: { reviewStatus: before.reviewStatus },
+          afterSnapshot: {
+            reviewStatus: after.reviewStatus,
+            reviewNote: after.reviewNote,
+          },
+        },
+        tx,
+      );
+      return (await this.present(user, [after]))[0];
+    });
+  }
+
   async list(user: AuthenticatedUser, query: ListDowntimeDto) {
     const access = await this.accessWhere(user);
     const where: Prisma.WorkDowntimeEventWhereInput = {
@@ -369,6 +565,9 @@ export class WorkDowntimeService {
         access,
         ...(query.status
           ? [{ status: query.status as WorkDowntimeStatus }]
+          : []),
+        ...(query.reviewStatus
+          ? [{ reviewStatus: query.reviewStatus as WorkDowntimeReviewStatus }]
           : []),
         ...(query.kind ? [{ kind: query.kind as WorkDowntimeKind }] : []),
         ...(query.scheduleId ? [{ scheduleId: query.scheduleId }] : []),
@@ -420,6 +619,7 @@ export class WorkDowntimeService {
     if (dto.endsAt === undefined && dto.reason === undefined) {
       problem('WORK_DOWNTIME_NOTHING_TO_CHANGE', 'Nothing to change.');
     }
+    this.assertEditable(before);
     await this.assertNotAffected(
       user,
       before,
@@ -487,7 +687,14 @@ export class WorkDowntimeService {
         message: 'A voided outage cannot be changed.',
       });
     }
-    // A cause is a judgement by a reviewer, not by someone the outage stopped.
+    // A cause is a judgement by a reviewer, not by someone the outage stopped. A report
+    // nobody has confirmed has no cause to judge yet.
+    if (before.reviewStatus !== WorkDowntimeReviewStatus.CONFIRMED) {
+      throw new ConflictException({
+        code: 'WORK_DOWNTIME_NOT_CONFIRMED',
+        message: 'Only a confirmed outage takes a cause.',
+      });
+    }
     await this.assertNotAffected(
       user,
       before,
@@ -589,7 +796,12 @@ export class WorkDowntimeService {
     const rows = await this.prisma.workDowntimeEvent.findMany({
       where: {
         AND: [
-          { tenantId: user.tenantId, status: WorkDowntimeStatus.ACTIVE },
+          {
+            tenantId: user.tenantId,
+            status: WorkDowntimeStatus.ACTIVE,
+            // Unreviewed and rejected reports are in no figure.
+            reviewStatus: WorkDowntimeReviewStatus.CONFIRMED,
+          },
           access,
           {
             startsAt: { lt: to },

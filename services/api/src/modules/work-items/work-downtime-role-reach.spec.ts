@@ -29,7 +29,23 @@ const MANAGE = [
 const ALL_ROLES = Object.values(ROLE_KEYS);
 
 const READ_ROUTES = ['list', 'summary', 'findOne'];
-const MANAGE_ROUTES = ['create', 'update', 'setCause', 'voidEvent'];
+const MANAGE_ROUTES = [
+  'create',
+  'update',
+  'setCause',
+  'voidEvent',
+  'confirm',
+  'reject',
+];
+// Self-reporting: the one downtime privilege an employee holds (the administrators hold every
+// privilege). Managers, HR and the CEO review
+// and record; they do not hold it, so a reviewer is never also a self-reporter by role.
+const REPORT = [
+  ROLE_KEYS.EMPLOYEE,
+  ROLE_KEYS.GLOBAL_ADMIN,
+  ROLE_KEYS.SYSTEM_ADMIN,
+];
+const REPORT_ROUTES = ['report', 'mine'];
 
 describe('who reaches the downtime routes', () => {
   it.each(READ_ROUTES)('%s: read roles only', (handler) => {
@@ -47,6 +63,15 @@ describe('who reaches the downtime routes', () => {
         role,
         reaches: roleCanReach(role, WorkDowntimeController, handler),
       }).toEqual({ role, reaches: MANAGE.includes(role) });
+    }
+  });
+
+  it.each(REPORT_ROUTES)('%s: the reporting role only', (handler) => {
+    for (const role of ALL_ROLES) {
+      expect({
+        role,
+        reaches: roleCanReach(role, WorkDowntimeController, handler),
+      }).toEqual({ role, reaches: REPORT.includes(role) });
     }
   });
 

@@ -25,6 +25,9 @@ import {
   CreateDowntimeDto,
   DowntimeSummaryDto,
   ListDowntimeDto,
+  RejectDowntimeDto,
+  ReportDowntimeDto,
+  ReviewDowntimeDto,
   SetDowntimeCauseDto,
   UpdateDowntimeDto,
   VoidDowntimeDto,
@@ -60,6 +63,24 @@ export class WorkDowntimeController {
     return this.service.summary(user, q);
   }
 
+  /** The caller's own reports and how each was reviewed. Declared before `:id`. */
+  @Get('mine')
+  @Permissions('work-downtime.report')
+  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'create')
+  mine(@CurrentUser() user: AuthenticatedUser, @Query() q: ListDowntimeDto) {
+    return this.service.mine(user, q);
+  }
+
+  @Post('report')
+  @Permissions('work-downtime.report')
+  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'create')
+  report(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ReportDowntimeDto,
+  ) {
+    return this.service.report(user, dto);
+  }
+
   @Get(':id')
   @Permissions('work-downtime.read')
   @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'read')
@@ -89,6 +110,28 @@ export class WorkDowntimeController {
     @Body() dto: UpdateDowntimeDto,
   ) {
     return this.service.update(user, id, dto);
+  }
+
+  @Post(':id/confirm')
+  @Permissions('work-downtime.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  confirm(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ReviewDowntimeDto,
+  ) {
+    return this.service.confirm(user, id, dto.note);
+  }
+
+  @Post(':id/reject')
+  @Permissions('work-downtime.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  reject(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RejectDowntimeDto,
+  ) {
+    return this.service.reject(user, id, dto.note);
   }
 
   @Post(':id/cause')

@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 549** · automated: 457 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 550** · automated: 458 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -561,5 +561,6 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-WORK-004](../../../docs/qa/scenarios/QA-WORK-004-quality-figures-stand-on-reviewed-samples-a-missing-sample-i.md) | Quality figures stand on reviewed samples; a missing sample is Unavailable, never a failure | work-quality | E2E | HIGH | AUTOMATED | `services/api/test/work-quality.e2e-spec.ts` | — | — |
 | [QA-WORK-005](../../../docs/qa/scenarios/QA-WORK-005-utilization-sources-dialog-and-table-always-show-the-period-.md) | Utilization sources dialog and table always show the period the person chose | work-management | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-w-utilization-and-labor-cost.spec.ts` | BUG-4785 | REG-743 |
 | [QA-WORK-006](../../../docs/qa/scenarios/QA-WORK-006-downtime-blocker-routing-history-planning-and-quality-hold-a.md) | Downtime, blocker routing history, planning and quality hold at 390 768 1280 across roles and tenants | work-management | BROWSER_E2E | HIGH | AUTOMATED | `e2e/tests/flow-aa-downtime-routing-planning-quality.spec.ts` | BUG-4786, BUG-4787 | REG-744 |
+| [QA-WORK-007](../../../docs/qa/scenarios/QA-WORK-007-an-employee-reports-their-own-downtime-and-a-manager-confirm.md) | An employee reports their own downtime and a manager confirms or rejects it | work-management | INTEGRATION | HIGH | AUTOMATED | `services/api/test/work-downtime-routing.e2e-spec.ts` | — | — |
 | [QA-WORKFLOW-001](../../../docs/qa/scenarios/QA-WORKFLOW-001-workflow-run-history-renders-for-a-workflow-that-has-runs-se.md) | Workflow run history renders for a workflow that has runs (server component boundary) | approvals | BROWSER_E2E | HIGH | PARTIAL | `apps/web/app/(authenticated)/settings/approvals/_components/workflow-run-history.spec.ts` | BUG-4775 | REG-731 |
 | [QA-WORKFLOW-002](../../../docs/qa/scenarios/QA-WORKFLOW-002-workflow-event-commits-or-rolls-back-with-the-producer-trans.md) | Workflow event commits or rolls back with the producer transaction | outbox | INTEGRATION | MEDIUM | AUTOMATED | `services/api/test/workflow-transactional-enqueue.e2e-spec.ts` | BUG-4783 | REG-741 |

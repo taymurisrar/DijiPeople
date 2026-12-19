@@ -1276,4 +1276,492 @@ describeWithDatabase()('Blocker routing and downtime (e2e)', () => {
       expect((await call(ana, 'get', '/work-downtime')).status).toBe(403);
     });
   });
+  /* ----------------------------------------------- self-reported downtime */
+
+  /*
+   * Owner decision: an employee reports their OWN downtime, subject to review. A report
+   * waits as PENDING_REVIEW and is in no figure until a reviewer who is not named on it
+   * confirms it. Eli's schedule is Monday-Friday 08:00-16:00, so his week has 2,400
+   * minutes before any outage.
+   *   Wed 10:00-12:00 self-report                        = 120 once confirmed -> 2,280
+   *   + Wed 11:00-13:00 recorded by Hana (CONFIRMED)     = union 10:00-13:00 = 180 -> 2,220
+   *   + Thu 09:00-17:00 self-report, REJECTED            = counts for nothing -> 2,220
+   *     (had it counted it would have cost 420 more: its 08:00-16:00 working overlap is 7h)
+   */
+  describe('self-reported downtime with review', () => {
+    let eli: HttpActor; // SELF, unit A: may only report
+    let mia: HttpActor; // unit A manager who also holds report: her own report is named on her
+    let eliReport: string;
+    let miaReport: string;
+    const report = (over: Record<string, unknown> = {}) => ({
+      assetName: 'Packing line 2',
+      kind: 'EQUIPMENT_FAILURE',
+      reason: 'Conveyor jammed',
+      startsAt: at('2026-03-04', '10:00'),
+      endsAt: at('2026-03-04', '12:00'),
+      ...over,
+    });
+    const utilization = async (employeeId: string) => {
+      const res = await call(
+        hana,
+        'get',
+        `/work-utilization?${PERIOD}&employeeId=${employeeId}`,
+      );
+      expect(res.status).toBe(200);
+      return res.body.people[0] as Record<string, number | string>;
+    };
+    const workloadRow = async (employeeId: string) => {
+      const load = await call(hana, 'get', `/work-items/workload?${PERIOD}`);
+      expect(load.status).toBe(200);
+      return (load.body.people as Array<Record<string, number>>).find(
+        (p) => p.employeeId === (employeeId as unknown),
+      ) as Record<string, number>;
+    };
+
+    beforeAll(async () => {
+      const mkReporter = async (
+        label: string,
+        level: SecurityAccessLevel,
+        manager: boolean,
+      ) => {
+        const made = await scopedActor(prisma, actors, {
+          tenantId,
+          unit: unitA,
+          label,
+          suffix,
+          keys: [
+            ...workKeys,
+            'work-downtime.report',
+            ...(manager ? downtimeKeys : []),
+          ],
+          level,
+          privileges: rw,
+        });
+        emp[label] = made.employeeId;
+        const role = await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: `sa-${label}-${suffix}` },
+          select: { id: true },
+        });
+        await prisma.rolePrivilege.createMany({
+          data: [
+            SecurityPrivilege.CREATE,
+            ...(manager
+              ? [SecurityPrivilege.READ, SecurityPrivilege.MANAGE]
+              : []),
+          ].map((privilege) => ({
+            tenantId,
+            roleId: role.id,
+            entityKey: ENTITY_KEYS.WORK_DOWNTIME,
+            privilege,
+            accessLevel: level,
+          })),
+        });
+        return made.actor;
+      };
+      eli = await mkReporter('eli', SecurityAccessLevel.SELF, false);
+      mia = await mkReporter('mia', SecurityAccessLevel.BUSINESS_UNIT, true);
+      // Eli carries estimated work, so he appears in the workload list at all.
+      await prisma.workItem.create({
+        data: {
+          tenantId,
+          kind: 'TASK',
+          title: `Eli workload ${suffix}`,
+          status: 'IN_PROGRESS',
+          ownerEmployeeId: emp.eli,
+          contributors: {
+            create: [
+              {
+                tenantId,
+                employeeId: emp.eli,
+                estimateMinutes: 600,
+                actualMinutes: 0,
+              },
+            ],
+          },
+        } as never,
+      });
+    });
+
+    it('an employee reports only their own outage: it names them, waits, and is audited', async () => {
+      const made = await call(eli, 'post', '/work-downtime/report', report());
+      expect(made.status).toBe(201);
+      eliReport = made.body.id as string;
+      expect(made.body).toMatchObject({
+        reviewStatus: 'PENDING_REVIEW',
+        affectedCount: 1,
+        reviewedAt: null,
+      });
+      expect(made.body.affected).toEqual([
+        { employeeId: emp.eli, name: expect.any(String) },
+      ]);
+      const row = await prisma.workDowntimeEvent.findFirstOrThrow({
+        where: { id: eliReport, tenantId },
+      });
+      expect(row.affectedEmployeeIds).toEqual([emp.eli]);
+      expect(row.reportedById).toBe(eli.id);
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            tenantId,
+            entityId: eliReport,
+            action: 'WORK_DOWNTIME_REPORTED',
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it('refuses naming someone else, setting a status, a future end and a non-employee', async () => {
+      for (const extra of [
+        { employeeIds: [emp.ana] },
+        { workItemIds: [randomUUID()] },
+        { reviewStatus: 'CONFIRMED' },
+        { assetId: randomUUID() },
+      ]) {
+        expect(
+          (await call(eli, 'post', '/work-downtime/report', report(extra)))
+            .status,
+        ).toBe(400);
+      }
+      const future = new Date(Date.now() + 3 * 86_400_000);
+      expect(
+        (
+          await call(
+            eli,
+            'post',
+            '/work-downtime/report',
+            report({
+              startsAt: new Date(future.getTime() - 3_600_000).toISOString(),
+              endsAt: future.toISOString(),
+            }),
+          )
+        ).status,
+      ).toBe(400);
+      // Ana holds no report privilege at all.
+      expect(
+        (await call(ana, 'post', '/work-downtime/report', report())).status,
+      ).toBe(403);
+      expect((await call(ana, 'get', '/work-downtime/mine')).status).toBe(403);
+    });
+
+    it('a PENDING report reduces nothing: utilization, workload and sources agree', async () => {
+      expect(await utilization(emp.eli)).toMatchObject({
+        capacityMinutes: 2400,
+        downtimeMinutes: 0,
+        blockedMinutes: 0,
+      });
+      const row = await workloadRow(emp.eli);
+      expect(row).toBeDefined();
+      expect(row.netCapacityMinutes).toBe(2400);
+      expect(row.downtimeMinutes).toBe(0);
+      const sources = await call(
+        hana,
+        'get',
+        `/work-utilization/${emp.eli}/sources?${PERIOD}`,
+      );
+      expect(sources.status).toBe(200);
+      expect(
+        sources.body.rows.filter(
+          (r: { kind: string }) => r.kind === 'DOWNTIME',
+        ),
+      ).toHaveLength(0);
+    });
+
+    it('the reporter sees their own reports and status; others see none of them', async () => {
+      const mine = await call(eli, 'get', '/work-downtime/mine');
+      expect(mine.status).toBe(200);
+      expect(mine.body.items.map((e: { id: string }) => e.id)).toEqual([
+        eliReport,
+      ]);
+      expect(mine.body.items[0].reviewStatus).toBe('PENDING_REVIEW');
+      // Mia has her own, and never sees Eli's in her own list.
+      const made = await call(mia, 'post', '/work-downtime/report', report());
+      expect(made.status).toBe(201);
+      miaReport = made.body.id as string;
+      const miaMine = await call(mia, 'get', '/work-downtime/mine');
+      expect(miaMine.body.items.map((e: { id: string }) => e.id)).toEqual([
+        miaReport,
+      ]);
+      // Eli reads no team list and cannot reach a report by id.
+      expect((await call(eli, 'get', '/work-downtime')).status).toBe(403);
+      expect(
+        (await call(eli, 'get', `/work-downtime/${miaReport}`)).status,
+      ).toBe(403);
+      // Reviewers in reach find the pending ones through the filter.
+      const pending = await call(
+        hana,
+        'get',
+        '/work-downtime?reviewStatus=PENDING_REVIEW&take=100',
+      );
+      const ids = pending.body.items.map((e: { id: string }) => e.id);
+      expect(ids).toEqual(expect.arrayContaining([eliReport, miaReport]));
+      expect(JSON.stringify(mine.body)).not.toContain(otherTenantId);
+    });
+
+    it('nobody reviews a report that names them or that they filed (403), and tenants stay apart (404)', async () => {
+      const own = await call(
+        mia,
+        'post',
+        `/work-downtime/${miaReport}/confirm`,
+        {},
+      );
+      expect(own.status).toBe(403);
+      expect(own.body.code ?? own.body.errorCode).toBe(
+        'WORK_DOWNTIME_SELF_REVIEW',
+      );
+      expect(
+        (
+          await call(mia, 'post', `/work-downtime/${miaReport}/reject`, {
+            note: 'Not accurate',
+          })
+        ).status,
+      ).toBe(403);
+      // The employee holds no manage privilege.
+      expect(
+        (await call(eli, 'post', `/work-downtime/${eliReport}/confirm`, {}))
+          .status,
+      ).toBe(403);
+      // Another tenant's reviewer finds nothing.
+      expect(
+        (
+          await call(
+            outsider,
+            'post',
+            `/work-downtime/${eliReport}/confirm`,
+            {},
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await prisma.workDowntimeEvent.findFirstOrThrow({
+            where: { id: eliReport },
+          })
+        ).reviewStatus,
+      ).toBe('PENDING_REVIEW');
+      // A pending report is decided before it is edited.
+      expect(
+        (
+          await call(hana, 'patch', `/work-downtime/${eliReport}`, {
+            reason: 'Edited reason',
+          })
+        ).status,
+      ).toBe(409);
+      // Someone else reviews Mia's.
+      expect(
+        (await call(hana, 'post', `/work-downtime/${miaReport}/confirm`, {}))
+          .status,
+      ).toBe(201);
+    });
+
+    it('a pending report that names a reviewer cannot be reviewed by them, whoever filed it', async () => {
+      // Defence in depth: the API only writes self-reports, but the rule must hold on the
+      // row itself. Eli filed it; it names Mia.
+      const seeded = await prisma.workDowntimeEvent.create({
+        data: {
+          tenantId,
+          assetName: 'Seeded',
+          kind: 'OTHER',
+          reason: 'Names the reviewer',
+          startsAt: new Date(at('2026-03-11', '08:00')),
+          endsAt: new Date(at('2026-03-11', '09:00')),
+          reviewStatus: 'PENDING_REVIEW',
+          affectedEmployeeIds: [emp.mia],
+          reportedById: eli.id,
+        },
+        select: { id: true },
+      });
+      const res = await call(
+        mia,
+        'post',
+        `/work-downtime/${seeded.id}/confirm`,
+        {},
+      );
+      expect(res.status).toBe(403);
+      expect(res.body.code ?? res.body.errorCode).toBe(
+        'WORK_DOWNTIME_SELF_REVIEW',
+      );
+      // ...and the reverse: Mia filed it, naming someone else.
+      const filed = await prisma.workDowntimeEvent.create({
+        data: {
+          tenantId,
+          assetName: 'Seeded',
+          kind: 'OTHER',
+          reason: 'Filed by the reviewer',
+          startsAt: new Date(at('2026-03-11', '10:00')),
+          endsAt: new Date(at('2026-03-11', '11:00')),
+          reviewStatus: 'PENDING_REVIEW',
+          affectedEmployeeIds: [emp.eli],
+          reportedById: mia.id,
+        },
+        select: { id: true },
+      });
+      expect(
+        (
+          await call(mia, 'post', `/work-downtime/${filed.id}/reject`, {
+            note: 'Not accurate',
+          })
+        ).status,
+      ).toBe(403);
+    });
+
+    it('confirming removes capacity once, by the union with an overlapping recorded outage', async () => {
+      // The summary counts confirmed outage time only: the pending report is not in it.
+      const summaryOf = async () =>
+        (await call(hana, 'get', `/work-downtime/summary?${PERIOD}`)).body as {
+          events: number;
+          totalMinutes: number;
+        };
+      const beforeSummary = await summaryOf();
+      const confirmed = await call(
+        hana,
+        'post',
+        `/work-downtime/${eliReport}/confirm`,
+        {
+          note: 'Seen on the floor',
+        },
+      );
+      expect(confirmed.status).toBe(201);
+      expect(confirmed.body).toMatchObject({
+        reviewStatus: 'CONFIRMED',
+        reviewNote: 'Seen on the floor',
+      });
+      expect(await utilization(emp.eli)).toMatchObject({
+        capacityMinutes: 2280,
+        downtimeMinutes: 120,
+      });
+      const afterSummary = await summaryOf();
+      expect(afterSummary.events).toBe(beforeSummary.events + 1);
+      expect(afterSummary.totalMinutes).toBeGreaterThanOrEqual(
+        beforeSummary.totalMinutes,
+      );
+      await record(hana, {
+        startsAt: at('2026-03-04', '11:00'),
+        endsAt: at('2026-03-04', '13:00'),
+        employeeIds: [emp.eli],
+      });
+      expect(await utilization(emp.eli)).toMatchObject({
+        capacityMinutes: 2220,
+        downtimeMinutes: 180,
+      });
+      const row = await workloadRow(emp.eli);
+      expect(row.netCapacityMinutes).toBe(2220);
+      expect(row.downtimeMinutes).toBe(180);
+      // A second decision, and an edit of a reviewed report, are refused.
+      expect(
+        (await call(hana, 'post', `/work-downtime/${eliReport}/confirm`, {}))
+          .status,
+      ).toBe(409);
+      expect(
+        (
+          await call(hana, 'post', `/work-downtime/${eliReport}/reject`, {
+            note: 'Changed my mind',
+          })
+        ).status,
+      ).toBe(409);
+      const edit = await call(hana, 'patch', `/work-downtime/${eliReport}`, {
+        reason: 'Edited reason',
+      });
+      expect(edit.status).toBe(409);
+      expect(edit.body.code ?? edit.body.errorCode).toBe(
+        'WORK_DOWNTIME_REVIEWED',
+      );
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            tenantId,
+            entityId: eliReport,
+            action: 'WORK_DOWNTIME_CONFIRMED',
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it('rejecting needs a note, leaves capacity unchanged and shows the reporter why', async () => {
+      const second = await call(
+        eli,
+        'post',
+        '/work-downtime/report',
+        report({
+          startsAt: at('2026-03-05', '09:00'),
+          endsAt: at('2026-03-05', '17:00'),
+        }),
+      );
+      expect(second.status).toBe(201);
+      const id = second.body.id as string;
+      expect(
+        (await call(maya, 'post', `/work-downtime/${id}/reject`, {})).status,
+      ).toBe(400);
+      expect(
+        (
+          await call(maya, 'post', `/work-downtime/${id}/reject`, {
+            note: 'no',
+          })
+        ).status,
+      ).toBe(400);
+      // Maya manages Eli's unit, so a manager in reach may decide.
+      const rejected = await call(maya, 'post', `/work-downtime/${id}/reject`, {
+        note: 'Line ran all day',
+      });
+      expect(rejected.status).toBe(201);
+      expect(rejected.body.reviewStatus).toBe('REJECTED');
+      expect(await utilization(emp.eli)).toMatchObject({
+        capacityMinutes: 2220,
+        downtimeMinutes: 180,
+      });
+      const mine = await call(
+        eli,
+        'get',
+        '/work-downtime/mine?reviewStatus=REJECTED',
+      );
+      expect(mine.body.items).toHaveLength(1);
+      expect(mine.body.items[0]).toMatchObject({
+        id,
+        reviewStatus: 'REJECTED',
+        reviewNote: 'Line ran all day',
+      });
+      expect(
+        await prisma.auditLog.count({
+          where: { tenantId, entityId: id, action: 'WORK_DOWNTIME_REJECTED' },
+        }),
+      ).toBe(1);
+      // Immutable except void, and a void is still allowed.
+      expect(
+        (
+          await call(maya, 'patch', `/work-downtime/${id}`, {
+            reason: 'Edited reason',
+          })
+        ).status,
+      ).toBe(409);
+      expect(
+        (
+          await call(maya, 'post', `/work-downtime/${id}/void`, {
+            reason: 'Entered in error',
+          })
+        ).status,
+      ).toBe(201);
+    });
+
+    it('a record a manager makes is CONFIRMED at once, and nothing leaks', async () => {
+      const id = await record(hana, {
+        startsAt: at('2026-03-10', '08:00'),
+        endsAt: at('2026-03-10', '09:00'),
+        employeeIds: [emp.bo],
+      });
+      expect(
+        (await call(hana, 'get', `/work-downtime/${id}`)).body.reviewStatus,
+      ).toBe('CONFIRMED');
+      const text = JSON.stringify(
+        (await call(eli, 'get', '/work-downtime/mine')).body,
+      );
+      for (const forbidden of [
+        'passwordHash',
+        'tenantId',
+        otherTenantId,
+        'refreshToken',
+        'password',
+      ]) {
+        expect(text).not.toContain(forbidden);
+      }
+    });
+  });
 });

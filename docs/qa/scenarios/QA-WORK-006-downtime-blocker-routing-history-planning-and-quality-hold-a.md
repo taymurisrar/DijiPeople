@@ -27,7 +27,7 @@ The isolated GUI stack; demo employee, manager, HR and CEO (read-only) sessions;
 1. HR records an outage through the dialog, closes it, and sets its cause.
 2. A manager the outage names tries to close, void or judge it; HR does.
 3. HR voids an outage; utilization capacity moves by exactly the freed minutes.
-4. An employee opens /work/downtime; the CEO opens it.
+4. An employee opens /work/downtime (to report their own outage only); the CEO opens it.
 5. Read a blocker routing history in the dialog after two hops.
 6. Open /work/planning and /work/quality with no estimates or reviews.
 7. Repeat the page checks at 390, 768 and 1280 px with axe, and a keyboard pass on dialogs.
@@ -35,7 +35,7 @@ The isolated GUI stack; demo employee, manager, HR and CEO (read-only) sessions;
 
 ## Expected Result
 
-Persisted values match the screen; the named manager is refused (403, WORK_DOWNTIME_SELF_REVIEW); an employee is denied and the CEO cannot record; routing history lists both hands in order; budget and forecast read Unavailable with a reason and no money field; no horizontal scroll and no critical or serious axe violation at any width; dialogs trap focus and return it on Escape; the other tenant outage is a 404 and a client tenantId is a 400. Known gap: BUG-4786 (team picker empty).
+Persisted values match the screen; the named manager is refused (403, WORK_DOWNTIME_SELF_REVIEW); an employee sees only a Report downtime action and no team list, and the CEO cannot record; routing history lists both hands in order; budget and forecast read Unavailable with a reason and no money field; no horizontal scroll and no critical or serious axe violation at any width; dialogs trap focus and return it on Escape; the other tenant outage is a 404 and a client tenantId is a 400. Known gap: BUG-4786 (team picker empty).
 
 ## Notes
 
