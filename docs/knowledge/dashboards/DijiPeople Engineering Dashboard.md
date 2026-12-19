@@ -9,9 +9,9 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **50** |
-| Open total | 256 |
+| Open total | 258 |
 | Blocked | 4 |
-| Awaiting a product decision | 16 |
+| Awaiting a product decision | 17 |
 | Deferred | 128 |
 | Completed | 450 |
 | Awaiting Architect triage | 5 |
@@ -93,6 +93,7 @@
 | [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] | Tenant buyers choose their own currency and the three price schedules are not equivalent | DATA_INTEGRITY | HIGH | PRODUCT_DECISION | apps/web, api:billing | PRODUCT_DECISION |
 | [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] | No multi-factor authentication exists anywhere, including for platform super admins | SECURITY | HIGH | PRODUCT_DECISION | api:auth | PRODUCT_DECISION |
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
+| [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
 | [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] | Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint | FOLLOW_UP | — | PRODUCT_DECISION | platform-monitoring | PRODUCT_DECISION |
@@ -592,6 +593,8 @@
 | [[BUG-4779-a-forecast-assumes-the-schedule-of-an-employee-who-has-left|BUG-4779]] | A forecast assumes the schedule of an employee who has left | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
+| [[BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe|BUG-4785]] | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
+| [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
 | [[BUG-0018-bulk-lead-delete-is-unreachable-for-every-role|BUG-0018]] | Bulk lead delete is unreachable for every role, including SUPER_ADMIN | AUTHORIZATION | LOW | VERIFIED | api:platform-auth, api:super-admin | DONE |
 | [[BUG-0023-testing-architecture-context-claims-two-e2e-specs-do-not-exist|BUG-0023]] | The testing-architecture context claims two e2e specs do not exist | DOCUMENTATION | LOW | VERIFIED | .agent/context | DONE |
 | [[BUG-0024-start-onboarding-api-and-proxy-have-no-caller|BUG-0024]] | The start-onboarding API endpoint and its proxy have no caller | BUG | LOW | VERIFIED | apps/admin, api:super-admin | DONE |
@@ -821,6 +824,8 @@
 | [[BUG-4779-a-forecast-assumes-the-schedule-of-an-employee-who-has-left|BUG-4779]] | A forecast assumes the schedule of an employee who has left | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
+| [[BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe|BUG-4785]] | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
+| [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
 | [[ITEM-0009-no-observability-platform-exists|ITEM-0009]] | No observability platform exists, so a release cannot be verified from outside | INFRA | MEDIUM | READY | services/api, apps/web, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0020-contract-phase-drop-legacy-plan-pricing-columns|ITEM-0020]] | Contract phase: drop legacy Plan pricing columns | TECH_DEBT | MEDIUM | READY | services/api/prisma, api:super-admin, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0022-governed-publish-and-archive-actions-for-commercial-configur|ITEM-0022]] | Governed publish and archive actions for commercial configuration | FOLLOW_UP | MEDIUM | READY | api:super-admin, apps/admin | PLAN_REQUIRED |
@@ -928,7 +933,7 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 597 |
+| Bug records | 600 |
 | Backlog items | 257 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
