@@ -12,7 +12,6 @@ import {
   capacityNetOfDowntime,
   type DowntimeCapacity,
 } from '../work-items/work-downtime-capacity';
-import { loadTenantTimezone } from '../work-items/work-downtime-intervals';
 import {
   loadScheduleFacts,
   netCapacity,
@@ -398,7 +397,7 @@ export class WorkUtilizationService {
     employeeIds: string[],
     period: { from: Date; to: Date },
   ) {
-    const [calendar, schedules, evidence, tenantZone] = await Promise.all([
+    const [calendar, schedules, evidence] = await Promise.all([
       loadCalendarFacts(
         this.prisma,
         tenantId,
@@ -414,7 +413,6 @@ export class WorkUtilizationService {
         period.to,
       ),
       loadEvidence(this.prisma, tenantId, employeeIds, period.from, period.to),
-      loadTenantTimezone(this.prisma, tenantId),
     ]);
     const byPerson = new Map<string, PersonResult>();
     // WP-15.S2: a person's days are cut on their own work-schedule wall clock (else the
