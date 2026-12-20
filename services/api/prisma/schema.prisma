@@ -2433,6 +2433,10 @@ model Tenant {
   skillMappingBatches                    SkillMappingBatch[]
   projectRetainers                       ProjectRetainer[]
   skillRequirements                      SkillRequirement[]
+  trainingAssignments                    TrainingAssignment[]
+  trainingProgress                       TrainingProgress[]
+  trainingAssignmentRules                TrainingAssignmentRule[]
+  trainingReminders                      TrainingReminder[]
 
   @@index([status])
   @@index([slug])
@@ -5323,6 +5327,7 @@ model Employee {
   ownedWorkBlockers              WorkItemBlocker[]
   contributionEntries            ContributionEntry[]
   dailyUpdates                   DailyUpdate[]
+  trainingAssignments            TrainingAssignment[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, employeeCode])
@@ -17309,20 +17314,22 @@ model SkillRequirement {
 /// version 1 keeps teaching version 1. `publishedVersionId` is the version new assignments take.
 /// Archived, never deleted.
 model TrainingCourse {
-  id                 String                  @id @default(uuid())
+  id                 String                   @id @default(uuid())
   tenantId           String
   key                String
   category           String?
-  isArchived         Boolean                 @default(false)
+  isArchived         Boolean                  @default(false)
   archivedAt         DateTime?
-  publishedVersionId String?                 @unique
+  publishedVersionId String?                  @unique
   createdById        String?
   updatedById        String?
-  createdAt          DateTime                @default(now())
-  updatedAt          DateTime                @updatedAt
-  tenant             Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  versions           TrainingCourseVersion[] @relation("TrainingCourseVersions")
-  publishedVersion   TrainingCourseVersion?  @relation("TrainingCoursePublished", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  tenant             Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions           TrainingCourseVersion[]  @relation("TrainingCourseVersions")
+  publishedVersion   TrainingCourseVersion?   @relation("TrainingCoursePublished", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  assignments        TrainingAssignment[]
+  assignmentRules    TrainingAssignmentRule[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -17360,6 +17367,7 @@ model TrainingCourseVersion {
   publishedFor        TrainingCourse?        @relation("TrainingCoursePublished")
   content             TrainingContentItem[]
   skillOutcomes       TrainingVersionSkill[]
+  assignments         TrainingAssignment[]
 
   @@unique([courseId, versionNumber])
   @@index([tenantId])
@@ -17387,6 +17395,7 @@ model TrainingContentItem {
   tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   version    TrainingCourseVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
   document   Document?             @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  progress   TrainingProgress[]
 
   @@unique([versionId, position])
   @@index([tenantId])
@@ -17408,6 +17417,126 @@ model TrainingVersionSkill {
   @@unique([versionId, skillId])
   @@index([tenantId])
   @@index([tenantId, skillId])
+}
+
+enum TrainingAssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  SUBMITTED
+  COMPLETED
+  CANCELLED
+}
+
+enum TrainingAssignmentSource {
+  MANUAL
+  RULE
+}
+
+/// WP-12.S4: a person's assignment of one course. Pinned to the published version that was
+/// current when it was made, so a later revision never changes what they were asked to learn.
+/// Completion needs evidence; `requiresApproval` completions wait for someone other than the
+/// employee. Training time reaches the contribution ledger only when `countsAsWorkTime` and
+/// approved, exactly once (`contributionEntryId`).
+model TrainingAssignment {
+  id                  String                   @id @default(uuid())
+  tenantId            String
+  courseId            String
+  versionId           String
+  employeeId          String
+  status              TrainingAssignmentStatus @default(ASSIGNED)
+  source              TrainingAssignmentSource @default(MANUAL)
+  ruleId              String?
+  isMandatory         Boolean                  @default(false)
+  countsAsWorkTime    Boolean                  @default(false)
+  requiresApproval    Boolean                  @default(false)
+  dueOn               DateTime?                @db.Date
+  startedAt           DateTime?
+  submittedAt         DateTime?
+  evidenceNote        String?
+  evidenceDocumentId  String?
+  claimedMinutes      Int?
+  decidedById         String?
+  decidedAt           DateTime?
+  rejectionReason     String?
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  cancelledById       String?
+  contributionEntryId String?
+  assignedById        String?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  tenant              Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course              TrainingCourse           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  version             TrainingCourseVersion    @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  employee            Employee                 @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  rule                TrainingAssignmentRule?  @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  progress            TrainingProgress[]
+  reminders           TrainingReminder[]
+
+  @@unique([ruleId, employeeId])
+  @@index([tenantId])
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, status, dueOn])
+  @@index([tenantId, courseId])
+}
+
+/// WP-12.S4: one content item the employee has marked done. Self-reported and never
+/// timed: nothing records how long or how often content was opened.
+model TrainingProgress {
+  id            String              @id @default(uuid())
+  tenantId      String
+  assignmentId  String
+  contentItemId String
+  completedAt   DateTime            @default(now())
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignment    TrainingAssignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  contentItem   TrainingContentItem @relation(fields: [contentItemId], references: [id], onDelete: Restrict)
+
+  @@unique([assignmentId, contentItemId])
+  @@index([tenantId])
+}
+
+/// WP-12.S4: auto-assign a course to people by role, level or as a joiner. `onlyJoinersFrom`
+/// (when set) limits it to people hired on or after that date; a null date applies to
+/// everyone in the audience. One assignment per rule and person, ever.
+model TrainingAssignmentRule {
+  id               String               @id @default(uuid())
+  tenantId         String
+  courseId         String
+  name             String
+  roleKeys         String[]             @default([])
+  levelIds         String[]             @default([])
+  onlyJoinersFrom  DateTime?            @db.Date
+  dueInDays        Int                  @default(30)
+  isMandatory      Boolean              @default(true)
+  countsAsWorkTime Boolean              @default(false)
+  requiresApproval Boolean              @default(false)
+  isActive         Boolean              @default(true)
+  createdById      String?
+  updatedById      String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  tenant           Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course           TrainingCourse       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  assignments      TrainingAssignment[]
+
+  @@index([tenantId])
+  @@index([tenantId, isActive])
+}
+
+/// WP-12.S4: a reminder already sent for an assignment (kind DUE_SOON, DUE_TODAY or
+/// OVERDUE), so the sweep is idempotent and a person is never reminded twice for one stage.
+model TrainingReminder {
+  id           String             @id @default(uuid())
+  tenantId     String
+  assignmentId String
+  kind         String
+  sentAt       DateTime           @default(now())
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignment   TrainingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, kind])
+  @@index([tenantId])
 }
 
 enum RetainerPeriod {

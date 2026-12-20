@@ -21,6 +21,8 @@ describe('work-intelligence entitlement tiers', () => {
     ['WorkRetainersController', WM],
     ['EmployeeSkillsController', WM],
     ['TrainingCoursesController', WM],
+    ['TrainingAssignmentsController', WM],
+    ['TrainingRulesController', WM],
     ['LaborRatesController', WI],
     ['WorkLaborCostController', WI],
     ['WorkPlanningController', WI],

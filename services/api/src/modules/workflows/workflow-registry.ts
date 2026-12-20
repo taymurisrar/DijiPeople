@@ -253,6 +253,14 @@ export const WORKFLOW_EVENTS = {
     status: 'WIRED',
     producer: 'services/api/src/modules/onboarding/onboarding.service.ts',
   },
+  TRAINING_ASSIGNMENT_REMINDER: {
+    eventKey: 'training.assignment.reminder',
+    moduleKey: 'training',
+    entityType: 'trainingAssignment',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/work-intelligence/training-sweep.service.ts',
+  },
 } as const satisfies Record<string, WorkflowEventDefinition>;
 
 export type WorkflowEventId = keyof typeof WORKFLOW_EVENTS;

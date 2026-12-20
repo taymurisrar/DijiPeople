@@ -1165,6 +1165,25 @@
       "classifiedBy": "DP-MASTER WP-12.S3"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/training-assignments.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "An assignment is cancelled, never deleted: the approval, any recognised work time and the audit trail keep pointing at it (WP-12.S4).",
+        "update": "An assignment moves only through its lifecycle actions (start, progress, submit, approve, reject, cancel); there is no free edit."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S4"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/training-rules.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A rule is archived and restored, never deleted: the assignments it made keep pointing at it (WP-12.S4)."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S4"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/skills.controller.ts",
       "type": "action",
       "requires": [],

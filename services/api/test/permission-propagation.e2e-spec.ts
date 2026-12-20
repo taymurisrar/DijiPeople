@@ -1086,18 +1086,23 @@ describe('Permission propagation (e2e, DB-backed)', () => {
       ).toBe(0);
     });
 
-    it('gives every role the catalogue read and only HR the management', async () => {
+    it('gives every role the catalogue read, HR the management, and HR and managers the assigning', async () => {
       await bootstrap.bootstrapTenantRbac(tenantId);
       expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'training.assign',
         'training.manage',
         'training.read',
       ]);
       expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'ASSIGN:ORGANIZATION',
         'MANAGE:ORGANIZATION',
         'READ:ORGANIZATION',
       ]);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'training.assign',
+        'training.read',
+      ]);
       for (const role of [
-        ROLE_KEYS.MANAGER,
         ROLE_KEYS.CEO,
         ROLE_KEYS.EMPLOYEE,
         ROLE_KEYS.RECRUITER,
@@ -1110,6 +1115,7 @@ describe('Permission propagation (e2e, DB-backed)', () => {
       }
       expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual(['READ:SELF']);
       expect(await privilegesOf(ROLE_KEYS.MANAGER)).toEqual([
+        'ASSIGN:PARENT_CHILD_BUSINESS_UNIT',
         'READ:PARENT_CHILD_BUSINESS_UNIT',
       ]);
     });

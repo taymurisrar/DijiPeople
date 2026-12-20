@@ -193,6 +193,13 @@ const DEFAULT_NOTIFICATION_TEMPLATES = [
     'A new onboarding task was assigned to you.',
     'Open the related onboarding record to continue.',
   ],
+  [
+    'training.assignment.reminder',
+    'training',
+    'Training reminder',
+    '{{message}}',
+    'Open your training assignments to continue.',
+  ],
 ] as const;
 
 const DEFAULT_NOTIFICATION_RULES = [
@@ -332,6 +339,16 @@ const DEFAULT_NOTIFICATION_RULES = [
     NotificationRecipientResolverType.CUSTOM_USER,
     'employee.onboarding.task.assigned',
     NotificationDisplayMode.POPUP_AND_BELL,
+    2,
+    true,
+    {},
+  ],
+  [
+    'training',
+    'training.assignment.reminder',
+    NotificationRecipientResolverType.CUSTOM_USER,
+    'training.assignment.reminder',
+    NotificationDisplayMode.BELL_ONLY,
     2,
     true,
     {},

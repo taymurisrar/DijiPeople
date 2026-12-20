@@ -817,6 +817,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'training:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-12.S4: a manager assigns and reviews training for their reporting line.
+    'training:ASSIGN': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -990,6 +992,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'training:READ': SecurityAccessLevel.ORGANIZATION,
     'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'training:ASSIGN': SecurityAccessLevel.ORGANIZATION,
   }),
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
