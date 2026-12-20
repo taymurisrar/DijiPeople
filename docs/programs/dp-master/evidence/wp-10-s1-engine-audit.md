@@ -130,3 +130,14 @@ reported after it, which is where S3 and S5 must spend their effort.
 
 WP-10.S2 needs `StatutoryPolicy`, `StatutoryPolicyVersion` and a `TaxRule` link
 (schema impact EXPAND, single schema writer). It was not started in this branch.
+
+## 8. Fix status (branch agent/dp-wp10-fix)
+
+F1 BUG-4793, F2 BUG-4794, F3 BUG-4795 and F6 BUG-4798 are FIXED schema-free on
+`agent/dp-wp10-fix` (REG-753..REG-756, QA-PAYROLL-006..009); the three
+`it.failing` tests are plain tests. F4 BUG-4796, F5 BUG-4797 and F7 BUG-4799 are
+untouched. Decisions adopted (reversible): base pay is taxable; reporting totals
+are recomputed from persisted lines with the run's locked rate; unpaid leave uses
+approved totalDays, pro-rated by calendar overlap across a period boundary, priced
+on the time-payroll proration basis; bracket dates are evaluated at the period end,
+inclusive. Pay-result changes for existing tenants are recorded in each bug record.

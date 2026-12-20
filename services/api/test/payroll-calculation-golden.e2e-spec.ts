@@ -43,7 +43,7 @@ describeWithDatabase()(
     let runId: string;
     const suffix = randomUUID().slice(0, 6);
 
-    const ids = {} as Record<'a' | 'b' | 'c' | 'd', string>;
+    const ids = {} as Record<'a' | 'b' | 'c' | 'd' | 'e' | 'f', string>;
 
     const slabs = fixtures.taxScenarios.find(
       (s) => s.id === 'PK-T03',
@@ -111,7 +111,18 @@ describeWithDatabase()(
         },
       });
 
-      const mkEmployee = async (key: 'a' | 'b' | 'c' | 'd') => {
+      // F sits on its own level so a FIXED_30_DAYS time policy applies to F only.
+      const level = await prisma.employeeLevel.create({
+        data: {
+          tenantId,
+          code: `GLD-L-${suffix}`,
+          name: 'Golden level',
+          rank: 1,
+        },
+        select: { id: true },
+      });
+      const levelId = level.id;
+      const mkEmployee = async (key: 'a' | 'b' | 'c' | 'd' | 'e' | 'f') => {
         const e = await prisma.employee.create({
           data: {
             tenantId,
@@ -120,6 +131,7 @@ describeWithDatabase()(
             lastName: key.toUpperCase(),
             phone: '000',
             hireDate: new Date('2024-01-01'),
+            employeeLevelId: key === 'f' ? levelId : undefined,
           },
           select: { id: true },
         });
@@ -129,6 +141,8 @@ describeWithDatabase()(
       await mkEmployee('b');
       await mkEmployee('c');
       await mkEmployee('d');
+      await mkEmployee('e');
+      await mkEmployee('f');
 
       const basic = await prisma.payComponent.create({
         data: {
@@ -196,6 +210,8 @@ describeWithDatabase()(
       await compensation(ids.a, '120000.00', true);
       await compensation(ids.b, '120000.00', true);
       await compensation(ids.c, '80000.00', false);
+      await compensation(ids.e, '120000.00', true);
+      await compensation(ids.f, '100000.00', true, '100000.00', null);
       // D mirrors fixture PK-T14: taxable 75,250.55, exemption 10,000, credit 500, additional 25.
       await compensation(ids.d, '75250.55', true, '75250.55', null);
       await prisma.employeeTaxProfile.create({
@@ -232,6 +248,49 @@ describeWithDatabase()(
         },
       });
 
+      // BUG-4795: E has a half-day leave and a leave that crosses the period start;
+      // F has a 2-day leave under a FIXED_30_DAYS policy.
+      const leaveE = (start: string, end: string, totalDays: string) =>
+        prisma.leaveRequest.create({
+          data: {
+            tenantId,
+            employeeId: ids.e,
+            leaveTypeId: leaveType.id,
+            startDate: new Date(start),
+            endDate: new Date(end),
+            totalDays,
+            status: 'APPROVED',
+          },
+        });
+      await leaveE('2026-01-14', '2026-01-14', '0.5');
+      // 2025-12-30..2026-01-02 is four calendar days, three approved days; two
+      // calendar days fall in January, so 3 * 2 / 4 = 1.5 days are deducted here.
+      await leaveE('2025-12-30', '2026-01-02', '3');
+      await prisma.leaveRequest.create({
+        data: {
+          tenantId,
+          employeeId: ids.f,
+          leaveTypeId: leaveType.id,
+          startDate: new Date('2026-01-20'),
+          endDate: new Date('2026-01-21'),
+          totalDays: '2',
+          status: 'APPROVED',
+        },
+      });
+      await prisma.timePayrollPolicy.create({
+        data: {
+          tenantId,
+          code: `GLD-TP-${suffix}`,
+          name: 'Golden fixed 30',
+          employeeLevelId: levelId,
+          mode: 'ATTENDANCE_ONLY',
+          detectNoShow: false,
+          deductNoShow: false,
+          prorationBasis: 'FIXED_30_DAYS',
+          effectiveFrom: new Date('2025-01-01'),
+        },
+      });
+
       const rule = await prisma.taxRule.create({
         data: {
           tenantId,
@@ -255,6 +314,30 @@ describeWithDatabase()(
           },
         });
       }
+      // BUG-4798: a bracket that ended last year and one that starts next year.
+      // Both overlap the live slabs, so a calculation that ignored bracket dates
+      // would raise INVALID_TAX_BRACKETS or tax at 99% / 77%.
+      await prisma.taxRuleBracket.createMany({
+        data: [
+          {
+            tenantId,
+            taxRuleId: rule.id,
+            sequence: 90,
+            minAmount: '0',
+            maxAmount: '50000',
+            employeeRate: '99',
+            effectiveTo: new Date('2025-12-31'),
+          },
+          {
+            tenantId,
+            taxRuleId: rule.id,
+            sequence: 95,
+            minAmount: '0',
+            employeeRate: '77',
+            effectiveFrom: new Date('2027-01-01'),
+          },
+        ],
+      });
 
       const calendar = await prisma.payrollCalendar.create({
         data: {
@@ -354,7 +437,7 @@ describeWithDatabase()(
     });
 
     it('every employee: persisted line items add up to the persisted totals (payslip invariant)', async () => {
-      for (const key of ['a', 'b', 'c', 'd'] as const) {
+      for (const key of ['a', 'b', 'c', 'd', 'e', 'f'] as const) {
         const re = await lineOf(ids[key]);
         const lines = re.lineItems.map((l) => ({
           category: l.category,
@@ -391,47 +474,73 @@ describeWithDatabase()(
 
     // ---- recorded defects: assert the CORRECT behaviour; pass while it is broken
 
-    it.failing(
-      'DEFECT unpaid leave honours LeaveRequest.totalDays (2 working days, not 4 calendar days)',
-      async () => {
-        const re = await lineOf(ids.b);
-        const leave = re.lineItems.find((l) => l.sourceType === 'LEAVE');
-        const expected = oracle.prorationExpected({
-          base: '120000',
-          divisorDays: 31,
-          days: '2',
-        });
-        expect(leave?.amount.toFixed(2)).toBe(expected.persisted); // 7741.94
-      },
-    );
-
-    it('B: the engine currently deducts calendar overlap days (characterises the defect above)', async () => {
+    it('BUG-4795 unpaid leave honours LeaveRequest.totalDays (2 approved days, not 4 calendar days)', async () => {
       const re = await lineOf(ids.b);
       const leave = re.lineItems.find((l) => l.sourceType === 'LEAVE');
-      const calendarBasis = oracle.prorationExpected({
+      const expected = oracle.prorationExpected({
         base: '120000',
         divisorDays: 31,
-        days: '4',
+        days: '2',
       });
-      expect(leave?.amount.toFixed(2)).toBe(calendarBasis.persisted); // 15483.87
+      expect(leave?.amount.toFixed(2)).toBe(expected.persisted); // 7741.94
     });
 
-    it.failing(
-      'DEFECT base-only compensation (no components) is taxed under an income-tax rule',
-      async () => {
-        const expected = oracle.expectedForScenario({
-          method: 'BRACKET',
-          taxableBase: '80000',
-          brackets: slabs.map((b) => ({
-            min: b.min,
-            max: b.max,
-            employeeRate: b.employeeRate,
-          })),
-        });
-        const re = await lineOf(ids.c);
-        expect(re.totalTaxes.toFixed(2)).toBe(expected.employeePersisted); // 1500.00
-      },
-    );
+    it('BUG-4795 half day, cross-period leave and proration basis follow the oracle', async () => {
+      const e = await lineOf(ids.e);
+      const eLeave = e.lineItems
+        .filter((l) => l.sourceType === 'LEAVE')
+        .map((l) => ({ q: l.quantity?.toString(), a: l.amount.toFixed(2) }))
+        .sort((x, y) => Number(x.q) - Number(y.q));
+      const half = oracle.prorationExpected({
+        base: '120000',
+        divisorDays: 31,
+        days: '0.5',
+      });
+      const cross = oracle.prorationExpected({
+        base: '120000',
+        divisorDays: 31,
+        days: '1.5',
+      });
+      expect(eLeave).toEqual([
+        { q: '0.5', a: half.persisted }, // 1935.48
+        { q: '1.5', a: cross.persisted }, // 5806.45
+      ]);
+      const f = await lineOf(ids.f);
+      const fLeave = f.lineItems.find((l) => l.sourceType === 'LEAVE');
+      const fixed30 = oracle.prorationExpected({
+        base: '100000',
+        divisorDays: 30,
+        days: '2',
+      });
+      expect(fLeave?.amount.toFixed(2)).toBe(fixed30.persisted); // 6666.67
+    });
+
+    it('BUG-4798 bracket effective dates select the slabs in force (expired and future brackets ignored)', async () => {
+      const re = await lineOf(ids.a);
+      expect(re.totalTaxes.toFixed(2)).toBe('5500.00');
+      const invalid = await prisma.payrollException.count({
+        where: {
+          tenantId,
+          payrollRunId: runId,
+          errorType: 'INVALID_TAX_BRACKETS',
+        },
+      });
+      expect(invalid).toBe(0);
+    });
+
+    it('BUG-4793 base-only compensation (no components) is taxed under an income-tax rule', async () => {
+      const expected = oracle.expectedForScenario({
+        method: 'BRACKET',
+        taxableBase: '80000',
+        brackets: slabs.map((b) => ({
+          min: b.min,
+          max: b.max,
+          employeeRate: b.employeeRate,
+        })),
+      });
+      const re = await lineOf(ids.c);
+      expect(re.totalTaxes.toFixed(2)).toBe(expected.employeePersisted); // 1500.00
+    });
 
     it('C: precondition for the defect above: a Base Compensation line exists and is the only earning', async () => {
       const re = await lineOf(ids.c);
@@ -441,15 +550,12 @@ describeWithDatabase()(
       expect(earnings[0].amount.toFixed(2)).toBe('80000.00');
     });
 
-    it.failing(
-      'DEFECT reporting-currency totals include the tax calculated after them (rate 0.5)',
-      async () => {
-        const re = await lineOf(ids.a);
-        // rate 0.5: tax 5,500.00 -> 2,750.00; net 114,500.00 -> 57,250.00
-        expect(re.totalTaxesReporting?.toFixed(2)).toBe('2750.00');
-        expect(re.netPayReporting?.toFixed(2)).toBe('57250.00');
-      },
-    );
+    it('BUG-4794 reporting-currency totals include the tax calculated after them (rate 0.5)', async () => {
+      const re = await lineOf(ids.a);
+      // rate 0.5: tax 5,500.00 -> 2,750.00; net 114,500.00 -> 57,250.00
+      expect(re.totalTaxesReporting?.toFixed(2)).toBe('2750.00');
+      expect(re.netPayReporting?.toFixed(2)).toBe('57250.00');
+    });
 
     it('A: precondition for the reporting defect: rate 0.5 applied, tax exists', async () => {
       const re = await lineOf(ids.a);
