@@ -6,7 +6,7 @@ Every Architect session that has run against this repository, and what it
 owned while it ran. Multiple sessions are expected to be active at once —
 see [`README.md`](README.md) for how they stay out of each other's way.
 
-**Active: 4** · completed: 131
+**Active: 4** · completed: 132
 
 ## Active
 
@@ -21,6 +21,7 @@ see [`README.md`](README.md) for how they stay out of each other's way.
 
 | Session | Task | Title | Status | Branch | Target | Leases | Heartbeat |
 |---|---|---|---|---|---|---|---|
+| [SESSION-0141](../../docs/sessions/SESSION-0141-wp-10-s1-payroll-engine-audit-and-independent-fixtures.md) | — | WP-10.S1 payroll engine audit and independent fixtures | COMPLETE | `agent/dp-wp10` | `develop` | — | 2026-12-20T11:10:32.878Z |
 | [SESSION-0140](../../docs/sessions/SESSION-0140-dp-master-wp-16-s3-and-wp-16-s5-agent-auth-hardening-and-sec.md) | — | DP-MASTER WP-16.S3 and WP-16.S5 agent auth hardening and secure updates | COMPLETE | `agent/dp-wp16-22` | `develop` | — | 2026-12-20T07:29:56.824Z |
 | [SESSION-0136](../../docs/sessions/SESSION-0136-security-validation-of-auth-middleware-skip-timesheet-restri.md) | — | Security validation of auth middleware skip, timesheet-restriction 403 (BUG-4518/3164), DataJob recovery, perf follow-up | COMPLETE | `agent/security-timesheet-datajob-followup` | `develop` | — | 2026-11-21T14:03:32.371Z |
 | [SESSION-0135](../../docs/sessions/SESSION-0135-performance-reliability-and-cost-hardening-audit-111-concept.md) | — | Performance, reliability and cost hardening audit (111 concepts, readiness, DB pool bounds) | COMPLETE | `agent/perf-reliability-hardening` | `develop` | — | 2026-11-21T09:28:08.156Z |
