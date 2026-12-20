@@ -53,13 +53,16 @@ export class WorkRetainersController {
 }
 
 /*
- * Retainer terms, including the allocated value. The value is a commercial figure
- * (ADR-0032: work-intelligence, Enterprise only) and is written only by, and shown
- * only to, a caller holding project-costs.manage / project-costs.read.
+ * Retainer terms (ITEM-0258). Every write is a financial act and needs
+ * project-costs.manage as well as projects.update: terms are never managed through
+ * the general projects privilege. Hours and period are work-management (Growth and
+ * Enterprise). The allocated value, currency and contract reference are commercial
+ * figures (ADR-0032: Enterprise only), refused to a tenant without work-intelligence
+ * in the service, and shown only to a caller holding project-costs.read.
  */
 @Controller('work-retainer-setup')
 @UseGuards(JwtAuthGuard, PermissionsGuard, EntitlementGuard)
-@RequireEntitlement(TENANT_FEATURE_KEYS.WORK_INTELLIGENCE)
+@RequireEntitlement(TENANT_FEATURE_KEYS.WORK_MANAGEMENT)
 export class WorkRetainerSetupController {
   constructor(private readonly service: WorkRetainersService) {}
 
@@ -74,8 +77,8 @@ export class WorkRetainerSetupController {
   }
 
   @Post('projects/:projectId')
-  @Permissions('projects.update')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('projects.update', 'project-costs.manage')
+  @RequirePermission(ENTITY_KEYS.PROJECT_COSTS, 'manage')
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -85,8 +88,8 @@ export class WorkRetainerSetupController {
   }
 
   @Patch('projects/:projectId/:id')
-  @Permissions('projects.update')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('projects.update', 'project-costs.manage')
+  @RequirePermission(ENTITY_KEYS.PROJECT_COSTS, 'manage')
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,
@@ -97,8 +100,8 @@ export class WorkRetainerSetupController {
   }
 
   @Delete('projects/:projectId/:id')
-  @Permissions('projects.update')
-  @RequirePermission(ENTITY_KEYS.PROJECTS, 'write')
+  @Permissions('projects.update', 'project-costs.manage')
+  @RequirePermission(ENTITY_KEYS.PROJECT_COSTS, 'manage')
   remove(
     @CurrentUser() user: AuthenticatedUser,
     @Param('projectId', new ParseUUIDPipe()) projectId: string,

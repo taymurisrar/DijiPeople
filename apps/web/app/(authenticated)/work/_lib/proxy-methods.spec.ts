@@ -35,6 +35,8 @@ const NEEDED: Record<string, string[]> = {
   "work-planning": ["GET"],
   // GET retainer hours consumption (a read).
   "work-retainers": ["GET"],
+  // GET a project's retainers, POST create, PATCH edit, DELETE remove.
+  "work-retainer-setup": ["GET", "POST", "PATCH", "DELETE"],
   // GET skills, POST record/verify/revoke, PATCH edit, DELETE remove.
   "employee-skills": ["GET", "POST", "PATCH", "DELETE"],
   // GET the grid, PUT assign a day, DELETE clear it back to the pattern.

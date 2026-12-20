@@ -89,17 +89,26 @@ function calendarDate(value: string, field: string): Date {
   return parsed;
 }
 
-export function assertCanWriteSkills(user: AuthenticatedUser) {
+/**
+ * Whether this caller's employee-write reach is wider than their own record. The screen
+ * reads it as a server-derived flag instead of guessing from the employees.update key,
+ * which an employee holds for editing their own profile.
+ */
+export function canWriteSkills(user: AuthenticatedUser): boolean {
   const level = resolveEffectiveAccessLevel(
     user,
     ENTITY_KEYS.EMPLOYEES,
     SecurityPrivilege.WRITE,
   );
-  if (
+  return !(
     level === SecurityAccessLevel.NONE ||
     level === SecurityAccessLevel.SELF ||
     level === SecurityAccessLevel.USER
-  ) {
+  );
+}
+
+export function assertCanWriteSkills(user: AuthenticatedUser) {
+  if (!canWriteSkills(user)) {
     throw new ForbiddenException({
       code: 'EMPLOYEE_SKILLS_WRITE_REACH_REQUIRED',
       message: 'Skills are recorded by someone who manages the person.',
@@ -158,7 +167,8 @@ export class EmployeeSkillsService {
       orderBy: [{ skill: 'asc' }, { effectiveFrom: 'desc' }],
       take: 500,
     });
-    return { skills: rows.map(present) };
+    // canManage is derived here, from the caller reach on people, never from the client.
+    return { skills: rows.map(present), canManage: canWriteSkills(user) };
   }
 
   async create(user: AuthenticatedUser, dto: CreateEmployeeSkillDto) {

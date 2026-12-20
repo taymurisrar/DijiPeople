@@ -41,6 +41,7 @@ export async function workRequest<T>(
     | "work-labor-cost"
     | "work-planning"
     | "work-retainers"
+    | "work-retainer-setup"
     | "employee-skills"
     | "contributions"
     | "daily-updates",

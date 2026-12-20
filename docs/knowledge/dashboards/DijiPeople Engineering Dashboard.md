@@ -13,7 +13,7 @@
 | Blocked | 4 |
 | Awaiting a product decision | 18 |
 | Deferred | 128 |
-| Completed | 450 |
+| Completed | 451 |
 | Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
@@ -95,7 +95,7 @@
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
 | [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
-| [[ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and|ITEM-0258]] | Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy | PRODUCT_DECISION | LOW | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
+| [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] | Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model | PRODUCT_DECISION | LOW | PRODUCT_DECISION | — | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
 | [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] | Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint | FOLLOW_UP | — | PRODUCT_DECISION | platform-monitoring | PRODUCT_DECISION |
 | [[ITEM-0223-decide-which-lifecycle-events-the-platform-must-emit-to-the-|ITEM-0223]] | Decide which lifecycle events the platform must emit to the Events stream | PRODUCT_DECISION | — | PRODUCT_DECISION | platform-events | PRODUCT_DECISION |
@@ -939,7 +939,7 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 602 |
-| Backlog items | 258 |
+| Backlog items | 259 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |

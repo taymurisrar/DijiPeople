@@ -4,8 +4,10 @@ import {
   IsInt,
   IsNumber,
   IsOptional,
+  IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { MAX_RATE_PER_HOUR } from '../labor-rate-math';
@@ -70,6 +72,15 @@ export class CreateRetainerDto {
   @Matches(/^[A-Z]{3}$/)
   currency?: string;
 
+  /** The customer contract this retainer is billed under; a reference, <=120 chars. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MaxLength(120)
+  contractReference?: string;
+
   @IsOptional()
   @IsIn(RETAINER_CARRY_OVERS as unknown as string[])
   carryOver?: (typeof RETAINER_CARRY_OVERS)[number];
@@ -101,6 +112,15 @@ export class UpdateRetainerDto {
   @Transform(upper)
   @Matches(/^[A-Z]{3}$/)
   currency?: string;
+
+  /** The customer contract this retainer is billed under; a reference, <=120 chars. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MaxLength(120)
+  contractReference?: string;
 
   @IsOptional()
   @IsIn(RETAINER_CARRY_OVERS as unknown as string[])

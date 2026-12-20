@@ -16,13 +16,15 @@ import { openWeb, signInToWeb, tenantUrl, type TenantTarget } from './web-sessio
  * `E2E_WEB_PASSWORD` and the suite skips, loudly, when it is absent.
  */
 
-export type WorkRole = 'employee' | 'manager' | 'hr' | 'ceo';
+export type WorkRole = 'employee' | 'manager' | 'hr' | 'ceo' | 'admin';
 
 const DEFAULT_EMAILS: Record<WorkRole, string> = {
   employee: 'employee@dijipeople.local',
   manager: 'manager@dijipeople.local',
   hr: 'hr@dijipeople.local',
   ceo: 'ceo@dijipeople.local',
+  // The tenant system administrator: the only demo role that manages project costs.
+  admin: 'system-admin@dijipeople.local',
 };
 
 export function workTenant(): TenantTarget | null {

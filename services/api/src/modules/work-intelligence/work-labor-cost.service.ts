@@ -14,7 +14,13 @@ import {
 import type { LaborCostQueryDto } from './dto/work-intelligence.dto';
 import { costOf, marginOf, type RateWindow } from './labor-rate-math';
 import { reconcileEvidence } from './utilization-math';
-import { premiumForDay, type DayKind } from './overtime-premium-math';
+import {
+  capBucket,
+  capMinutes,
+  premiumForDay,
+  windowHoldsWholeBuckets,
+  type DayKind,
+} from './overtime-premium-math';
 import { computeOvertime, moneyBudget } from './work-planning-math';
 import { periodBounds } from './retainer-math';
 import { WorkRetainersService } from './work-retainers.service';
@@ -156,7 +162,11 @@ export class WorkLaborCostService {
         normalOtMultiplier: true,
         weekendOtMultiplier: true,
         holidayOtMultiplier: true,
+        nightOtMultiplier: true,
         minimumOtMinutes: true,
+        maximumOtHours: true,
+        roundToMinutes: true,
+        calculationPeriod: true,
         effectiveFrom: true,
         effectiveTo: true,
       },
@@ -167,6 +177,8 @@ export class WorkLaborCostService {
       : null;
     const premiumEquivalent = new Map<string, Record<string, Prisma.Decimal>>();
     let premiumAppliedMinutes = new Prisma.Decimal(0);
+    // A weekly or monthly cap is counted only over the days this window holds.
+    let capWindowPartial = false;
 
     const costMinutes = new Map<string, Record<string, number>>();
     const billableMinutes = new Map<string, Record<string, number>>();
@@ -215,9 +227,11 @@ export class WorkLaborCostService {
           }
         }
         if (own?.overtimeEligible) {
+          // Premium minutes already paid per cap bucket, so a cap spans days and the
+          // days are walked in order whether or not this project worked on them.
+          const usedInBucket = new Map<string, number>();
           for (const [d, o] of Object.entries(overtime.byDay)) {
             const projectMinutes = projectByDay[d] ?? 0;
-            if (projectMinutes <= 0) continue;
             const policy = policies
               .filter(
                 (p) =>
@@ -233,7 +247,20 @@ export class WorkLaborCostService {
               ? 'HOLIDAY'
               : net.netByDay[d] === undefined
                 ? 'WEEKEND'
-                : 'NORMAL';
+                : attendance.isNightShift
+                  ? 'NIGHT'
+                  : 'NORMAL';
+            const bucket = capBucket(d, policy.calculationPeriod);
+            if (
+              capMinutes(policy) !== null &&
+              !windowHoldsWholeBuckets(
+                day10(period.from),
+                day10(period.to),
+                policy.calculationPeriod,
+              )
+            ) {
+              capWindowPartial = true;
+            }
             const result = premiumForDay({
               overtimeMinutes: o.overtimeMinutes,
               approvedOvertimeMinutes: attendance.approvedOvertimeMinutes,
@@ -241,7 +268,12 @@ export class WorkLaborCostService {
               personRecognisedMinutes: o.recognisedMinutes,
               policy,
               dayKind,
+              usedInBucketMinutes: usedInBucket.get(bucket) ?? 0,
             });
+            usedInBucket.set(
+              bucket,
+              (usedInBucket.get(bucket) ?? 0) + result.eligibleMinutes,
+            );
             if (result.extraEquivalentMinutes.gt(0)) {
               const byDay = premiumEquivalent.get(id) ?? {};
               byDay[d] = (byDay[d] ?? new Prisma.Decimal(0)).plus(
@@ -348,6 +380,9 @@ export class WorkLaborCostService {
           appliedMinutes: Number(premiumAppliedMinutes.toFixed(2)),
           byCurrency: cost.overtimePremium,
           basis: 'ELIGIBLE_APPROVED_OVERTIME_ONLY_INCREMENT_OVER_BASE_RATE',
+          // True when a weekly or monthly cap was counted over a window that does not
+          // hold the whole week or month, so earlier or later days were not seen.
+          capWindowPartial,
         },
       },
       billable: {
@@ -423,6 +458,7 @@ export class WorkLaborCostService {
             attendanceDate: true,
             approvedOvertimeMinutes: true,
             isHoliday: true,
+            shiftTemplate: { select: { isNightShift: true } },
           },
           take: 20_000,
         }),
@@ -447,6 +483,7 @@ export class WorkLaborCostService {
           {
             approvedOvertimeMinutes: d.approvedOvertimeMinutes,
             isHoliday: d.isHoliday,
+            isNightShift: d.shiftTemplate?.isNightShift === true,
           },
         ]),
       ),

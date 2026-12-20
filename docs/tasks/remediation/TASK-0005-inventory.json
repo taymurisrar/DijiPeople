@@ -6,7 +6,7 @@
   "discovery_source_head": "00511803ebb0e1343ff35535996df1af98c95834",
   "reconciliation_base_head": "d919e1aab71807e6c6df972ebe09226660aac614",
   "inventory_summary": {
-    "total_records": 860,
+    "total_records": 861,
     "bugs": 118,
     "backlog_items": 76,
     "open_bucket": 4,
@@ -37611,14 +37611,14 @@
       "title": "Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy",
       "severity": "LOW",
       "priority": "P2",
-      "current_status": "PRODUCT_DECISION",
-      "architect_disposition": "PRODUCT_DECISION",
+      "current_status": "DONE",
+      "architect_disposition": "DONE",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md",
         "provenance": "QA_RUN",
         "detected_in_sha": "",
         "created_at": "2026-12-19",
-        "updated_at": "2026-12-19",
+        "updated_at": "2026-12-20",
         "resolved_at": ""
       },
       "affected_modules": [
@@ -37632,6 +37632,40 @@
           "apps/web/app/(authenticated)/work"
         ],
         "verification_scope": "See docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md — Evidence, Reproduction and Acceptance Criteria."
+      },
+      "dependencies": {
+        "record_ids": [],
+        "note": ""
+      },
+      "related_bugs": [],
+      "related_backlog": [],
+      "active_session_conflict": "NONE",
+      "owner_decision_required": "NO",
+      "verification_result": "NOT_VERIFIED"
+    },
+    {
+      "record_id": "ITEM-0259",
+      "type": "PRODUCT_DECISION",
+      "title": "Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model",
+      "severity": "LOW",
+      "priority": "P2",
+      "current_status": "PRODUCT_DECISION",
+      "architect_disposition": "PRODUCT_DECISION",
+      "source": {
+        "record_path": "docs/backlog/items/ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont.md",
+        "provenance": "ARCHITECT",
+        "detected_in_sha": "",
+        "created_at": "2026-12-19",
+        "updated_at": "2026-12-19",
+        "resolved_at": ""
+      },
+      "affected_modules": [],
+      "regressions": [],
+      "qa_scenarios": [],
+      "test_plan": [],
+      "current_evidence": {
+        "paths": [],
+        "verification_scope": "See docs/backlog/items/ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont.md — Evidence, Reproduction and Acceptance Criteria."
       },
       "dependencies": {
         "record_ids": [],
