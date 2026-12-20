@@ -1147,6 +1147,15 @@
       "classifiedBy": "DP-MASTER WP-38.S3"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/skill-requirements.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A requirement is archived and restored, never deleted, so the audit trail and past matrices stay explainable (WP-12.S2)."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S2"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/skills.controller.ts",
       "type": "action",
       "requires": [],

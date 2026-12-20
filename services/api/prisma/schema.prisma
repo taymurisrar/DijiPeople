@@ -2428,6 +2428,7 @@ model Tenant {
   skillProficiencyScale                  SkillProficiencyScale?
   skillMappingBatches                    SkillMappingBatch[]
   projectRetainers                       ProjectRetainer[]
+  skillRequirements                      SkillRequirement[]
 
   @@index([status])
   @@index([slug])
@@ -17222,6 +17223,7 @@ model SkillDefinition {
   tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   employeeSkills EmployeeSkill[]
   mappingBatches SkillMappingBatch[]
+  requirements   SkillRequirement[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -17259,6 +17261,41 @@ model SkillMappingBatch {
 
   @@index([tenantId])
   @@index([tenantId, skillId])
+}
+
+/// WP-12.S2: what a requirement is attached to. `targetId` names an EmployeeLevel, a
+/// Designation (job title) or a WorkProfile of the same tenant; it is checked on write
+/// because the three tables cannot share one foreign key.
+enum SkillRequirementTarget {
+  EMPLOYEE_LEVEL
+  JOB_TITLE
+  WORK_PROFILE
+}
+
+/// WP-12.S2: a skill that a level, job title or work profile needs, at a minimum scale
+/// rank. Mandatory requirements start to count as missing only after `graceDays` from the
+/// later of the requirement's start and the person's hire date. Archived, never deleted.
+model SkillRequirement {
+  id          String                 @id @default(uuid())
+  tenantId    String
+  skillId     String
+  targetType  SkillRequirementTarget
+  targetId    String
+  minRank     Int
+  isMandatory Boolean                @default(true)
+  graceDays   Int                    @default(0)
+  isArchived  Boolean                @default(false)
+  archivedAt  DateTime?
+  createdById String?
+  updatedById String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  definition  SkillDefinition        @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, skillId, targetType, targetId])
+  @@index([tenantId])
+  @@index([tenantId, targetType, targetId])
 }
 
 enum RetainerPeriod {

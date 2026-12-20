@@ -1,4 +1,8 @@
 import {
+  buildRequirementPayload,
+  describeCell,
+  matrixQuery,
+  type MatrixCell,
   buildCreateSkillPayload,
   buildDefinitionPayload,
   buildScalePayload,
@@ -108,5 +112,71 @@ describe("buildScalePayload", () => {
       message: "A higher level cannot map to a lower proficiency.",
     });
     expect(buildScalePayload([rows[0]]).ok).toBe(false);
+  });
+});
+
+describe("buildRequirementPayload", () => {
+  const form = {
+    skillId: "d1",
+    targetType: "EMPLOYEE_LEVEL",
+    targetId: "l1",
+    minRank: "3",
+    isMandatory: true,
+    graceDays: "",
+  };
+  it("defaults an empty grace period to zero", () => {
+    expect(buildRequirementPayload(form)).toEqual({
+      ok: true,
+      payload: {
+        skillId: "d1",
+        targetType: "EMPLOYEE_LEVEL",
+        targetId: "l1",
+        minRank: 3,
+        isMandatory: true,
+        graceDays: 0,
+      },
+    });
+  });
+  it.each([
+    [{ skillId: "" }, "Choose a skill."],
+    [{ targetType: "" }, "Choose what the requirement applies to."],
+    [{ targetId: "" }, "Choose the level, job title or work profile."],
+    [{ minRank: "" }, "Choose the minimum level."],
+    [{ graceDays: "400" }, "The grace period is 0 to 365 days."],
+    [{ graceDays: "1.5" }, "The grace period is 0 to 365 days."],
+  ])("refuses %j", (change, message) => {
+    expect(buildRequirementPayload({ ...form, ...change })).toEqual({ ok: false, message });
+  });
+});
+
+describe("describeCell and matrixQuery", () => {
+  const cell: MatrixCell = {
+    requirementId: "r1",
+    skillId: "d1",
+    skillName: "Python",
+    isMandatory: true,
+    minRank: 3,
+    minLabel: "Competent",
+    heldRank: 2,
+    heldLabel: "Basic",
+    verified: true,
+    status: "BELOW",
+    gap: 1,
+    graceEndsOn: "2026-01-01",
+  };
+  it("never reads a missing record as a zero level", () => {
+    expect(describeCell(cell)).toBe("Below: Basic, 1 short (needs Competent)");
+    expect(describeCell({ ...cell, status: "MISSING", heldRank: null, heldLabel: "", gap: null })).toBe(
+      "Missing: no record (needs Competent)",
+    );
+    expect(describeCell({ ...cell, status: "UNAVAILABLE", heldRank: null, heldLabel: "", gap: null })).toBe(
+      "Unavailable: no record yet (needs Competent)",
+    );
+    expect(describeCell({ ...cell, status: "MET", gap: 0 })).toBe("Met: Basic (needs Competent)");
+  });
+  it("leaves empty filters out of the query", () => {
+    expect(
+      matrixQuery({ employeeLevelId: "", designationId: "t1", teamId: "", page: 2, pageSize: 25 }),
+    ).toBe("?designationId=t1&page=2&pageSize=25");
   });
 });

@@ -201,3 +201,158 @@ export function buildScalePayload(
     },
   };
 }
+
+/* ------------------------------------------------------------------ WP-12.S2 */
+
+export const REQUIREMENT_TARGET_LABELS = {
+  EMPLOYEE_LEVEL: "Level",
+  JOB_TITLE: "Job title",
+  WORK_PROFILE: "Work profile",
+} as const;
+export type RequirementTargetType = keyof typeof REQUIREMENT_TARGET_LABELS;
+
+export type SkillRequirement = {
+  id: string;
+  skillId: string;
+  skillName: string;
+  targetType: RequirementTargetType;
+  targetId: string;
+  targetName: string | null;
+  minRank: number;
+  minLabel: string;
+  isMandatory: boolean;
+  graceDays: number;
+  isArchived: boolean;
+};
+
+export type SkillRequirementList = {
+  requirements: SkillRequirement[];
+  scale: ScaleLevel[];
+  canManage: boolean;
+};
+
+export type GapStatus = "MET" | "BELOW" | "MISSING" | "UNAVAILABLE";
+
+export const GAP_STATUS_LABELS: Record<GapStatus, string> = {
+  MET: "Met",
+  BELOW: "Below",
+  MISSING: "Missing",
+  UNAVAILABLE: "Unavailable",
+};
+
+export type MatrixCell = {
+  requirementId: string;
+  skillId: string;
+  skillName: string;
+  isMandatory: boolean;
+  minRank: number;
+  minLabel: string;
+  heldRank: number | null;
+  heldLabel: string;
+  verified: boolean | null;
+  status: GapStatus;
+  gap: number | null;
+  graceEndsOn: string;
+};
+
+export type MatrixRow = {
+  employeeId: string;
+  name: string;
+  requirements: MatrixCell[];
+  summary: { met: number; below: number; missing: number; unavailable: number };
+};
+
+export type SkillMatrix = {
+  rows: MatrixRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  outOfScopeCount: number;
+  scale: ScaleLevel[];
+};
+
+/** How one requirement reads for one person; an unknown level is never shown as zero. */
+export function describeCell(cell: MatrixCell): string {
+  const need = `needs ${cell.minLabel}`;
+  switch (cell.status) {
+    case "MET":
+      return `${GAP_STATUS_LABELS.MET}: ${cell.heldLabel} (${need})`;
+    case "BELOW":
+      return `${GAP_STATUS_LABELS.BELOW}: ${cell.heldLabel}, ${cell.gap} short (${need})`;
+    case "MISSING":
+      return `${GAP_STATUS_LABELS.MISSING}: no record (${need})`;
+    default:
+      return `${GAP_STATUS_LABELS.UNAVAILABLE}: no record yet (${need})`;
+  }
+}
+
+export function matrixQuery(input: {
+  employeeLevelId: string;
+  designationId: string;
+  teamId: string;
+  page: number;
+  pageSize: number;
+}): string {
+  const params = new URLSearchParams();
+  if (input.employeeLevelId) params.set("employeeLevelId", input.employeeLevelId);
+  if (input.designationId) params.set("designationId", input.designationId);
+  if (input.teamId) params.set("teamId", input.teamId);
+  params.set("page", String(input.page));
+  params.set("pageSize", String(input.pageSize));
+  return `?${params.toString()}`;
+}
+
+export function buildRequirementPayload(form: {
+  skillId: string;
+  targetType: string;
+  targetId: string;
+  minRank: string;
+  isMandatory: boolean;
+  graceDays: string;
+}): Built<{
+  skillId: string;
+  targetType: RequirementTargetType;
+  targetId: string;
+  minRank: number;
+  isMandatory: boolean;
+  graceDays: number;
+}> {
+  if (!form.skillId) return { ok: false, message: "Choose a skill." };
+  if (!(form.targetType in REQUIREMENT_TARGET_LABELS)) {
+    return { ok: false, message: "Choose what the requirement applies to." };
+  }
+  if (!form.targetId) return { ok: false, message: "Choose the level, job title or work profile." };
+  const minRank = Number(form.minRank);
+  if (!Number.isInteger(minRank) || minRank < 1) {
+    return { ok: false, message: "Choose the minimum level." };
+  }
+  const graceDays = form.graceDays.trim() === "" ? 0 : Number(form.graceDays);
+  if (!Number.isInteger(graceDays) || graceDays < 0 || graceDays > 365) {
+    return { ok: false, message: "The grace period is 0 to 365 days." };
+  }
+  return {
+    ok: true,
+    payload: {
+      skillId: form.skillId,
+      targetType: form.targetType as RequirementTargetType,
+      targetId: form.targetId,
+      minRank,
+      isMandatory: form.isMandatory,
+      graceDays,
+    },
+  };
+}
+
+/** Triggers a browser download of text the API produced; nothing is stored. */
+export function csvDownload(filename: string, csv: string) {
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+export type LookupChoice = { id: string; name: string };

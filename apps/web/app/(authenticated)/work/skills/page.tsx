@@ -37,6 +37,10 @@ export default async function SkillsPage() {
             <Link className="text-accent underline" href="/work/skills/catalogue">
               Skill catalogue
             </Link>
+            {" | "}
+            <Link className="text-accent underline" href="/work/skills/matrix">
+              Skills matrix
+            </Link>
           </p>
         ) : null}
       </section>

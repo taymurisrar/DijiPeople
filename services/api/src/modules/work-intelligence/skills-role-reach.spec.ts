@@ -1,6 +1,7 @@
 import { ROLE_KEYS } from '../../common/constants/rbac-matrix';
 import { roleCanReach } from '../../common/testing/provisioned-role-user';
 import { EmployeeSkillsController } from './employee-skills.controller';
+import { SkillRequirementsController } from './skill-requirements.controller';
 import { SkillsController } from './skills.controller';
 
 /*
@@ -46,5 +47,41 @@ describe('skills catalogue role reach', () => {
         roleCanReach(role, EmployeeSkillsController, 'update'),
       );
     }
+  });
+
+  it('requirements and the matrix are readable by every role; writes are for catalogue managers', () => {
+    for (const h of ['list', 'matrix']) {
+      for (const role of ALL_ROLES) {
+        expect({
+          h,
+          role,
+          ok: roleCanReach(role, SkillRequirementsController, h),
+        }).toEqual({ h, role, ok: true });
+      }
+    }
+    for (const h of ['create', 'update', 'archive', 'restore']) {
+      for (const role of ALL_ROLES) {
+        expect({
+          h,
+          role,
+          ok: roleCanReach(role, SkillRequirementsController, h),
+        }).toEqual({ h, role, ok: MANAGERS.includes(role) });
+      }
+    }
+  });
+
+  it('the matrix export also needs employees.export, so it is narrower than the matrix', () => {
+    const exporters = ALL_ROLES.filter((role) =>
+      roleCanReach(role, SkillRequirementsController, 'exportMatrix'),
+    );
+    for (const role of exporters) {
+      expect(roleCanReach(role, SkillRequirementsController, 'matrix')).toBe(
+        true,
+      );
+    }
+    expect(exporters).toEqual(
+      expect.arrayContaining([ROLE_KEYS.GLOBAL_ADMIN, ROLE_KEYS.HR]),
+    );
+    expect(exporters).not.toContain(ROLE_KEYS.EMPLOYEE);
   });
 });

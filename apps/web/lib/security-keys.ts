@@ -97,6 +97,7 @@ export const PERMISSION_KEYS = {
   EMPLOYEES_CREATE: "employees.create",
   EMPLOYEES_UPDATE: "employees.update",
   EMPLOYEES_TERMINATE: "employees.terminate",
+  EMPLOYEES_EXPORT: "employees.export",
 
   HIERARCHY_READ: "hierarchy.read",
   HIERARCHY_UPDATE: "hierarchy.update",

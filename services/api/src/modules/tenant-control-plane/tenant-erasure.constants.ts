@@ -474,6 +474,7 @@ export const TENANT_ERASURE_DELETE_ORDER: string[] = [
   'digestRun',
   'digestSubscription',
   'laborRate',
+  'skillRequirement',
   'skillMappingBatch',
   'employeeSkill',
   'skillDefinition',

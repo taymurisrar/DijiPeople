@@ -25,7 +25,7 @@ VERIFIED_AGAINST_SHA: 37f3f6fe
 
 ## Scope
 
-The tenant skill catalogue (`/skills`), the per-tenant proficiency scale, skills held by people (`/employee-skills`, linked to a definition) and the audited, reversible mapping of legacy free-text skills, in the work-intelligence module with screens `/work/skills` and `/work/skills/catalogue`. Excludes requirements by role or level, the matrix and gap view (WP-12.S2), courses and certifications (later slices).
+Skill requirements by level, job title or work profile (`/skill-requirements`) with the skills matrix, gap view and CSV export, screen `/work/skills/matrix` (WP-12.S2). The tenant skill catalogue (`/skills`), the per-tenant proficiency scale, skills held by people (`/employee-skills`, linked to a definition) and the audited, reversible mapping of legacy free-text skills, in the work-intelligence module with screens `/work/skills` and `/work/skills/catalogue`. Excludes courses and certifications (later slices).
 
 ## Risks
 
@@ -37,7 +37,7 @@ Tenant with WORK_MANAGEMENT; demo roles employee, manager, hr, admin; keys skill
 
 ## Test Types
 
-UNIT (skill-scale, role reach on the nine system roles, web helpers); API e2e on a real database (skills-catalogue.e2e-spec, 16 tests; permission-propagation existing-tenant backfill); entitlement wiring and enforce specs; BROWSER_E2E (Flow AD, 7 tests, isolated stack). No load test.
+UNIT (skill-scale, role reach on the nine system roles, web helpers); API e2e on a real database (skills-catalogue.e2e-spec, 16 tests; permission-propagation existing-tenant backfill); entitlement wiring and enforce specs; skill-requirements.e2e-spec (12 tests, 12 mutations killed); BROWSER_E2E (Flow AD, 7 tests; Flow AE, 6 tests, isolated stack, twice consecutively). No load test.
 
 ## Data Requirements
 
@@ -71,6 +71,6 @@ Scenario QA-TENANT-074. No REG entry: no defect in delivered code was found. Dur
 
 ## Related
 
-- Scenarios — [[QA-TENANT-074]]
+- Scenarios — [[QA-TENANT-074]], [[QA-TENANT-075]]
 
 <!-- GRAPH:END -->
