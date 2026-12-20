@@ -9,6 +9,8 @@ import { SkillsController } from './skills.controller';
 import { SkillsService } from './skills.service';
 import { SkillRequirementsController } from './skill-requirements.controller';
 import { SkillRequirementsService } from './skill-requirements.service';
+import { TrainingCoursesController } from './training-courses.controller';
+import { TrainingCoursesService } from './training-courses.service';
 import {
   WorkRetainerSetupController,
   WorkRetainersController,
@@ -41,6 +43,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     EmployeeSkillsController,
     SkillsController,
     SkillRequirementsController,
+    TrainingCoursesController,
   ],
   providers: [
     WorkUtilizationService,
@@ -51,6 +54,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     EmployeeSkillsService,
     SkillsService,
     SkillRequirementsService,
+    TrainingCoursesService,
     WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).

@@ -1156,6 +1156,15 @@
       "classifiedBy": "DP-MASTER WP-12.S2"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/training-courses.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A course is archived and restored, never deleted: assignments pin the version they took and the audit trail names it. A published version is immutable and a revision is a new version (WP-12.S3)."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S3"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/skills.controller.ts",
       "type": "action",
       "requires": [],

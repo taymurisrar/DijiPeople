@@ -2425,6 +2425,10 @@ model Tenant {
   userMfaRecoveryCodes                   UserMfaRecoveryCode[]
   employeeSkills                         EmployeeSkill[]
   skillDefinitions                       SkillDefinition[]
+  trainingCourses                        TrainingCourse[]
+  trainingCourseVersions                 TrainingCourseVersion[]
+  trainingContentItems                   TrainingContentItem[]
+  trainingVersionSkills                  TrainingVersionSkill[]
   skillProficiencyScale                  SkillProficiencyScale?
   skillMappingBatches                    SkillMappingBatch[]
   projectRetainers                       ProjectRetainer[]
@@ -7605,6 +7609,7 @@ model Document {
   payslips                Payslip[]             @relation("PayslipDocument")
   payrollBankExports      PayrollBankExport[]   @relation("PayrollBankExportDocument")
   links                   DocumentLink[]
+  trainingContent         TrainingContentItem[]
   versions                DocumentVersion[]
   receiptClaimLineItems   ClaimLineItem[]
 
@@ -17208,22 +17213,23 @@ model EmployeeSkill {
 /// EmployeeSkill.skill and project requiredSkills text are matched against. Archived,
 /// never deleted: held skills keep pointing at it.
 model SkillDefinition {
-  id             String              @id @default(uuid())
-  tenantId       String
-  key            String
-  name           String
-  category       String?
-  description    String?
-  isArchived     Boolean             @default(false)
-  archivedAt     DateTime?
-  createdById    String?
-  updatedById    String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  employeeSkills EmployeeSkill[]
-  mappingBatches SkillMappingBatch[]
-  requirements   SkillRequirement[]
+  id               String                 @id @default(uuid())
+  tenantId         String
+  key              String
+  name             String
+  category         String?
+  description      String?
+  isArchived       Boolean                @default(false)
+  archivedAt       DateTime?
+  createdById      String?
+  updatedById      String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  tenant           Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employeeSkills   EmployeeSkill[]
+  mappingBatches   SkillMappingBatch[]
+  requirements     SkillRequirement[]
+  trainingOutcomes TrainingVersionSkill[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -17296,6 +17302,112 @@ model SkillRequirement {
   @@unique([tenantId, skillId, targetType, targetId])
   @@index([tenantId])
   @@index([tenantId, targetType, targetId])
+}
+
+/// WP-12.S3: a training course. Content never lives on the course itself; every change is a
+/// new TrainingCourseVersion and a published version is immutable, so an assignment pinned to
+/// version 1 keeps teaching version 1. `publishedVersionId` is the version new assignments take.
+/// Archived, never deleted.
+model TrainingCourse {
+  id                 String                  @id @default(uuid())
+  tenantId           String
+  key                String
+  category           String?
+  isArchived         Boolean                 @default(false)
+  archivedAt         DateTime?
+  publishedVersionId String?                 @unique
+  createdById        String?
+  updatedById        String?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  tenant             Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions           TrainingCourseVersion[] @relation("TrainingCourseVersions")
+  publishedVersion   TrainingCourseVersion?  @relation("TrainingCoursePublished", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, isArchived])
+}
+
+enum TrainingVersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// WP-12.S3: one version of a course. Audience arrays are empty for "everyone"; a non-empty
+/// dimension matches an employee holding any of its values and the dimensions are alternatives.
+model TrainingCourseVersion {
+  id                  String                 @id @default(uuid())
+  tenantId            String
+  courseId            String
+  versionNumber       Int
+  status              TrainingVersionStatus  @default(DRAFT)
+  title               String
+  summary             String?
+  durationMinutes     Int?
+  audienceRoleKeys    String[]               @default([])
+  audienceLevelIds    String[]               @default([])
+  audienceTeamIds     String[]               @default([])
+  audienceLocationIds String[]               @default([])
+  publishedAt         DateTime?
+  publishedById       String?
+  createdById         String?
+  updatedById         String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  tenant              Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course              TrainingCourse         @relation("TrainingCourseVersions", fields: [courseId], references: [id], onDelete: Cascade)
+  publishedFor        TrainingCourse?        @relation("TrainingCoursePublished")
+  content             TrainingContentItem[]
+  skillOutcomes       TrainingVersionSkill[]
+
+  @@unique([courseId, versionNumber])
+  @@index([tenantId])
+  @@index([tenantId, courseId])
+}
+
+enum TrainingContentKind {
+  DOCUMENT
+  VIDEO_LINK
+  EXTERNAL_LINK
+}
+
+/// WP-12.S3: an ordered item of a version. A file is only ever a reference to a Document of
+/// the documents module; video and external material are https links. No paid LMS, no copy.
+model TrainingContentItem {
+  id         String                @id @default(uuid())
+  tenantId   String
+  versionId  String
+  position   Int
+  kind       TrainingContentKind
+  title      String
+  documentId String?
+  url        String?
+  createdAt  DateTime              @default(now())
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version    TrainingCourseVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  document   Document?             @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, position])
+  @@index([tenantId])
+  @@index([tenantId, versionId])
+  @@index([tenantId, documentId])
+}
+
+/// WP-12.S3: the skill a version teaches, at the scale rank it aims to reach.
+model TrainingVersionSkill {
+  id         String                @id @default(uuid())
+  tenantId   String
+  versionId  String
+  skillId    String
+  targetRank Int
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version    TrainingCourseVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  definition SkillDefinition       @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, skillId])
+  @@index([tenantId])
+  @@index([tenantId, skillId])
 }
 
 enum RetainerPeriod {

@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 563** · automated: 471 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 564** · automated: 472 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -561,6 +561,7 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-TENANT-072](../../../docs/qa/scenarios/QA-TENANT-072-the-ten-highest-traffic-tenant-screens-pass-axe-at-390-768-a.md) | The ten highest-traffic tenant screens pass axe at 390, 768 and 1280 px with no sideways scroll and no console error | settings | E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ac-workspace-and-ui-baseline.spec.ts` | — | — |
 | [QA-TENANT-074](../../../docs/qa/scenarios/QA-TENANT-074-a-skill-catalogue-is-per-tenant-held-skills-point-at-it-nobo.md) | A skill catalogue is per tenant, held skills point at it, nobody verifies their own, and a legacy mapping reverses exactly | work-skills | E2E | HIGH | AUTOMATED | `services/api/test/skills-catalogue.e2e-spec.ts` | — | — |
 | [QA-TENANT-075](../../../docs/qa/scenarios/QA-TENANT-075-a-requirement-is-checked-against-held-skills-with-a-hand-cal.md) | A requirement is checked against held skills with a hand-calculated gap, reach limits who is shown, and export needs employees.export | work-skills | E2E | HIGH | AUTOMATED | `services/api/test/skill-requirements.e2e-spec.ts` | — | — |
+| [QA-TENANT-076](../../../docs/qa/scenarios/QA-TENANT-076-a-training-course-version-is-immutable-once-published-audien.md) | A training course version is immutable once published, audience targeting hides a course without a leak, and the catalogue is tenant-isolated | work-training | E2E | HIGH | AUTOMATED | `services/api/test/training-courses.e2e-spec.ts` | — | — |
 | [QA-UI-001](../../../docs/qa/scenarios/QA-UI-001-admin-lookup-controls-are-keyboard-operable-and-expose-no-ne.md) | Admin lookup controls are keyboard-operable and expose no nested-interactive listbox | platform-admin | MANUAL_VISUAL | MEDIUM | MANUAL | `apps/admin/lib/a11y/listbox-navigation.spec.ts` | BUG-3377 | REG-418 |
 | [QA-UNIT-001](../../../docs/qa/scenarios/QA-UNIT-001-growth-demo-user-correctable-failures-are-prevented-client-s.md) | Growth demo: user-correctable failures are prevented client-side and not queued as incidents | growth-demo | UNIT | HIGH | AUTOMATED | `services/api/src/modules/error-logs/expected-protocol-outcome.spec.ts` | BUG-4427, BUG-4428, BUG-4429 | REG-686, REG-687, REG-688 |
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |

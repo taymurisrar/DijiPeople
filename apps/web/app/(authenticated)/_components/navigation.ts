@@ -284,6 +284,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.EMPLOYEES_READ],
   },
   {
+    href: "/work/training",
+    label: "Training",
+    description: "Courses offered to you, versions and learning content.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.TRAINING_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",

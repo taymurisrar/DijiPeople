@@ -136,6 +136,9 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   // WP-12.S1: the skill catalogue and proficiency scale, sold with work management.
   SkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   SkillRequirementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-12.S3: the training catalogue. Sold with work management for now; a dedicated
+  // `learning` key is a commercial (D04) decision, recorded as owner-gated.
+  TrainingCoursesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */

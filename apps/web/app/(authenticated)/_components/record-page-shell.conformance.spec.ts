@@ -103,6 +103,8 @@ const JUSTIFIED_EXCEPTIONS: Record<string, string> = {
     "Not yet migrated — EXECPLAN-0044 wave 4 (onboarding and recruitment drafts).",
   "timesheets/[timesheetId]/page.tsx":
     "Not yet migrated — EXECPLAN-0044 wave 1 (attendance and timesheets).",
+  "work/training/[id]/page.tsx":
+    "Structural exception (record-page-layout-contract.md): a versioned catalogue item (immutable published versions, draft, publish), not a field-and-tab record (WP-12.S3).",
 };
 
 function usesSharedShell(relativePath: string): boolean {

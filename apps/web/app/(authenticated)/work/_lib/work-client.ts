@@ -45,6 +45,7 @@ export async function workRequest<T>(
     | "employee-skills"
     | "skills"
     | "skill-requirements"
+    | "training-courses"
     | "contributions"
     | "daily-updates",
   path: string,

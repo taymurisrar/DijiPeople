@@ -1,7 +1,7 @@
 # Component Index
 
 > **Last verified:** 2026-12-20
-> **Verified against commit:** ce31680c
+> **Verified against commit:** a12c6f99
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
