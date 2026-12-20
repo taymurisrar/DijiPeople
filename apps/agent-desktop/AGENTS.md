@@ -115,6 +115,10 @@ What is covered here, in this workspace:
 | A failed config refresh keeps the last good config | `src/main/config-manager.spec.ts` |
 | A capability that is off reads nothing — the OS call is never made | `src/main/activity-tracker.spec.ts` |
 | Window titles are trimmed, bounded, and browser suffixes stripped | `src/main/activity-tracker.spec.ts` |
+| A revoked session stops uploading at the next heartbeat; an offline restart keeps the saved credential; a wall-clock jump asks the server instead of ending the session (WP-16.S3) | `src/main/session-manager.spec.ts`, `src/main/session-integrity.spec.ts` |
+| No JWT, bearer value, window title or app path reaches the log file (WP-16.S3) | `src/main/log-redaction.spec.ts` |
+| An update manifest is Ed25519-verified against the pinned key, must be newer, STABLE and https, with a bare file name (WP-16.S5) | `src/main/update-verifier.spec.ts` (golden vector shared with the API) |
+| A replayed older or cross-tenant configuration is refused and the last good one stays (WP-16.S5) | `src/main/config-integrity.spec.ts`, `src/main/config-manager.spec.ts` |
 | The ACTIVE/IDLE/AWAY thresholds, including an inverted pair | `src/main/activity-tracker.spec.ts` |
 
 And on the **API** side, which is where these behaviours are enforced rather
@@ -126,9 +130,11 @@ than merely produced:
 | Login does not enumerate accounts | `services/api/.../agent-login-enumeration.spec.ts` |
 | Replayed heartbeats are not double counted | `services/api/.../heartbeat-idempotency.spec.ts` |
 | Public agent writes are rate limited | `services/api/.../public-write-rate-limit.invariant.spec.ts` |
+| Refresh rotation, reuse detection, device/session revocation, audience and cross-tenant refusals (WP-16.S3) | `services/api/test/agent-auth-hardening.e2e-spec.ts` |
+| The update feed signs the manifest (additive keys) and serves only STABLE, verifiable releases (WP-16.S5) | `services/api/.../update-feed.service.spec.ts`, `update-manifest-signature.spec.ts` |
 
 **Still uncovered, and stated rather than implied:** `secure-store`, `tray`,
-`main`, `session-manager` and `update-manager`. Each needs a real Electron
+`main` and `update-manager` (its decisions live in the covered `update-verifier`; `session-manager` is covered with fakes since WP-16.S3). Each needs a real Electron
 harness, and a stub of the OS credential vault would assert the stub. The three
 covered modules were chosen because they have no Electron dependency of their
 own beyond one path lookup — and because they are where a defect is most

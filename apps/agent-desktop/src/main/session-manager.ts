@@ -6,6 +6,14 @@ import { OfflineQueue } from "./offline-queue";
 import { SecureStore } from "./secure-store";
 import { agentEnv } from "../config/env";
 import { AgentLogger } from "./logger";
+import { redactString } from "./log-redaction";
+import {
+  SessionIntegrity,
+  classifyApiFailure,
+  readAccessTokenLifetimeSeconds,
+  systemClock,
+  type SessionClock,
+} from "./session-integrity";
 import type {
   AgentDevicePermissions,
   AgentLocationRequest,
@@ -46,9 +54,7 @@ export class SessionManager extends EventEmitter {
   private isSyncingHeartbeat = false;
   private isRefreshingToken = false;
   private pendingLocationRequestIds = new Set<string>();
-  private sessionStartedAt: Date | null = null;
-  private lastActivityAt: Date | null = null;
-  private accessTokenExpiresAt: Date | null = null;
+  private readonly integrity: SessionIntegrity;
 
   constructor(
     private readonly apiClient: ApiClient,
@@ -57,8 +63,10 @@ export class SessionManager extends EventEmitter {
     private readonly activityTracker: ActivityTracker,
     private readonly offlineQueue: OfflineQueue,
     private readonly logger: AgentLogger,
+    clock: SessionClock = systemClock,
   ) {
     super();
+    this.integrity = new SessionIntegrity(clock);
   }
 
   override emit(eventName: SessionManagerEvent, ...args: unknown[]): boolean {
@@ -83,8 +91,12 @@ export class SessionManager extends EventEmitter {
       return true;
     } catch (error) {
       const reason = this.normalizeSessionError(error);
+      const keep = shouldRetainSavedCredential(error, reason);
 
-      if (!isReusableSavedSessionError(reason)) {
+      // WP-16.S3: an offline start (DNS, timeout, 5xx) says nothing about the
+      // credential. Deleting it there forced a full re-login after every
+      // restart that happened to be offline.
+      if (!keep) {
         await this.safeClearRefreshToken();
       }
 
@@ -93,7 +105,7 @@ export class SessionManager extends EventEmitter {
       this.emit("login-required");
       this.logger.warn("agent.session.restore_failed", {
         reason,
-        savedCredentialRetained: isReusableSavedSessionError(reason),
+        savedCredentialRetained: keep,
       });
 
       return false;
@@ -245,28 +257,20 @@ export class SessionManager extends EventEmitter {
 
   async syncHeartbeat(): Promise<void> {
     if (!this.sessionId || !this.deviceId) {
-      console.warn("[Agent Heartbeat] skipped - missing session/device", {
-        sessionId: this.sessionId,
-        deviceId: this.deviceId,
-      });
       return;
     }
 
-    if (this.isSessionExpiredByEnvPolicy()) {
-      await this.logout(true);
-      this.emit(
-        "session-error",
-        "Session expired based on configured agent session policy.",
-      );
+    if (await this.enforceLocalSessionPolicy()) {
       return;
     }
 
-    if (this.shouldRefreshTokenByEnvPolicy()) {
+    if (this.integrity.accessTokenDueForRefresh(agentEnv.sessionRefreshThresholdSeconds)) {
       await this.refreshAccessToken();
+      // A refresh the server refused ends the session; do not upload under it.
+      if (!this.sessionId || !this.deviceId) return;
     }
 
     if (this.isSyncingHeartbeat) {
-      console.warn("[Agent Heartbeat] skipped - already in progress");
       return;
     }
 
@@ -283,7 +287,7 @@ export class SessionManager extends EventEmitter {
       });
 
       this.status = event.state;
-      this.lastActivityAt = new Date();
+      this.integrity.touch();
 
       // One slot is reserved for the event built above, so a full queue cannot
       // push the batch past the size the API accepts.
@@ -300,11 +304,9 @@ export class SessionManager extends EventEmitter {
       const droppedQueued = queued.length - validQueued.length;
 
       if (droppedQueued > 0) {
-        console.warn("[Agent Heartbeat] dropped stale queued events", {
+        this.logger.warn("agent.heartbeat.dropped_stale_queued", {
           dropped: droppedQueued,
           drained: queued.length,
-          currentSessionId: this.sessionId,
-          currentDeviceId: this.deviceId,
         });
       }
 
@@ -316,16 +318,22 @@ export class SessionManager extends EventEmitter {
       requeueEvents = [];
     } catch (error) {
       const errorMessage = this.normalizeSessionError(error);
+      const failure = classifyApiFailure(error, "request");
 
-      console.error("[Agent Heartbeat] FAILED", {
-        error: errorMessage,
-        sessionId: this.sessionId,
-        deviceId: this.deviceId,
+      this.logger.warn("agent.heartbeat.failed", {
+        reason: errorMessage,
+        kind: failure,
       });
 
-      if (isAuthExpiredError(errorMessage)) {
-        console.warn("[Agent Heartbeat] access token expired → refreshing");
+      if (failure === "SESSION_ENDED") {
+        // Revoked / expired on the server. Retrying, or queueing these events,
+        // would only replay data the server has already refused.
+        requeueEvents = [];
+        await this.endSessionTerminally(errorMessage);
+        return;
+      }
 
+      if (failure === "ACCESS_EXPIRED") {
         const refreshed = await this.refreshAccessToken();
 
         if (refreshed && requeueEvents.length > 0) {
@@ -334,10 +342,15 @@ export class SessionManager extends EventEmitter {
             requeueEvents = [];
             return;
           } catch (retryError) {
-            console.error("[Agent Heartbeat] retry failed after refresh", {
-              error: this.normalizeSessionError(retryError),
+            this.logger.warn("agent.heartbeat.retry_failed", {
+              reason: this.normalizeSessionError(retryError),
             });
           }
+        }
+
+        // The refresh was refused and the session is gone: nothing to queue.
+        if (!this.sessionId) {
+          return;
         }
       }
 
@@ -349,7 +362,7 @@ export class SessionManager extends EventEmitter {
         agentEnv.offlineQueueEnabled
       ) {
         await this.offlineQueue.prepend(requeueEvents).catch(() => {
-          console.error("[Agent Heartbeat] failed to persist offline queue");
+          this.logger.error("agent.offline_queue.persist_failed");
 
           this.emit(
             "session-error",
@@ -414,34 +427,43 @@ export class SessionManager extends EventEmitter {
       const refreshToken = await this.secureStore.getRefreshToken();
 
       if (!refreshToken) {
-        this.resetSessionState();
-        this.emit("login-required");
+        await this.endSessionTerminally("No saved session is available.");
         return false;
       }
 
       const result = await this.apiClient.refresh(refreshToken);
 
       this.apiClient.setAccessToken(result.tokens.accessToken);
-      this.accessTokenExpiresAt = readJwtExpiry(result.tokens.accessToken);
+      this.integrity.setAccessTokenLifetime(
+        readAccessTokenLifetimeSeconds(result.tokens.accessToken),
+      );
+      this.integrity.acknowledgeServerVerification();
       this.user = result.user;
       this.deviceId = result.device.id;
 
+      // The server has already rotated the old token. If this write fails the
+      // next refresh presents a dead token, which the server treats as reuse
+      // and answers by ending the session, so the failure must not be silent.
       await this.secureStore.setRefreshToken(result.tokens.refreshToken);
 
-      console.log("[Agent Session] access token refreshed");
+      this.logger.info("agent.session.token_refreshed");
 
       return true;
     } catch (error) {
-      console.error("[Agent Session] token refresh failed", error);
-
       const reason = this.normalizeSessionError(error);
 
-      if (!isReusableSavedSessionError(reason)) {
-        await this.safeClearRefreshToken();
+      // A refresh that could not reach the server is not a revocation. Keep the
+      // session and the credential; the next heartbeat tick retries.
+      if (classifyApiFailure(error, "refresh") === "TRANSIENT") {
+        this.logger.warn("agent.session.token_refresh_deferred", { reason });
+        return false;
       }
 
-      this.resetSessionState();
-      this.emit("login-required");
+      this.logger.warn("agent.session.token_refresh_failed", { reason });
+
+      await this.endSessionTerminally(reason, {
+        retainCredential: shouldRetainSavedCredential(error, reason),
+      });
 
       return false;
     } finally {
@@ -449,16 +471,36 @@ export class SessionManager extends EventEmitter {
     }
   }
 
+  /**
+   * The server has ended this session (revoked, expired, device removed, token
+   * reuse) or the saved credential is dead. Everything that could upload stops
+   * NOW: timers, the queued batches of the dead session and the credential.
+   * WP-16.S3 acceptance: a revoked session stops uploading within one refresh
+   * interval, never lingers retrying a request the server will always refuse.
+   */
+  private async endSessionTerminally(
+    reason: string,
+    options: { retainCredential?: boolean } = {},
+  ): Promise<void> {
+    if (!options.retainCredential) {
+      await this.safeClearRefreshToken();
+    }
+    await this.offlineQueue.clear().catch(() => undefined);
+    this.resetSessionState();
+    this.apiClient.setAccessToken(null);
+    this.logger.warn("agent.session.ended_by_server", { reason });
+    this.emit("session-error", reason);
+    this.emit("login-required");
+    this.emit("changed");
+  }
+
   private async applyLoginResult(result: LoginResult): Promise<void> {
     this.isApplyingSession = true;
 
     try {
-      console.log("[Agent Session] applying login result");
-
       this.stopTimers();
 
       this.apiClient.setAccessToken(result.tokens.accessToken);
-      this.accessTokenExpiresAt = readJwtExpiry(result.tokens.accessToken);
 
       this.user = result.user;
       this.deviceId = result.device.id;
@@ -466,33 +508,21 @@ export class SessionManager extends EventEmitter {
       this.status = "AWAY";
       this.connectionStatus = "ONLINE";
       this.lastHeartbeatSync = null;
-      this.sessionStartedAt = new Date();
-      this.lastActivityAt = new Date();
+      this.configManager.beginSession(result.tenant.id);
+      this.integrity.begin();
+      this.integrity.setAccessTokenLifetime(
+        readAccessTokenLifetimeSeconds(result.tokens.accessToken),
+      );
 
       this.emit("changed");
 
-      console.log("[Agent Session] refreshing config");
-
       await this.configManager.refresh().catch((error) => {
-        console.error("[Agent Session] config refresh failed", error);
+        this.logger.warn("agent.session.config_refresh_failed", {
+          reason: this.normalizeSessionError(error),
+        });
       });
-
-      console.log("[Agent Session] config loaded", {
-        trackingEnabled: this.configManager.current.tracking.enabled,
-        heartbeatIntervalSeconds:
-          this.configManager.current.tracking.heartbeatIntervalSeconds,
-        captureActiveApp: this.configManager.current.tracking.captureActiveApp,
-        captureWindowTitle:
-          this.configManager.current.tracking.captureWindowTitle,
-      });
-
-      console.log("[Agent Session] registering device");
 
       const registered = await this.apiClient.registerDevice();
-
-      console.log("[Agent Session] device registered", {
-        deviceId: registered.id,
-      });
 
       this.deviceId = registered.id;
 
@@ -502,9 +532,8 @@ export class SessionManager extends EventEmitter {
           this.configManager.current,
         )
       ) {
-        console.warn("[Agent Session] agent version is blocked", {
+        this.logger.warn("agent.session.version_blocked", {
           currentVersion: this.apiClient.deviceInfo.agentVersion,
-          policy: this.configManager.current.agentVersionPolicy,
         });
 
         this.connectionStatus = "ONLINE";
@@ -519,15 +548,7 @@ export class SessionManager extends EventEmitter {
         return;
       }
 
-      console.log("[Agent Session] starting work session", {
-        deviceId: this.deviceId,
-      });
-
       const session = await this.apiClient.startSession(this.deviceId);
-
-      console.log("[Agent Session] work session started", {
-        sessionId: session.id,
-      });
 
       this.sessionId = session.id;
       this.connectionStatus = "ONLINE";
@@ -540,7 +561,9 @@ export class SessionManager extends EventEmitter {
 
       this.startTimers();
     } catch (error) {
-      console.error("[Agent Session] apply login result failed", error);
+      this.logger.warn("agent.session.apply_failed", {
+        reason: this.normalizeSessionError(error),
+      });
 
       this.resetSessionState();
       throw error;
@@ -616,9 +639,11 @@ export class SessionManager extends EventEmitter {
     try {
       await this.configManager.refresh();
     } catch (error) {
-      const message = this.normalizeSessionError(error);
+      const failure = classifyApiFailure(error, "request");
 
-      if (isAuthExpiredError(message)) {
+      if (failure === "SESSION_ENDED") {
+        await this.endSessionTerminally(this.normalizeSessionError(error));
+      } else if (failure === "ACCESS_EXPIRED") {
         const refreshed = await this.refreshAccessToken();
 
         if (refreshed) {
@@ -635,50 +660,38 @@ export class SessionManager extends EventEmitter {
       return;
     }
 
-    if (this.isSessionExpiredByEnvPolicy()) {
-      await this.logout(true);
+    await this.enforceLocalSessionPolicy();
+  }
 
+  /**
+   * Local idle/absolute policy on a monotonic clock. Returns true when the
+   * session ended. A wall-clock jump never ends a session by itself: the server
+   * is asked instead (WP-16.S3 session integrity on clock skew).
+   */
+  private async enforceLocalSessionPolicy(): Promise<boolean> {
+    const verdict = this.integrity.evaluateLocalPolicy({
+      absoluteSeconds: agentEnv.sessionAbsoluteTimeoutSeconds,
+      idleSeconds: agentEnv.sessionIdleTimeoutSeconds,
+    });
+
+    if (verdict === "VERIFY_WITH_SERVER") {
+      this.logger.warn("agent.session.clock_discontinuity", {
+        driftMs: this.integrity.clockDiscontinuityMs(),
+      });
+      await this.refreshAccessToken();
+      return !this.sessionId;
+    }
+
+    if (verdict === "EXPIRED") {
+      await this.logout(true);
       this.emit(
         "session-error",
         "Session expired based on configured agent session policy.",
       );
-    }
-  }
-
-  private isSessionExpiredByEnvPolicy(): boolean {
-    const now = Date.now();
-
-    if (this.sessionStartedAt && agentEnv.sessionAbsoluteTimeoutSeconds > 0) {
-      const absoluteAgeSeconds = (now - this.sessionStartedAt.getTime()) / 1000;
-
-      if (absoluteAgeSeconds >= agentEnv.sessionAbsoluteTimeoutSeconds) {
-        return true;
-      }
-    }
-
-    if (this.lastActivityAt && agentEnv.sessionIdleTimeoutSeconds > 0) {
-      const idleAgeSeconds = (now - this.lastActivityAt.getTime()) / 1000;
-
-      if (idleAgeSeconds >= agentEnv.sessionIdleTimeoutSeconds) {
-        return true;
-      }
+      return true;
     }
 
     return false;
-  }
-
-  private shouldRefreshTokenByEnvPolicy(): boolean {
-    if (
-      !this.accessTokenExpiresAt ||
-      agentEnv.sessionRefreshThresholdSeconds <= 0
-    ) {
-      return false;
-    }
-
-    const secondsUntilExpiry =
-      (this.accessTokenExpiresAt.getTime() - Date.now()) / 1000;
-
-    return secondsUntilExpiry <= agentEnv.sessionRefreshThresholdSeconds;
   }
 
   private stopTimers(): void {
@@ -708,9 +721,7 @@ export class SessionManager extends EventEmitter {
     this.status = "AWAY";
     this.connectionStatus = "OFFLINE";
     this.lastHeartbeatSync = null;
-    this.sessionStartedAt = null;
-    this.lastActivityAt = null;
-    this.accessTokenExpiresAt = null;
+    this.integrity.reset();
     this.isSyncingHeartbeat = false;
   }
 
@@ -719,7 +730,11 @@ export class SessionManager extends EventEmitter {
   }
 
   private normalizeSessionError(error: unknown): string {
-    return error instanceof Error ? error.message : "Unexpected session error.";
+    // Scrubbed here as well as in the logger: this string is also emitted to the
+    // UI and compared by the retry logic, so it must never carry a credential.
+    return redactString(
+      error instanceof Error ? error.message : "Unexpected session error.",
+    );
   }
 }
 
@@ -752,16 +767,19 @@ function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-function isAuthExpiredError(message: string): boolean {
-  const normalized = message.toLowerCase();
+/**
+ * Whether a failed refresh should leave the saved credential in the vault.
+ *
+ * Kept: anything that is not a verdict on the credential (offline, 5xx, 429) and
+ * the two documented "resume later" answers, so the employee can pick the saved
+ * session back up. Deleted: every other rejection by the server.
+ */
+function shouldRetainSavedCredential(error: unknown, message: string): boolean {
+  if (classifyApiFailure(error, "refresh") === "TRANSIENT") {
+    return true;
+  }
 
-  return (
-    normalized.includes("access token is invalid or expired") ||
-    normalized.includes("access token is invalid") ||
-    normalized.includes("access token is required") ||
-    normalized.includes("unauthorized") ||
-    normalized.includes("401")
-  );
+  return isReusableSavedSessionError(message);
 }
 
 function isReusableSavedSessionError(message: string): boolean {
@@ -774,17 +792,4 @@ function isReusableSavedSessionError(message: string): boolean {
       "session expired based on configured agent session policy",
     )
   );
-}
-
-function readJwtExpiry(token: string): Date | null {
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return null;
-    const decoded = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
-    ) as { exp?: number };
-    return decoded.exp ? new Date(decoded.exp * 1000) : null;
-  } catch {
-    return null;
-  }
 }

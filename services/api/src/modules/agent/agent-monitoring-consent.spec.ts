@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call -- supertest response bodies are untyped JSON; assertions read them directly. */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access -- supertest response bodies are untyped JSON; assertions read them directly. */
 import { ConflictException } from '@nestjs/common';
 import { AgentService } from './agent.service';
 
@@ -27,6 +27,8 @@ function build(options: {
     awayThresholdSeconds: 600,
     heartbeatBatchSize: 10,
     offlineQueueEnabled: true,
+    // WP-16.S5: getConfig stamps the response with this row's version.
+    updatedAt: new Date('2026-12-01T00:00:00.000Z'),
     minimumSupportedVersion: '1.0.0',
     latestVersion: '1.0.0',
     forceUpdate: false,
@@ -79,6 +81,15 @@ function build(options: {
 const USER = { tenantId: 't1', userId: 'u1' } as never;
 
 describe('agent DLP consent gate in the config the agent receives', () => {
+  it("stamps the config with the caller's tenant and the settings version (WP-16.S5)", async () => {
+    const { service } = build({ acknowledged: true });
+    const config = (await service.getConfig('t1', 'u1')) as Record<string, any>;
+    expect(config.configMeta).toMatchObject({
+      tenantId: 't1',
+      version: new Date('2026-12-01T00:00:00.000Z').getTime(),
+    });
+  });
+
   it('turns capture off and ships no rules until the current policy is acknowledged', async () => {
     const { service } = build({ acknowledged: false });
     const config = (await service.getConfig('t1', 'u1')) as Record<string, any>;

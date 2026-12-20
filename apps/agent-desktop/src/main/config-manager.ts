@@ -1,6 +1,7 @@
 import type { AgentConfig, DlpConfig, DlpRuleConfig } from "./types";
 import { ApiClient } from "./api-client";
 import { agentEnv } from "../config/env";
+import { ConfigIntegrityGate } from "./config-integrity";
 
 const MIN_HEARTBEAT_SECONDS = 10;
 const MAX_HEARTBEAT_SECONDS = 3600;
@@ -91,6 +92,12 @@ export class ConfigManager {
   lastConfigSync: Date | null = null;
 
   private isRefreshing = false;
+  private readonly integrity = new ConfigIntegrityGate();
+
+  /** Called on every sign-in: pins the tenant and resets the version baseline. */
+  beginSession(tenantId: string | null): void {
+    this.integrity.beginSession(tenantId);
+  }
 
   /**
    * True when the server's answer is recent enough to act on. Content capture is
@@ -116,7 +123,19 @@ export class ConfigManager {
 
     try {
       const remote = await this.apiClient.getConfig();
+
+      // WP-16.S5: a replayed older config or another tenant's is refused and the
+      // last good one stays in force (it is never replaced by defaults).
+      const verdict = this.integrity.evaluate(remote.configMeta);
+      if (!verdict.ok) {
+        console.warn(
+          `[ConfigManager] refused configuration: ${verdict.reason}`,
+        );
+        return this.current;
+      }
+
       const validated = this.validateAndNormalize(remote);
+      this.integrity.accept(remote.configMeta);
 
       this.current = validated;
       this.lastConfigSync = new Date();
@@ -227,6 +246,7 @@ export class ConfigManager {
       },
 
       dlpConsent,
+      ...(config.configMeta ? { configMeta: config.configMeta } : {}),
 
       api: {
         heartbeatBatchSize: this.clampNumber(

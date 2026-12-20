@@ -8,12 +8,12 @@
 | | |
 |---|---|
 | Open CRITICAL | **5** |
-| Open HIGH | **50** |
-| Open total | 260 |
+| Open HIGH | **52** |
+| Open total | 262 |
 | Blocked | 4 |
 | Awaiting a product decision | 18 |
 | Deferred | 128 |
-| Completed | 451 |
+| Completed | 450 |
 | Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
@@ -75,6 +75,8 @@
 | [[BUG-4447-employee-record-lookup-editor-department-designation-reporti|BUG-4447]] | Saving a draft employee profile from the employee form silently promoted it to ACTIVE (the profile API omitted status, sub status and the draft flag), which blocked onboarding conversion; the lookup editor itself was fine | BUG | HIGH | FIXED | employees, onboarding, apps/web | FIX_NOW |
 | [[BUG-4774-terminating-an-employee-leaves-the-linked-user-able-to-sign-|BUG-4774]] | Terminating an employee leaves the linked user able to sign in | AUTHORIZATION | HIGH | FIXED | employees, auth, users | FIX_NOW |
 | [[BUG-4775-workflow-run-history-page-crashes-as-soon-as-a-workflow-has-|BUG-4775]] | Workflow run history page crashes as soon as a workflow has one run | BUG | HIGH | FIXED | app:web | FIX_NOW |
+| [[BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token|BUG-4790]] | Agent refresh-token rotation never invalidated the old token (bcrypt 72-byte truncation) and reuse was undetected | AUTHORIZATION | HIGH | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
+| [[BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an|BUG-4791]] | Desktop agent kept uploading after server-side revocation and wiped its saved credential on an offline restart | AUTHORIZATION | HIGH | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
 | [[ITEM-0241-no-restore-has-been-drilled-no-measured-rto-rpo-for-the-prod|ITEM-0241]] | No restore has been drilled; no measured RTO/RPO for the production database | INFRA | HIGH | TRIAGE_REQUIRED | services/api | TRIAGE_REQUIRED |
 | [[ITEM-0133-tenant-isolation-is-proven-for-one-module-60-modules-have-no|ITEM-0133]] | Tenant isolation is proven for one module; 60+ modules have no isolation test | TEST_GAP | HIGH | READY | services/api/test | PLAN_REQUIRED |
 | [[ITEM-0134-the-payroll-run-engine-has-no-tests|ITEM-0134]] | The payroll run engine has no tests | TEST_GAP | HIGH | READY | api:payroll | PLAN_REQUIRED |
@@ -95,7 +97,7 @@
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
 | [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
-| [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] | Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model | PRODUCT_DECISION | LOW | PRODUCT_DECISION | — | PRODUCT_DECISION |
+| [[ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and|ITEM-0258]] | Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy | PRODUCT_DECISION | LOW | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
 | [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] | Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint | FOLLOW_UP | — | PRODUCT_DECISION | platform-monitoring | PRODUCT_DECISION |
 | [[ITEM-0223-decide-which-lifecycle-events-the-platform-must-emit-to-the-|ITEM-0223]] | Decide which lifecycle events the platform must emit to the Events stream | PRODUCT_DECISION | — | PRODUCT_DECISION | platform-events | PRODUCT_DECISION |
@@ -389,6 +391,8 @@
 | [[BUG-4652-checkout-accepts-another-customer-s-reserved-plan-price|BUG-4652]] | A reserved or out-of-window plan price could be quoted, checked out or ordered by a caller not entitled to it | AUTHORIZATION | HIGH | VERIFIED | billing | DONE |
 | [[BUG-4774-terminating-an-employee-leaves-the-linked-user-able-to-sign-|BUG-4774]] | Terminating an employee leaves the linked user able to sign in | AUTHORIZATION | HIGH | FIXED | employees, auth, users | FIX_NOW |
 | [[BUG-4775-workflow-run-history-page-crashes-as-soon-as-a-workflow-has-|BUG-4775]] | Workflow run history page crashes as soon as a workflow has one run | BUG | HIGH | FIXED | app:web | FIX_NOW |
+| [[BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token|BUG-4790]] | Agent refresh-token rotation never invalidated the old token (bcrypt 72-byte truncation) and reuse was undetected | AUTHORIZATION | HIGH | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
+| [[BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an|BUG-4791]] | Desktop agent kept uploading after server-side revocation and wiped its saved credential on an offline restart | AUTHORIZATION | HIGH | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
 | [[BUG-0051-backlog-and-qa-validators-accept-contradictory-record-state|BUG-0051]] | Backlog and QA validators accept contradictory record state | INFRA | MEDIUM | VERIFIED | scripts/lib/backlog-records.mjs, scripts/lib/qa-records.mjs, docs/bugs, docs/backlog, docs/qa | DONE |
 | [[BUG-3501-the-email-provider-screen-presents-a-console-sink-as-deliver|BUG-3501]] | The email provider screen presents a console sink as delivery and offers sink providers in production | UX | MEDIUM | VERIFIED | notifications, apps/web | DONE |
 | [[BUG-0009-session-revocation-depended-on-the-refresh-cookie|BUG-0009]] | Server-side session revocation depended on the refresh cookie surviving | SECURITY | MEDIUM | VERIFIED | app:admin, api:auth | DONE |
@@ -938,8 +942,8 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 602 |
-| Backlog items | 259 |
+| Bug records | 604 |
+| Backlog items | 258 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |

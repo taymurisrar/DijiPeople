@@ -30,6 +30,8 @@ type ApiErrorPayload = {
   message?: string;
   error?: string;
   code?: string;
+  /** The API error contract (HttpExceptionFilter) names the code `errorCode`. */
+  errorCode?: string;
   statusCode?: number;
 };
 
@@ -455,7 +457,7 @@ export class ApiClient {
 
     Object.assign(error, {
       status,
-      code: payload.code,
+      code: payload.errorCode ?? payload.code,
       statusCode: payload.statusCode ?? status,
     });
 

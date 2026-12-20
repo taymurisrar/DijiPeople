@@ -217,6 +217,12 @@ services:
       # not raise the limit on tenant document uploads. Default 512 MB.
       - key: RELEASE_ARTIFACT_MAX_BYTES
         sync: false
+      # Ed25519 private key (PEM, or base64 of a PEM) the desktop agent update feed
+      # signs latest.yml with (WP-16.S5). Leave UNSET until the matching public
+      # key has been baked into an agent build as AGENT_UPDATE_PUBLIC_KEY; unset
+      # means the feed is served unsigned, exactly as before. Never commit it.
+      - key: AGENT_UPDATE_SIGNING_PRIVATE_KEY
+        sync: false
       # The transactional outbox worker. Business state changes and the events
       # announcing them are written together regardless of this flag; what the
       # flag controls is whether THIS process also drains them. Exactly one

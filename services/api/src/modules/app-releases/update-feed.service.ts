@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { KeyObject } from 'node:crypto';
 import {
   ApplicationPlatform,
   ApplicationReleaseChannel,
@@ -6,6 +8,11 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { resolvePublishableApp } from './release-publisher.constants';
+import {
+  loadUpdateSigningKey,
+  signUpdateManifest,
+  UPDATE_MANIFEST_SIGNATURE_VERSION,
+} from './update-manifest-signature';
 
 /*
  * The electron-updater feed for the desktop agent.
@@ -36,7 +43,35 @@ import { resolvePublishableApp } from './release-publisher.constants';
 export class UpdateFeedService {
   private readonly logger = new Logger(UpdateFeedService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  /**
+   * Resolved lazily and cached: a malformed key must not stop the API booting
+   * (the feed is not on the critical path), but it must not silently serve an
+   * unsigned manifest to agents that REQUIRE a signature either — those refuse
+   * an unsigned manifest, so the failure is visible agent-side and logged here.
+   */
+  private signingKey: KeyObject | null | undefined;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config?: ConfigService,
+  ) {}
+
+  private resolveSigningKey(): KeyObject | null {
+    if (this.signingKey !== undefined) return this.signingKey;
+    try {
+      this.signingKey = loadUpdateSigningKey(
+        this.config?.get<string>('AGENT_UPDATE_SIGNING_PRIVATE_KEY'),
+      );
+    } catch (error) {
+      this.logger.error(
+        `AGENT_UPDATE_SIGNING_PRIVATE_KEY is set but unusable: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      this.signingKey = null;
+    }
+    return this.signingKey;
+  }
 
   /**
    * The release electron-updater will ask for by filename, after reading the
@@ -117,6 +152,19 @@ export class UpdateFeedService {
       release.publishedAt ?? release.createdAt
     ).toISOString();
 
+    const signingKey = this.resolveSigningKey();
+    const channel = release.channel;
+    const signature = signingKey
+      ? signUpdateManifest(signingKey, {
+          version: release.version,
+          sha512,
+          size,
+          fileName,
+          channel,
+          releaseDate,
+        })
+      : null;
+
     return [
       `version: ${quote(release.version)}`,
       'files:',
@@ -126,6 +174,14 @@ export class UpdateFeedService {
       `path: ${quote(fileName)}`,
       `sha512: ${quote(sha512)}`,
       `releaseDate: ${quote(releaseDate)}`,
+      // Additive keys (WP-16.S5). Installers that predate signing ignore them.
+      `dpChannel: ${quote(channel)}`,
+      ...(signature
+        ? [
+            `dpSignatureVersion: ${quote(UPDATE_MANIFEST_SIGNATURE_VERSION)}`,
+            `dpSignature: ${quote(signature)}`,
+          ]
+        : []),
       '',
     ].join('\n');
   }

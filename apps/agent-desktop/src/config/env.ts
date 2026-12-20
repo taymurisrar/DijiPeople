@@ -128,6 +128,14 @@ export const agentEnv = {
     true,
   ),
 
+  /**
+   * Ed25519 public key (PEM, or base64 of a PEM) the update manifest signature
+   * is verified against (WP-16.S5). Baked into the build through `.env`. Empty
+   * means this build predates signing and keeps the authenticated-feed + sha512
+   * behaviour; once set, an unsigned or badly signed manifest is refused.
+   */
+  updatePublicKey: readOptionalString(["AGENT_UPDATE_PUBLIC_KEY"]),
+
   logsPath: readOptionalString(["AGENT_LOGS_PATH"]) || "",
 
   logMaxBytes: readNumber(

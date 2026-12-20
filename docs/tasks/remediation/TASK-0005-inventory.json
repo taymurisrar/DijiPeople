@@ -6,7 +6,7 @@
   "discovery_source_head": "00511803ebb0e1343ff35535996df1af98c95834",
   "reconciliation_base_head": "d919e1aab71807e6c6df972ebe09226660aac614",
   "inventory_summary": {
-    "total_records": 861,
+    "total_records": 862,
     "bugs": 118,
     "backlog_items": 76,
     "open_bucket": 4,
@@ -26827,6 +26827,94 @@
       "verification_result": "NOT_VERIFIED"
     },
     {
+      "record_id": "BUG-4790",
+      "type": "AUTHORIZATION",
+      "title": "Agent refresh-token rotation never invalidated the old token (bcrypt 72-byte truncation) and reuse was undetected",
+      "severity": "HIGH",
+      "priority": "P1",
+      "current_status": "FIXED",
+      "architect_disposition": "FIX_NOW",
+      "source": {
+        "record_path": "docs/bugs/BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token.md",
+        "provenance": "QA_RUN",
+        "detected_in_sha": "f44000ab",
+        "created_at": "2026-12-19",
+        "updated_at": "2026-12-20",
+        "resolved_at": "2026-12-20"
+      },
+      "affected_modules": [
+        "services/api/src/modules/agent",
+        "apps/agent-desktop"
+      ],
+      "regressions": [
+        "REG-747"
+      ],
+      "qa_scenarios": [
+        "QA-AGENT-012"
+      ],
+      "test_plan": [],
+      "current_evidence": {
+        "paths": [
+          "services/api/src/modules/agent",
+          "apps/agent-desktop"
+        ],
+        "verification_scope": "See docs/bugs/BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token.md — Evidence, Reproduction and Acceptance Criteria."
+      },
+      "dependencies": {
+        "record_ids": [],
+        "note": ""
+      },
+      "related_bugs": [],
+      "related_backlog": [],
+      "active_session_conflict": "NONE",
+      "owner_decision_required": "NO",
+      "verification_result": "NOT_VERIFIED"
+    },
+    {
+      "record_id": "BUG-4791",
+      "type": "AUTHORIZATION",
+      "title": "Desktop agent kept uploading after server-side revocation and wiped its saved credential on an offline restart",
+      "severity": "HIGH",
+      "priority": "P1",
+      "current_status": "FIXED",
+      "architect_disposition": "FIX_NOW",
+      "source": {
+        "record_path": "docs/bugs/BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an.md",
+        "provenance": "QA_RUN",
+        "detected_in_sha": "f44000ab",
+        "created_at": "2026-12-19",
+        "updated_at": "2026-12-20",
+        "resolved_at": "2026-12-20"
+      },
+      "affected_modules": [
+        "services/api/src/modules/agent",
+        "apps/agent-desktop"
+      ],
+      "regressions": [
+        "REG-748"
+      ],
+      "qa_scenarios": [
+        "QA-AGENT-013"
+      ],
+      "test_plan": [],
+      "current_evidence": {
+        "paths": [
+          "services/api/src/modules/agent",
+          "apps/agent-desktop"
+        ],
+        "verification_scope": "See docs/bugs/BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an.md — Evidence, Reproduction and Acceptance Criteria."
+      },
+      "dependencies": {
+        "record_ids": [],
+        "note": ""
+      },
+      "related_bugs": [],
+      "related_backlog": [],
+      "active_session_conflict": "NONE",
+      "owner_decision_required": "NO",
+      "verification_result": "NOT_VERIFIED"
+    },
+    {
       "record_id": "ITEM-0001",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0001-no-browser-e2e-tooling-exists.md",
@@ -37611,14 +37699,14 @@
       "title": "Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy",
       "severity": "LOW",
       "priority": "P2",
-      "current_status": "DONE",
-      "architect_disposition": "DONE",
+      "current_status": "PRODUCT_DECISION",
+      "architect_disposition": "PRODUCT_DECISION",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md",
         "provenance": "QA_RUN",
         "detected_in_sha": "",
         "created_at": "2026-12-19",
-        "updated_at": "2026-12-20",
+        "updated_at": "2026-12-19",
         "resolved_at": ""
       },
       "affected_modules": [
@@ -37632,40 +37720,6 @@
           "apps/web/app/(authenticated)/work"
         ],
         "verification_scope": "See docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md — Evidence, Reproduction and Acceptance Criteria."
-      },
-      "dependencies": {
-        "record_ids": [],
-        "note": ""
-      },
-      "related_bugs": [],
-      "related_backlog": [],
-      "active_session_conflict": "NONE",
-      "owner_decision_required": "NO",
-      "verification_result": "NOT_VERIFIED"
-    },
-    {
-      "record_id": "ITEM-0259",
-      "type": "PRODUCT_DECISION",
-      "title": "Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model",
-      "severity": "LOW",
-      "priority": "P2",
-      "current_status": "PRODUCT_DECISION",
-      "architect_disposition": "PRODUCT_DECISION",
-      "source": {
-        "record_path": "docs/backlog/items/ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont.md",
-        "provenance": "ARCHITECT",
-        "detected_in_sha": "",
-        "created_at": "2026-12-19",
-        "updated_at": "2026-12-19",
-        "resolved_at": ""
-      },
-      "affected_modules": [],
-      "regressions": [],
-      "qa_scenarios": [],
-      "test_plan": [],
-      "current_evidence": {
-        "paths": [],
-        "verification_scope": "See docs/backlog/items/ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont.md — Evidence, Reproduction and Acceptance Criteria."
       },
       "dependencies": {
         "record_ids": [],

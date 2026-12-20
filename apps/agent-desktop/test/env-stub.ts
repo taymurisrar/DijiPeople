@@ -21,4 +21,8 @@ export const agentEnv = {
   windowTitleTrackingEnabled: true,
   autoUpdateEnabled: true,
   trayStatusEnabled: true,
+  // WP-16.S3: the session manager reads its local policy limits from here.
+  sessionIdleTimeoutSeconds: 1800,
+  sessionAbsoluteTimeoutSeconds: 3600,
+  sessionRefreshThresholdSeconds: 120,
 };

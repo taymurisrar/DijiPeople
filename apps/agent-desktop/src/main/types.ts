@@ -125,6 +125,11 @@ export type AgentConfig = {
    * granted the agent must not sample, buffer or send any content.
    */
   dlpConsent: { required: boolean; granted: boolean };
+  /**
+   * Server stamp (WP-16.S5): which tenant this configuration is for and its
+   * monotonic version. Absent from a server that predates versioning.
+   */
+  configMeta?: { tenantId: string; version: number; issuedAt: string };
 };
 
 /**

@@ -2,6 +2,12 @@ import { app, dialog } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { AgentConfig } from "./types";
 import { AgentLogger } from "./logger";
+import { agentEnv } from "../config/env";
+import {
+  evaluateUpdateManifest,
+  loadPinnedPublicKey,
+  type UpdateManifestInfo,
+} from "./update-verifier";
 
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
@@ -30,10 +36,69 @@ export class UpdateManager {
   private lastCheckError: string | null = null;
 
   constructor(private readonly logger: AgentLogger) {
-    autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
+    /*
+     * WP-16.S5. Nothing is downloaded or installed until the manifest has been
+     * verified (`onUpdateAvailable`), and nothing is installed on quit until a
+     * verified download has completed. Previously both were unconditionally on,
+     * so the updater fetched and installed whatever the feed answered.
+     */
+    autoUpdater.autoDownload = false;
+    autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.allowPrerelease = false;
     autoUpdater.allowDowngrade = false;
+
+    autoUpdater.on("update-available", (info) => {
+      void this.onUpdateAvailable(info as unknown as UpdateManifestInfo);
+    });
+    autoUpdater.on("update-downloaded", () => {
+      // electron-updater has verified the installer's sha512 against the
+      // manifest we already verified; only now may it install on quit.
+      autoUpdater.autoInstallOnAppQuit = true;
+      this.logger.info("agent.update.downloaded_verified");
+    });
+    autoUpdater.on("error", (error) => {
+      this.lastCheckError = describeUpdateError(error);
+    });
+  }
+
+  private async onUpdateAvailable(info: UpdateManifestInfo): Promise<void> {
+    let verdict;
+    try {
+      verdict = evaluateUpdateManifest({
+        info,
+        currentVersion: app.getVersion(),
+        feedUrl: agentEnv.updateUrl,
+        publicKey: loadPinnedPublicKey(agentEnv.updatePublicKey),
+      });
+    } catch (error) {
+      // A pinned key that cannot be parsed is a build defect; refuse rather
+      // than fall back to trusting the feed.
+      this.lastCheckError = "update key unusable";
+      this.logger.error("agent.update.key_unusable", {
+        reason: describeUpdateError(error),
+      });
+      return;
+    }
+
+    if (!verdict.ok) {
+      this.lastCheckError = `update refused: ${verdict.reason}`;
+      this.logger.warn(`agent.update.refused reason=${verdict.reason}`);
+      return;
+    }
+
+    if (!verdict.signatureEnforced) {
+      this.logger.warn("agent.update.signature_not_enforced");
+    }
+    this.logger.info("agent.update.manifest_verified");
+
+    try {
+      await autoUpdater.downloadUpdate();
+    } catch (error) {
+      this.lastCheckError = describeUpdateError(error);
+      this.logger.warn(
+        `agent.update.download_failed reason=${this.lastCheckError}`,
+      );
+    }
   }
 
   /**
@@ -95,7 +160,9 @@ export class UpdateManager {
     this.isChecking = true;
 
     try {
-      await autoUpdater.checkForUpdatesAndNotify();
+      // `checkForUpdates`, not `...AndNotify`: the download decision belongs to
+      // `onUpdateAvailable`, after the manifest has been verified.
+      await autoUpdater.checkForUpdates();
       this.logger.info("agent.update.check_success");
       this.lastCheckError = null;
     } catch (error) {

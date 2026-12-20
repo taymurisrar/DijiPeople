@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 555** · automated: 463 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 558** · automated: 466 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -27,6 +27,9 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-AGENT-008](../../../docs/qa/scenarios/QA-AGENT-008-the-desktop-agent-is-one-settings-screen-on-the-shared-shell.md) | The desktop agent is one settings screen on the shared shell | platform-admin | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/desktop-agent-settings.spec.ts` | BUG-1883 | REG-300 |
 | [QA-AGENT-009](../../../docs/qa/scenarios/QA-AGENT-009-a-release-the-update-feed-cannot-serve-is-refused-at-publish.md) | A release the update feed cannot serve is refused at publish, not silently omitted | agent-desktop | UNIT | MEDIUM | AUTOMATED | `services/api/src/modules/app-releases/release-publisher.service.spec.ts` | BUG-2888 | REG-411 |
 | [QA-AGENT-010](../../../docs/qa/scenarios/QA-AGENT-010-agent-tray-reflects-an-acknowledged-monitoring-policy-immedi.md) | Agent tray reflects an acknowledged monitoring policy immediately (real Electron) | agent-desktop | E2E | HIGH | PARTIAL | `e2e/electron/agent-dlp-privacy.cjs` | BUG-4776 | REG-732 |
+| [QA-AGENT-012](../../../docs/qa/scenarios/QA-AGENT-012-agent-refresh-token-rotation-reuse-detection-and-revocation.md) | Agent refresh-token rotation, reuse detection and revocation | agent-desktop | SECURITY | HIGH | AUTOMATED | `services/api/test/agent-auth-hardening.e2e-spec.ts` | BUG-4790 | REG-747 |
+| [QA-AGENT-013](../../../docs/qa/scenarios/QA-AGENT-013-a-revoked-agent-session-stops-uploading-and-an-offline-resta.md) | A revoked agent session stops uploading and an offline restart keeps the credential | agent-desktop | SECURITY | HIGH | AUTOMATED | `apps/agent-desktop/src/main/session-manager.spec.ts` | BUG-4791 | REG-748 |
+| [QA-AGENT-014](../../../docs/qa/scenarios/QA-AGENT-014-agent-updates-and-configuration-are-verified-versioned-and-n.md) | Agent updates and configuration are verified, versioned and never downgraded | agent-desktop | SECURITY | HIGH | AUTOMATED | `apps/agent-desktop/src/main/update-verifier.spec.ts` | — | — |
 | [QA-API-001](../../../docs/qa/scenarios/QA-API-001-plan-entitlements-survive-a-save-and-are-never-silently-empt.md) | Plan entitlements survive a save and are never silently emptied | platform-admin | API | CRITICAL | AUTOMATED | `services/api/src/modules/platform-runtime/plan-record-shape.spec.ts` | BUG-0994 | REG-241 |
 | [QA-API-002](../../../docs/qa/scenarios/QA-API-002-every-declared-api-route-is-reachable.md) | Every declared API route is reachable | routing | UNIT | MEDIUM | AUTOMATED | `services/api/src/common/routing/route-shadowing.invariant.spec.ts` | BUG-2461 | REG-370 |
 | [QA-ATT-001](../../../docs/qa/scenarios/QA-ATT-001-punch-interpretation-pairs-punches-correctly-across-shift-bo.md) | Punch interpretation pairs punches correctly across shift boundaries | attendance | UNIT | CRITICAL | AUTOMATED | `services/api/src/modules/attendance-engine/punch-interpreter.service.spec.ts` | — | — |
