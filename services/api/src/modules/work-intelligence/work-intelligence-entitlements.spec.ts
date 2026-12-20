@@ -23,7 +23,7 @@ describe('work-intelligence entitlement tiers', () => {
     ['LaborRatesController', WI],
     ['WorkLaborCostController', WI],
     ['WorkPlanningController', WI],
-    ['WorkRetainerSetupController', WI],
+    ['WorkRetainerSetupController', TENANT_FEATURE_KEYS.WORK_MANAGEMENT],
   ])('%s is gated by %s', (controller, feature) => {
     expect(ENTITLEMENT_GATED_CONTROLLERS[controller]).toBe(feature);
   });

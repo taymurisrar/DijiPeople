@@ -129,7 +129,9 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   WorkOperationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   WorkOperationsForecastController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
   WorkRetainersController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
-  WorkRetainerSetupController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  // ITEM-0258: retainer HOURS are work-management (Growth and Enterprise); the allocated
+  // value, currency and contract reference are Enterprise and are refused in the service.
+  WorkRetainerSetupController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   EmployeeSkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 

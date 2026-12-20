@@ -17222,6 +17222,10 @@ model ProjectRetainer {
   allocatedMinutes Int?
   allocatedValue   Decimal?          @db.Decimal(14, 2)
   currency         String?
+  /// Customer contract number or title this retainer is billed under. A reference, not
+  /// a link: the contracts module holds DijiPeople's own platform agreements, and a
+  /// tenant has no customer-contract record to point at (ITEM-0258 open decision).
+  contractReference String?          @db.VarChar(120)
   carryOver        RetainerCarryOver @default(NONE)
   effectiveFrom    DateTime          @db.Date
   effectiveTo      DateTime?         @db.Date

@@ -267,6 +267,22 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_INTELLIGENCE,
     requiredAnyPermissions: [PERMISSION_KEYS.PROJECTS_READ],
   },
+  /* ITEM-0258 - retainer terms (hours Growth and Enterprise) and skills. */
+  {
+    href: "/work/retainers",
+    label: "Retainers",
+    description: "Recurring retainer terms of a project and the hours consumed.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.PROJECTS_READ],
+  },
+  {
+    href: "/work/skills",
+    label: "Skills",
+    description: "The skills people hold, with proficiency and verification.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.EMPLOYEES_READ],
+  },
   {
     href: "/work/labor-cost",
     label: "Labor Cost",

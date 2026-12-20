@@ -19666,7 +19666,7 @@
  {
   "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#GET work-retainer-setup/projects/:projectId",
   "module": "work-intelligence",
-  "line": 66,
+  "line": 69,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19679,7 +19679,7 @@
  {
   "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#POST work-retainer-setup/projects/:projectId",
   "module": "work-intelligence",
-  "line": 76,
+  "line": 79,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19692,7 +19692,7 @@
  {
   "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#PATCH work-retainer-setup/projects/:projectId/:id",
   "module": "work-intelligence",
-  "line": 87,
+  "line": 90,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -19705,7 +19705,7 @@
  {
   "route": "services/api/src/modules/work-intelligence/work-retainers.controller.ts#DELETE work-retainer-setup/projects/:projectId/:id",
   "module": "work-intelligence",
-  "line": 99,
+  "line": 102,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",

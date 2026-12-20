@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { Prisma, SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
+import { TENANT_FEATURE_KEYS } from '../../common/constants/tenant-features';
+import { TenantEntitlementService } from '../../common/security/tenant-entitlement.service';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
@@ -90,6 +92,7 @@ function present(row: Row, withValue: boolean) {
     effectiveTo: row.effectiveTo ? day(row.effectiveTo) : null,
     ...(withValue
       ? {
+          contractReference: row.contractReference,
           allocatedValue: row.allocatedValue
             ? row.allocatedValue.toFixed(2)
             : null,
@@ -107,7 +110,24 @@ export class WorkRetainersService {
     private readonly planning: WorkPlanningService,
     private readonly zones: WorkZoneService,
     private readonly audit: AuditService,
+    private readonly entitlements: TenantEntitlementService,
   ) {}
+
+  /** The commercial fields are Enterprise: offered only where work-intelligence is. */
+  private commercialOffered(tenantId: string) {
+    return this.entitlements.isOffered(tenantId, [
+      TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+    ]);
+  }
+
+  /** Whether this caller may be SHOWN the commercial fields of a retainer. */
+  private async mayShowCommercial(user: AuthenticatedUser) {
+    return (
+      this.costLevel(user, SecurityPrivilege.READ) !==
+        SecurityAccessLevel.NONE &&
+      (await this.commercialOffered(user.tenantId))
+    );
+  }
 
   private costLevel(user: AuthenticatedUser, privilege: SecurityPrivilege) {
     return resolveEffectiveAccessLevel(
@@ -280,22 +300,36 @@ export class WorkRetainersService {
       orderBy: { effectiveFrom: 'desc' },
       take: 200,
     });
-    const withValue =
-      this.costLevel(user, SecurityPrivilege.READ) !== SecurityAccessLevel.NONE;
+    const withValue = await this.mayShowCommercial(user);
     return { retainers: rows.map((r) => present(r, withValue)) };
   }
 
-  private assertValueWrite(user: AuthenticatedUser, touchesValue: boolean) {
+  /**
+   * Every retainer write is a financial act (ITEM-0258): the controller already needs
+   * project-costs.manage, and this re-checks the resolved level so a custom role that
+   * reaches the route another way is still refused. The commercial fields are further
+   * Enterprise-only.
+   */
+  private async assertTermsWrite(
+    user: AuthenticatedUser,
+    touchesCommercial: boolean,
+  ) {
     if (
-      touchesValue &&
       this.costLevel(user, SecurityPrivilege.MANAGE) ===
-        SecurityAccessLevel.NONE
+      SecurityAccessLevel.NONE
     ) {
       throw new ForbiddenException({
         code: 'WORK_RETAINER_VALUE_REQUIRES_PROJECT_COSTS',
         message:
-          'The retainer value is set by someone who manages project costs.',
+          'Retainer terms are managed by someone who manages project costs.',
       });
+    }
+    if (touchesCommercial) {
+      await this.entitlements.assertEntitled(
+        user.tenantId,
+        [TENANT_FEATURE_KEYS.WORK_INTELLIGENCE],
+        'work-retainer-setup',
+      );
     }
   }
 
@@ -306,8 +340,10 @@ export class WorkRetainersService {
   ) {
     await this.projects.findByIdForUser(user, projectId);
     const hasValue =
-      dto.allocatedValue !== undefined || dto.currency !== undefined;
-    this.assertValueWrite(user, hasValue);
+      dto.allocatedValue !== undefined ||
+      dto.currency !== undefined ||
+      dto.contractReference !== undefined;
+    await this.assertTermsWrite(user, hasValue);
     const months = intervalMonthsFor(dto.period, dto.intervalMonths);
     if (months === null) {
       problem(
@@ -338,6 +374,7 @@ export class WorkRetainersService {
         'The end date is before the start date.',
       );
     }
+    const withValue = await this.mayShowCommercial(user);
     try {
       return await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`
@@ -384,6 +421,7 @@ export class WorkRetainersService {
                 ? null
                 : new Prisma.Decimal(dto.allocatedValue),
             currency: dto.currency ?? null,
+            contractReference: dto.contractReference || null,
             carryOver: dto.carryOver ?? 'NONE',
             effectiveFrom: from,
             effectiveTo: to,
@@ -404,11 +442,7 @@ export class WorkRetainersService {
           tx,
         );
         return {
-          retainer: present(
-            created,
-            this.costLevel(user, SecurityPrivilege.READ) !==
-              SecurityAccessLevel.NONE,
-          ),
+          retainer: present(created, withValue),
         };
       });
     } catch (error) {
@@ -432,9 +466,11 @@ export class WorkRetainersService {
     dto: UpdateRetainerDto,
   ) {
     await this.projects.findByIdForUser(user, projectId);
-    this.assertValueWrite(
+    await this.assertTermsWrite(
       user,
-      dto.allocatedValue !== undefined || dto.currency !== undefined,
+      dto.allocatedValue !== undefined ||
+        dto.currency !== undefined ||
+        dto.contractReference !== undefined,
     );
     const row = await this.prisma.projectRetainer.findFirst({
       where: { id, tenantId: user.tenantId, projectId },
@@ -449,8 +485,7 @@ export class WorkRetainersService {
         'The end date is before the start date.',
       );
     }
-    const withValue =
-      this.costLevel(user, SecurityPrivilege.READ) !== SecurityAccessLevel.NONE;
+    const withValue = await this.mayShowCommercial(user);
     return this.prisma.$transaction(async (tx) => {
       await tx.projectRetainer.updateMany({
         where: { id, tenantId: user.tenantId, projectId },
@@ -462,6 +497,9 @@ export class WorkRetainersService {
             ? { allocatedValue: new Prisma.Decimal(dto.allocatedValue) }
             : {}),
           ...(dto.currency !== undefined ? { currency: dto.currency } : {}),
+          ...(dto.contractReference !== undefined
+            ? { contractReference: dto.contractReference || null }
+            : {}),
           ...(dto.carryOver !== undefined ? { carryOver: dto.carryOver } : {}),
           ...(to ? { effectiveTo: to } : {}),
           updatedById: user.userId,
@@ -488,6 +526,7 @@ export class WorkRetainersService {
 
   async remove(user: AuthenticatedUser, projectId: string, id: string) {
     await this.projects.findByIdForUser(user, projectId);
+    await this.assertTermsWrite(user, false);
     const row = await this.prisma.projectRetainer.findFirst({
       where: { id, tenantId: user.tenantId, projectId },
     });

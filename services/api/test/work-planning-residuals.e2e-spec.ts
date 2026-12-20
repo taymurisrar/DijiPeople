@@ -451,10 +451,9 @@ describeWithDatabase()('Work planning residuals (e2e)', () => {
           effectiveFrom: '2026-01-01',
         },
       );
+      // ITEM-0258: every retainer write now needs project-costs.manage at the route,
+      // so the permission guard refuses before the service's own check is reached.
       expect(refused.status).toBe(403);
-      expect(refused.body.code ?? refused.body.errorCode).toBe(
-        'WORK_RETAINER_VALUE_REQUIRES_PROJECT_COSTS',
-      );
       const res = await send(
         adm,
         'post',
@@ -574,7 +573,9 @@ describeWithDatabase()('Work planning residuals (e2e)', () => {
             `/work-retainer-setup/projects/${projectS}/${retainerId}`,
           )
         ).status,
-      ).toBe(404);
+        // ITEM-0258: zed holds no project-costs.manage, so the route refuses first; the
+        // cross-tenant 404 of a holder is proved in work-retainer-overtime-residuals.
+      ).toBe(403);
     });
 
     it('is Unavailable with a reason, not zero, when no retainer is in force', async () => {

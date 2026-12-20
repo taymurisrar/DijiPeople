@@ -1,6 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { costOf, type RateWindow } from './labor-rate-math';
-import { multiplierFor, premiumForDay } from './overtime-premium-math';
+import {
+  capBucket,
+  capMinutes,
+  multiplierFor,
+  premiumForDay,
+  windowHoldsWholeBuckets,
+} from './overtime-premium-math';
 
 /*
  * Overtime premium (WP-15.S2 residual 3), worked by hand. Rate 60.00/h, so one minute
@@ -102,5 +108,132 @@ describe('cost with the premium increment', () => {
     // base 30 min = 30.00; premium raw 60 x 0.3 / 60 = 0.30.
     expect(r.byCurrency[0].amount).toBe('30.30');
     expect(r.overtimePremium[0].amount).toBe('0.30');
+  });
+});
+
+/*
+ * ITEM-0258 residuals: the policy's cap, rounding step and night multiplier. Rate 60.00/h.
+ */
+describe('premiumForDay with cap, rounding and a night multiplier', () => {
+  const night = { ...policy, nightOtMultiplier: 2 };
+  const base = {
+    overtimeMinutes: 120,
+    approvedOvertimeMinutes: 100,
+    projectMinutes: 480,
+    personRecognisedMinutes: 480,
+    policy,
+    dayKind: 'NORMAL' as const,
+  };
+
+  it('floors the eligible minutes to the rounding step: 100 approved at 15 is 90', () => {
+    const r = premiumForDay({
+      ...base,
+      policy: { ...policy, roundToMinutes: 15 },
+    });
+    expect(r.eligibleMinutes).toBe(90);
+    // 90 x (1.5 - 1) = 45.
+    expect(r.extraEquivalentMinutes.toNumber()).toBe(45);
+  });
+
+  it('pays nothing when rounding takes the eligible minutes to zero', () => {
+    const r = premiumForDay({
+      ...base,
+      approvedOvertimeMinutes: 10,
+      policy: { ...policy, roundToMinutes: 15 },
+    });
+    expect(r.eligibleMinutes).toBe(0);
+  });
+
+  it('caps the day: 1.5 hours is 90 minutes, whatever was approved', () => {
+    const r = premiumForDay({
+      ...base,
+      approvedOvertimeMinutes: 120,
+      policy: { ...policy, maximumOtHours: 1.5 },
+    });
+    expect(r.eligibleMinutes).toBe(90);
+  });
+
+  it('counts what the bucket already paid: 120 cap, 90 used, 30 left', () => {
+    const r = premiumForDay({
+      ...base,
+      approvedOvertimeMinutes: 120,
+      usedInBucketMinutes: 90,
+      policy: { ...policy, maximumOtHours: 2 },
+    });
+    expect(r.eligibleMinutes).toBe(30);
+    expect(
+      premiumForDay({
+        ...base,
+        usedInBucketMinutes: 120,
+        policy: { ...policy, maximumOtHours: 2 },
+      }).eligibleMinutes,
+    ).toBe(0);
+  });
+
+  it('rounds first and caps second: 100 -> 90, cap 80 -> 80', () => {
+    const r = premiumForDay({
+      ...base,
+      policy: { ...policy, roundToMinutes: 15, maximumOtHours: 80 / 60 },
+    });
+    expect(r.eligibleMinutes).toBe(80);
+  });
+
+  it('pays the night multiplier on a night shift, and one multiplier only on a holiday night', () => {
+    const r = premiumForDay({ ...base, policy: night, dayKind: 'NIGHT' });
+    // 100 x (2 - 1) = 100, not 100 x 0.5 as on a normal day.
+    expect(r.extraEquivalentMinutes.toNumber()).toBe(100);
+    const holiday = premiumForDay({
+      ...base,
+      policy: { ...night, holidayOtMultiplier: 3 },
+      dayKind: 'HOLIDAY',
+    });
+    expect(holiday.extraEquivalentMinutes.toNumber()).toBe(200);
+  });
+
+  it('falls back to the normal multiplier when the policy has no night multiplier', () => {
+    expect(multiplierFor(policy, 'NIGHT').toNumber()).toBe(1.5);
+    expect(multiplierFor(night, 'NIGHT').toNumber()).toBe(2);
+  });
+
+  it('shares the capped minutes by project: 90 capped, a project holding a quarter gets 22.5', () => {
+    const r = premiumForDay({
+      ...base,
+      projectMinutes: 120,
+      policy: { ...policy, maximumOtHours: 1.5 },
+    });
+    expect(r.eligibleMinutes).toBe(90);
+    expect(r.appliedMinutes.toNumber()).toBe(22.5);
+  });
+});
+
+describe('cap buckets', () => {
+  it('a week starts on Monday and a month on the first', () => {
+    expect(capBucket('2026-12-01', 'DAILY')).toBe('2026-12-01');
+    expect(capBucket('2026-12-06', 'WEEKLY')).toBe('2026-11-30');
+    expect(capBucket('2026-12-07', 'WEEKLY')).toBe('2026-12-07');
+    expect(capBucket('2026-12-31', 'MONTHLY')).toBe('2026-12');
+  });
+
+  it('knows whether a window holds whole buckets', () => {
+    expect(windowHoldsWholeBuckets('2026-11-30', '2026-12-07', 'WEEKLY')).toBe(
+      true,
+    );
+    expect(windowHoldsWholeBuckets('2026-12-01', '2026-12-07', 'WEEKLY')).toBe(
+      false,
+    );
+    expect(windowHoldsWholeBuckets('2026-12-01', '2027-01-01', 'MONTHLY')).toBe(
+      true,
+    );
+    expect(windowHoldsWholeBuckets('2026-12-02', '2027-01-01', 'MONTHLY')).toBe(
+      false,
+    );
+    expect(windowHoldsWholeBuckets('2026-12-02', '2026-12-03', 'DAILY')).toBe(
+      true,
+    );
+  });
+
+  it('a cap in hours is whole minutes, and absent means none', () => {
+    expect(capMinutes({ rateMultiplier: 1.5, maximumOtHours: 1.5 })).toBe(90);
+    expect(capMinutes({ rateMultiplier: 1.5 })).toBeNull();
   });
 });
