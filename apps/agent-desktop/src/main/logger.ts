@@ -2,6 +2,7 @@ import { app } from "electron";
 import { appendFile, mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { agentEnv } from "../config/env";
+import { redactLogData } from "./log-redaction";
 
 const MAX_LOG_BYTES = agentEnv.logMaxBytes;
 const MAX_LOG_FILES = agentEnv.logMaxFiles;
@@ -28,7 +29,7 @@ export class AgentLogger {
   }
 
   private write(level: "INFO" | "WARN" | "ERROR", event: string, data?: Record<string, unknown>) {
-    const safeData = redact(data);
+    const safeData = redactLogData(data);
     const line = JSON.stringify({
       timestamp: new Date().toISOString(),
       level,
@@ -59,17 +60,4 @@ export class AgentLogger {
     const overflow = rotatedFiles.slice(0, Math.max(0, rotatedFiles.length - MAX_LOG_FILES));
     await Promise.all(overflow.map((file) => unlink(path.join(this.logsDir, file)).catch(() => undefined)));
   }
-}
-
-function redact(input?: Record<string, unknown>) {
-  if (!input) return undefined;
-
-  return Object.fromEntries(
-    Object.entries(input).map(([key, value]) => {
-      if (/token|password|secret|authorization/i.test(key)) {
-        return [key, "[REDACTED]"];
-      }
-      return [key, value];
-    }),
-  );
 }

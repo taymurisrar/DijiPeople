@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**860 records** — 602 bugs under [`docs/bugs/`](../bugs/), 258 non-bug items under [`items/`](items/).
+**862 records** — 604 bugs under [`docs/bugs/`](../bugs/), 258 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,13 +13,13 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 260 |
+| Open (active work) | 262 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 18 |
 | Completed / closed | 450 |
 | **Open CRITICAL** | **5** |
-| **Open HIGH** | **50** |
+| **Open HIGH** | **52** |
 | **Awaiting Architect triage** | **5** |
 
 ## Open by severity
@@ -27,7 +27,7 @@ see [`README.md`](README.md) for why.
 | Severity | Count |
 |---|---|
 | CRITICAL | 5 |
-| HIGH | 50 |
+| HIGH | 52 |
 | MEDIUM | 164 |
 | LOW | 35 |
 
@@ -36,7 +36,7 @@ see [`README.md`](README.md) for why.
 | Type | Count |
 |---|---|
 | ARCHITECTURE | 1 |
-| AUTHORIZATION | 14 |
+| AUTHORIZATION | 16 |
 | BUG | 81 |
 | DATABASE | 1 |
 | DATA_INTEGRITY | 19 |
@@ -62,7 +62,7 @@ see [`README.md`](README.md) for why.
 | BLOCKED | 4 |
 | DEFERRED | 128 |
 | PRODUCT_DECISION | 18 |
-| FIXED | 185 |
+| FIXED | 187 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
@@ -346,6 +346,8 @@ see [`README.md`](README.md) for why.
 | [BUG-4652](../../docs/bugs/BUG-4652-checkout-accepts-another-customer-s-reserved-plan-price.md) | A reserved or out-of-window plan price could be quoted, checked out or ordered by a caller not entitled to it | AUTHORIZATION | HIGH | P1 | VERIFIED | billing | DONE |
 | [BUG-4774](../../docs/bugs/BUG-4774-terminating-an-employee-leaves-the-linked-user-able-to-sign-.md) | Terminating an employee leaves the linked user able to sign in | AUTHORIZATION | HIGH | P1 | FIXED | employees, auth, users | FIX_NOW |
 | [BUG-4775](../../docs/bugs/BUG-4775-workflow-run-history-page-crashes-as-soon-as-a-workflow-has-.md) | Workflow run history page crashes as soon as a workflow has one run | BUG | HIGH | P1 | FIXED | app:web | FIX_NOW |
+| [BUG-4790](../../docs/bugs/BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token.md) | Agent refresh-token rotation never invalidated the old token (bcrypt 72-byte truncation) and reuse was undetected | AUTHORIZATION | HIGH | P1 | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
+| [BUG-4791](../../docs/bugs/BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an.md) | Desktop agent kept uploading after server-side revocation and wiped its saved credential on an offline restart | AUTHORIZATION | HIGH | P1 | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
 | [ITEM-0001](../../docs/backlog/items/ITEM-0001-no-browser-e2e-tooling-exists.md) | No browser E2E tooling exists in any workspace | TEST_GAP | HIGH | P1 | DONE | apps/web, apps/admin, apps/landing | DONE |
 | [ITEM-0004](../../docs/backlog/items/ITEM-0004-tenant-activation-never-proven-end-to-end.md) | Tenant activation to ACTIVE has never been reached in any test | TEST_GAP | HIGH | P1 | DONE | api:tenant-control-plane | DONE |
 | [ITEM-0034](../../docs/backlog/items/ITEM-0034-apps-web-has-zero-browser-e2e-coverage.md) | apps/web has zero browser E2E coverage | TEST_GAP | HIGH | P1 | DONE | apps/web, e2e | DONE |

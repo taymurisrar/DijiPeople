@@ -8280,3 +8280,31 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - run 5 failed on the hydration error with the diff 12/19/2026 against Dec 19, 2026. |
 | **Fixed** | 2026-12-19, branch `agent/dp-journeys` |
 | **Active** | yes |
+
+### REG-747 - A rotated agent refresh token is dead, and replaying it revokes the device
+
+| | |
+|---|---|
+| **Bug class** | `token-hash-truncation` |
+| **Module** | `services/api/src/modules/agent` |
+| **Bug record** | BUG-4790 |
+| **Root cause** | bcrypt over the raw JWT only read the first 72 bytes, which are identical for every token of a user, so any token matched any record. |
+| **Regression test** | `services/api/test/agent-auth-hardening.e2e-spec.ts` |
+| **Scenario** | QA-AGENT-012 |
+| **Fails without the fix** | Yes - mutation-verified (see the WP-16.S3 slice evidence). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp16-22` |
+| **Active** | yes |
+
+### REG-748 - A revoked agent session stops uploading and an offline restart keeps the credential
+
+| | |
+|---|---|
+| **Bug class** | `session-classification` |
+| **Module** | `apps/agent-desktop/src/main` |
+| **Bug record** | BUG-4791 |
+| **Root cause** | Errors were classified by message text and any refresh failure deleted the credential; local expiry used the wall clock. |
+| **Regression test** | `apps/agent-desktop/src/main/session-manager.spec.ts` |
+| **Scenario** | QA-AGENT-013 |
+| **Fails without the fix** | Yes - mutation-verified (see the WP-16.S3 slice evidence). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp16-22` |
+| **Active** | yes |

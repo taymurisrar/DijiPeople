@@ -15,7 +15,7 @@
 | Open questions | 1 |
 | Sessions declaring a schema write | 0 |
 | Open CRITICAL | **5** |
-| Open HIGH | 50 |
+| Open HIGH | 52 |
 | Awaiting Architect triage | 5 |
 | Owner decisions pending | 18 |
 | QA coverage gaps | 188 |
@@ -30,11 +30,11 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 260 |
-| No next action | 260 |
-| Aging — 7d / 30d / 90d | 245 / 227 / 146 |
+| No acceptance criteria | 262 |
+| No next action | 262 |
+| Aging — 7d / 30d / 90d | 247 / 228 / 146 |
 | Architecture and technical debt | 12 |
-| Security gaps | 37 |
+| Security gaps | 39 |
 | Database gaps | 20 |
 
 Ranked next-best actions weigh blast radius rather than severity alone, and
@@ -337,7 +337,7 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 260 |
+| Open total | 262 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 18 |

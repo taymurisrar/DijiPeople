@@ -27,6 +27,47 @@ describe("ConfigManager", () => {
     return { manager, getConfig };
   }
 
+  describe("versioned delivery (WP-16.S5)", () => {
+    const meta = (version: number, tenantId = "t1") => ({
+      tenantId,
+      version,
+      issuedAt: "2026-12-01T00:00:00.000Z",
+    });
+    const cfg = (heartbeatIntervalSeconds: number, m?: unknown) => ({
+      tracking: { heartbeatIntervalSeconds },
+      ...(m ? { configMeta: m } : {}),
+    });
+
+    it("keeps the last good config when an OLDER one is replayed", async () => {
+      const getConfig = jest
+        .fn()
+        .mockResolvedValueOnce(cfg(120, meta(200)))
+        .mockResolvedValueOnce(cfg(30, meta(100)));
+      const manager = new ConfigManager({ getConfig } as unknown as ApiClient);
+      manager.beginSession("t1");
+      await manager.refresh();
+      const after = await manager.refresh();
+      expect(after.tracking.heartbeatIntervalSeconds).toBe(120);
+    });
+
+    it("refuses another tenant's config and never applies it", async () => {
+      const { manager } = build(cfg(30, meta(300, "t2")));
+      manager.beginSession("t1");
+      const config = await manager.refresh();
+      expect(config.tracking.heartbeatIntervalSeconds).toBe(
+        DEFAULT_CONFIG.tracking.heartbeatIntervalSeconds,
+      );
+    });
+
+    it("applies a newer config and carries its stamp", async () => {
+      const { manager } = build(cfg(90, meta(300)));
+      manager.beginSession("t1");
+      const config = await manager.refresh();
+      expect(config.tracking.heartbeatIntervalSeconds).toBe(90);
+      expect(config.configMeta?.version).toBe(300);
+    });
+  });
+
   describe("DLP consent (WP-17)", () => {
     const capture = {
       privacy: { allowClipboardTracking: true, allowScreenshots: true },

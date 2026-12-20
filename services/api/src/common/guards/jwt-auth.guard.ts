@@ -453,6 +453,8 @@ export class JwtAuthGuard implements CanActivate {
       LEFT JOIN "Tenant" t ON t."id" = rt."tenantId"
       LEFT JOIN "Employee" e
         ON e."id" = rt."employeeId" AND e."tenantId" = rt."tenantId"
+      LEFT JOIN "EmployeeDevice" d
+        ON d."id" = rt."deviceId" AND d."tenantId" = rt."tenantId"
       WHERE rt."sessionId" = ${payload.sessionId}
         AND rt."userId" = ${payload.sub}
         AND rt."tenantId" = ${payload.tenantId}
@@ -460,6 +462,10 @@ export class JwtAuthGuard implements CanActivate {
              OR rt."deviceId" = ${payload.deviceId ?? null})
         AND rt."revokedAt" IS NULL
         AND rt."expiresAt" > ${new Date()}
+        -- WP-16.S3: a deactivated device stops uploading on its next request,
+        -- not when its refresh token next rotates. A missing device row cannot
+        -- happen (FK cascade), so only an explicit false ends the session.
+        AND (d."isActive" IS NULL OR d."isActive" = true)
       ORDER BY rt."createdAt" DESC
       LIMIT 1
     `;

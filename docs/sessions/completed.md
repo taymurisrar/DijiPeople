@@ -6,6 +6,7 @@ Sessions that reached a terminal state. Kept as history: the branch, the base it
 
 | Session | Task | Title | Status | Branch | Target | Leases | Heartbeat |
 |---|---|---|---|---|---|---|---|
+| [SESSION-0140](../../docs/sessions/SESSION-0140-dp-master-wp-16-s3-and-wp-16-s5-agent-auth-hardening-and-sec.md) | — | DP-MASTER WP-16.S3 and WP-16.S5 agent auth hardening and secure updates | COMPLETE | `agent/dp-wp16-22` | `develop` | — | 2026-12-20T07:29:56.824Z |
 | [SESSION-0136](../../docs/sessions/SESSION-0136-security-validation-of-auth-middleware-skip-timesheet-restri.md) | — | Security validation of auth middleware skip, timesheet-restriction 403 (BUG-4518/3164), DataJob recovery, perf follow-up | COMPLETE | `agent/security-timesheet-datajob-followup` | `develop` | — | 2026-11-21T14:03:32.371Z |
 | [SESSION-0135](../../docs/sessions/SESSION-0135-performance-reliability-and-cost-hardening-audit-111-concept.md) | — | Performance, reliability and cost hardening audit (111 concepts, readiness, DB pool bounds) | COMPLETE | `agent/perf-reliability-hardening` | `develop` | — | 2026-11-21T09:28:08.156Z |
 | [SESSION-0134](../../docs/sessions/SESSION-0134-growth-demo-readiness-qa-and-monitoring-remediation.md) | — | Growth demo readiness QA and monitoring remediation | COMPLETE | `agent/growth-demo-monitoring` | `develop` | — | 2026-11-19T08:51:26.492Z |

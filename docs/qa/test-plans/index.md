@@ -6,11 +6,11 @@ One evergreen plan per product area: scope, risks, the cases that must always
 be covered, and the declared coverage per dimension. QA loads the plan for
 every area a change touches **before** designing anything new.
 
-**Plans: 34** · scenarios across them: 555
+**Plans: 34** · scenarios across them: 558
 
 | Plan | Area | Risk | Status | Scenarios | Related bugs | Verified against |
 |---|---|---|---|---|---|---|
-| [PLAN-008](../../../docs/qa/test-plans/PLAN-008-agent-desktop.md) | agent-desktop | HIGH | CURRENT | 9 | BUG-0033, BUG-0034, BUG-0035, BUG-0036 | `287612d` |
+| [PLAN-008](../../../docs/qa/test-plans/PLAN-008-agent-desktop.md) | agent-desktop | HIGH | CURRENT | 12 | BUG-0033, BUG-0034, BUG-0035, BUG-0036 | `287612d` |
 | [PLAN-022](../../../docs/qa/test-plans/PLAN-022-approvals.md) | approvals | HIGH | CURRENT | 6 | BUG-1968, BUG-2015, BUG-1970, BUG-1969 | `a86362cf` |
 | [PLAN-009](../../../docs/qa/test-plans/PLAN-009-attendance.md) | attendance | CRITICAL | CURRENT | 27 | BUG-0002, BUG-0047 | `287612d` |
 | [PLAN-001](../../../docs/qa/test-plans/PLAN-001-authentication.md) | authentication | CRITICAL | CURRENT | 30 | BUG-0008, BUG-0009, BUG-0010, BUG-0627 | `0c61b7e` |
