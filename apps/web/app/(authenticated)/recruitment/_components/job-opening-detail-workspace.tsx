@@ -15,6 +15,7 @@ import {
   JobOpeningMatchCriteria,
   JobOpeningRecord,
 } from "../types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type JobOpeningWithMatchCriteria = JobOpeningRecord & {
   matchCriteria?: JobOpeningMatchCriteria | null;
@@ -210,6 +211,7 @@ function ApplicationsTable({
   applications: ApplicationRecord[];
   scoringConfigured: boolean;
 }) {
+  const formattingContext = useFormattingContext();
   const columns: DataTableColumn<ApplicationRecord>[] = [
     {
       key: "candidate",
@@ -290,7 +292,7 @@ function ApplicationsTable({
       sortAccessor: (application) => new Date(application.appliedAt).getTime(),
       filterAccessor: (application) => application.appliedAt,
       cellClassName: "text-muted",
-      render: (application) => formatDate(application.appliedAt),
+      render: (application) => formatDate(application.appliedAt, formattingContext),
     },
   ];
 
@@ -508,6 +510,6 @@ function listValue(values?: readonly string[] | null) {
   return values?.length ? values.join(", ") : "Not defined";
 }
 
-function formatDate(value: string) {
-  return formatTenantDate(value);
+function formatDate(value: string, context: ReturnType<typeof useFormattingContext>) {
+  return formatTenantDate(value, context);
 }

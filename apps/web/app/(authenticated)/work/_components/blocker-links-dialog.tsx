@@ -27,10 +27,12 @@ import {
   type WorkBlocker,
 } from "../_lib/blockers";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const NO_DECISION = "";
 
 function ActionRow({ action }: { action: LinkedAction }) {
+  const formattingContext = useFormattingContext();
   return (
     <li className="grid gap-1 rounded-xl border border-border p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -43,13 +45,14 @@ function ActionRow({ action }: { action: LinkedAction }) {
       </div>
       <p className="text-xs text-muted">
         {`Owner: ${action.ownerName ?? "No owner"}`}
-        {` | Due: ${action.dueAt ? formatDate(action.dueAt) : "No due date"}`}
+        {` | Due: ${action.dueAt ? formatDate(action.dueAt, formattingContext) : "No due date"}`}
       </p>
     </li>
   );
 }
 
 function DecisionCard({ decision }: { decision: LinkedDecision }) {
+  const formattingContext = useFormattingContext();
   return (
     <li className="grid gap-3 rounded-[20px] border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -60,7 +63,7 @@ function DecisionCard({ decision }: { decision: LinkedDecision }) {
       </div>
       <p className="text-sm text-foreground">{decision.decision}</p>
       <p className="text-xs text-muted">
-        {`Owner: ${decision.ownerName ?? "No owner"} | Decided: ${formatDate(decision.decidedAt)}`}
+        {`Owner: ${decision.ownerName ?? "No owner"} | Decided: ${formatDate(decision.decidedAt, formattingContext)}`}
       </p>
       <p className="text-xs font-medium text-foreground">{openActionsLabel(decision)}</p>
       {decision.actions.length ? (

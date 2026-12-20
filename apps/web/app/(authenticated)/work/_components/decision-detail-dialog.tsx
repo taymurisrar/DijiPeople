@@ -20,6 +20,7 @@ import { personLabel, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { DecisionChain } from "./decision-chain";
 import { DiscussionPanel } from "./discussion-panel";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export type DecisionActKind = "supersede" | "reverse" | "action";
 
@@ -47,6 +48,7 @@ export function DecisionDetailDialog({
   people: readonly PersonOption[];
   reloadKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [detail, setDetail] = useState<DecisionDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -146,7 +148,7 @@ export function DecisionDetailDialog({
               {DECISION_STATUS_LABELS[detail.status]}
             </StatusPill>
             {detail.decidedAt ? (
-              <span className="text-sm text-muted">{`Decided ${formatDateTime(detail.decidedAt)}`}</span>
+              <span className="text-sm text-muted">{`Decided ${formatDateTime(detail.decidedAt, formattingContext)}`}</span>
             ) : null}
             <span className="text-sm text-foreground">
               {`Owner ${personLabel(people, detail.ownerEmployeeId)}`}
@@ -202,7 +204,7 @@ export function DecisionDetailDialog({
                     <span className="flex flex-wrap items-center gap-2 text-muted">
                       <span>{personLabel(people, action.ownerEmployeeId)}</span>
                       {action.dueAt ? (
-                        <span>{`Due ${formatDateTime(action.dueAt)}`}</span>
+                        <span>{`Due ${formatDateTime(action.dueAt, formattingContext)}`}</span>
                       ) : null}
                       <StatusPill
                         tone={action.status === "DONE" ? "good" : "info"}

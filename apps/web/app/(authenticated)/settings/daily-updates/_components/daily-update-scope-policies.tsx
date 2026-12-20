@@ -45,7 +45,7 @@ export function DailyUpdateScopePolicies({
     const target = scopeTargetOf(policy);
     if (!target) return "Unknown";
     const list = target.kind === "TEAM" ? teams : businessUnits;
-    const name = list.find((o) => o.id === target.id)?.name ?? target.id.slice(0, 8);
+    const name = list.find((o) => o.id === target.id)?.name ?? "Unavailable";
     return `${target.kind === "TEAM" ? "Team" : "Business unit"}: ${name}`;
   };
 

@@ -27,6 +27,7 @@ import { TenantSettingsRepository } from './tenant-settings.repository';
 import { TenantSettingsResolverService } from './tenant-settings-resolver.service';
 import { ActiveOrganizationService } from './active-organization.service';
 import { toDisplayString } from '../../common/utils/display-string';
+import { OPERATIONS_THRESHOLD_BOUNDS } from '../work-operations/operations-rules';
 
 type SettingsMap = Record<string, Record<string, Prisma.JsonValue>>;
 
@@ -1009,8 +1010,34 @@ function normalizeNumberValue(
     );
   }
 
+  if (category === 'system' && key in WORK_OPS_SETTING_BOUNDS) {
+    const { min, max } = WORK_OPS_SETTING_BOUNDS[key];
+    if (!Number.isInteger(numeric) || numeric < min || numeric > max) {
+      throw new BadRequestException(
+        `Setting ${category}.${key} must be a whole number from ${min} to ${max}.`,
+      );
+    }
+  }
+
   return numeric;
 }
+
+/** The permitted range of each work-operations threshold, by its settings key. */
+export const WORK_OPS_SETTING_BOUNDS: Record<
+  string,
+  { min: number; max: number }
+> = {
+  workOpsOvertimePercent: OPERATIONS_THRESHOLD_BOUNDS.overtimePercent,
+  workOpsOvertimeMinDays: OPERATIONS_THRESHOLD_BOUNDS.overtimeMinDays,
+  workOpsMissingTimePercent: OPERATIONS_THRESHOLD_BOUNDS.missingTimePercent,
+  workOpsMissingTimeMinCapacityMinutes:
+    OPERATIONS_THRESHOLD_BOUNDS.missingTimeMinCapacityMinutes,
+  workOpsOverAllocationPercent:
+    OPERATIONS_THRESHOLD_BOUNDS.overAllocationPercent,
+  workOpsUnderAllocationPercent:
+    OPERATIONS_THRESHOLD_BOUNDS.underAllocationPercent,
+  workOpsLowOutputPercent: OPERATIONS_THRESHOLD_BOUNDS.lowOutputPercent,
+};
 
 const TIME_ZONE_SETTING_KEYS = new Set(['timezone', 'defaultTimezone']);
 

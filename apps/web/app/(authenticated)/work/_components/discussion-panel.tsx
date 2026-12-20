@@ -23,6 +23,7 @@ import {
   type DiscussionSubject,
 } from "../_lib/discussions";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The thread on a decision or a meeting. Everyone who can see the record sees the
@@ -40,6 +41,7 @@ export function DiscussionPanel({
   onChanged?: () => void;
   subject: DiscussionSubject;
 }) {
+  const formattingContext = useFormattingContext();
   const [page, setPage] = useState<DiscussionPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -206,7 +208,7 @@ export function DiscussionPanel({
                     </StatusPill>
                   ) : null}
                   <span className="text-muted">
-                    {formatDateTime(message.createdAt)}
+                    {formatDateTime(message.createdAt, formattingContext)}
                   </span>
                   {message.edited ? (
                     <span className="text-muted">Edited</span>

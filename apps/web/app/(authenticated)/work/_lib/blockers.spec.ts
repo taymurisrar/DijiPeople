@@ -10,6 +10,7 @@ import {
   CAUSE_SUMMARY_NOTES,
   HOURS_RECONCILIATIONS,
   MAX_ESCALATION_LEVEL,
+  blockerActionsFor,
   blockerName,
   buildBlockerSummaryQuery,
   buildBlockersQuery,
@@ -367,5 +368,49 @@ describe("parseBlockerDrill (WP-18.S2)", () => {
     });
     expect(new URLSearchParams(query).get("workOwnerEmployeeId")).toBe(id);
     expect(new URLSearchParams(query).get("cause")).toBe("MANAGEMENT");
+  });
+});
+
+describe("blockerActionsFor (BUG-4786)", () => {
+  const open = { status: "OPEN" as const };
+
+  it("follows the server's flags, not the account's write permission", () => {
+    expect(
+      blockerActionsFor({ ...open, canManage: false, canWork: true }, true),
+    ).toEqual({ manage: false, work: true });
+    expect(
+      blockerActionsFor({ ...open, canManage: true, canWork: true }, false),
+    ).toEqual({ manage: true, work: true });
+    expect(
+      blockerActionsFor({ ...open, canManage: false, canWork: false }, true),
+    ).toEqual({ manage: false, work: false });
+  });
+
+  it("falls back to the permission only when the payload carries no flags", () => {
+    expect(blockerActionsFor(open, true)).toEqual({ manage: true, work: true });
+    expect(blockerActionsFor(open, false)).toEqual({
+      manage: false,
+      work: false,
+    });
+  });
+
+  it("offers nothing on a closed blocker whatever the flags say", () => {
+    for (const status of ["RESOLVED", "CANCELLED"] as const) {
+      expect(
+        blockerActionsFor({ status, canManage: true, canWork: true }, true),
+      ).toEqual({ manage: false, work: false });
+    }
+  });
+});
+
+describe("the Route dialog's team source (BUG-4786)", () => {
+  const read = (...parts: string[]) =>
+    readFileSync(path.join(__dirname, "..", ...parts), "utf8");
+
+  it("asks the work module for teams, never the general teams list", () => {
+    expect(read("_components", "blocker-dialogs.tsx")).toContain(
+      "/route-teams?blockerId=",
+    );
+    expect(read("blockers", "page.tsx")).not.toMatch(/["'`]\/teams["'`]/);
   });
 });

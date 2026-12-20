@@ -13,6 +13,7 @@ import {
   statusTone,
   type WorkItem,
 } from "../_lib/work-items";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The one table both work screens render. Status, priority and SLA standing
@@ -33,6 +34,7 @@ export function WorkItemsTable({
   renderActions: (row: WorkItem) => ReactNode;
   rows: WorkItem[];
 }) {
+  const formattingContext = useFormattingContext();
   const columns: DataTableColumn<WorkItem>[] = [
     {
       key: "title",
@@ -76,7 +78,7 @@ export function WorkItemsTable({
       sortAccessor: (row) => row.dueAt ?? row.resolutionDueAt,
       render: (row) => {
         const due = row.dueAt ?? row.resolutionDueAt;
-        return due ? formatDate(due) : <span className="text-muted">None</span>;
+        return due ? formatDate(due, formattingContext) : <span className="text-muted">None</span>;
       },
     },
     {
@@ -103,7 +105,7 @@ export function WorkItemsTable({
       searchAccessor: (row) => (row.queueId ? queueNames.get(row.queueId) : ""),
       render: (row) =>
         row.queueId ? (
-          (queueNames.get(row.queueId) ?? row.queueId.slice(0, 8))
+          (queueNames.get(row.queueId) ?? "Unavailable")
         ) : (
           <span className="text-muted">None</span>
         ),

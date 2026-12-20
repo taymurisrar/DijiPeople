@@ -23,6 +23,7 @@ import {
 } from "../_lib/roster";
 import { workRequest } from "../_lib/work-client";
 import { SwapRequestDialog } from "./swap-request-dialog";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The viewer's own shifts for a week or a month, each with where it came from, and
@@ -36,6 +37,7 @@ export function MyShiftsPanel({
   onChanged: () => void;
   refreshKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [mode, setMode] = useState<RosterMode>("week");
   const [anchor, setAnchor] = useState(todayInputValue());
   const [data, setData] = useState<MyRoster | null>(null);
@@ -106,7 +108,7 @@ export function MyShiftsPanel({
       header: "Date",
       sortAccessor: (row) => row.date,
       sortable: true,
-      render: (row) => formatDate(row.date),
+      render: (row) => formatDate(row.date, formattingContext),
     },
     {
       key: "shift",
@@ -202,7 +204,7 @@ export function MyShiftsPanel({
           </Button>
         </div>
         <p className="text-sm font-medium text-foreground" role="status">
-          {`${formatDate(period.from)} - ${formatDate(period.to)}`}
+          {`${formatDate(period.from, formattingContext)} - ${formatDate(period.to, formattingContext)}`}
         </p>
       </div>
 

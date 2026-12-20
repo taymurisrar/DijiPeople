@@ -18,6 +18,7 @@ import {
 } from "../_lib/duties";
 import { workRequest } from "../_lib/work-client";
 import { DutyPager } from "./duty-pager";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type Status = "OPEN" | "ACKNOWLEDGED";
 
@@ -45,6 +46,7 @@ export function DutyHandoversPanel({
   refreshKey: number;
   teams: TeamOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [status, setStatus] = useState<Status>("OPEN");
   const [skip, setSkip] = useState(0);
   const [rows, setRows] = useState(initialPage.items);
@@ -125,7 +127,7 @@ export function DutyHandoversPanel({
       header: "Sent",
       sortable: true,
       sortAccessor: (row) => row.createdAt,
-      render: (row) => formatDateTime(row.createdAt),
+      render: (row) => formatDateTime(row.createdAt, formattingContext),
     },
     {
       key: "status",

@@ -16,6 +16,7 @@ import {
   statusTone,
   type WorkItem,
 } from "../../../work/_lib/work-items";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * Work items in their status columns. A card moves by its buttons, which offer
@@ -38,6 +39,7 @@ export function WorkBoard({
   onMove: (item: WorkItem, to: WorkItem["status"]) => void;
   onOpen: (item: WorkItem) => void;
 }) {
+  const formattingContext = useFormattingContext();
   const grouped = groupByColumn(items);
 
   return (
@@ -82,7 +84,7 @@ export function WorkBoard({
                     {STATUS_LABELS[item.status]}
                   </StatusPill>
                   {item.dueAt ? (
-                    <span className="text-xs text-muted">{`Due ${formatDate(item.dueAt)}`}</span>
+                    <span className="text-xs text-muted">{`Due ${formatDate(item.dueAt, formattingContext)}`}</span>
                   ) : null}
                 </div>
                 {blockerCounts[item.id] ? (

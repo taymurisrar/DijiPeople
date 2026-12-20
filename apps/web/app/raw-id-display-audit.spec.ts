@@ -28,9 +28,6 @@ const BASELINE: Record<string, number> = {
   "(authenticated)/payroll/runs/[runId]/page.tsx": 3,
   "(authenticated)/payroll/runs/[runId]/_components/payroll-payments-workspace.tsx": 1,
   "(authenticated)/recruitment/employee-drafts/[employeeId]/page.tsx": 3,
-  "(authenticated)/settings/daily-updates/_components/daily-update-scope-policies.tsx": 1,
-  "(authenticated)/settings/work-profiles/_components/work-assignments-panel.tsx": 2,
-  "(authenticated)/work/_components/work-items-table.tsx": 1,
 };
 
 function walk(dir: string): string[] {

@@ -16,6 +16,7 @@ import {
   type ShiftSwap,
 } from "../_lib/roster";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type View = "incoming" | "mine" | "approvals";
 
@@ -37,6 +38,7 @@ export function SwapsPanel({
   onChanged: () => void;
   refreshKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [view, setView] = useState<View>("incoming");
   const [rows, setRows] = useState<ShiftSwap[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,8 +112,8 @@ export function SwapsPanel({
       header: "Shifts",
       render: (row) =>
         row.requesterDate === row.counterpartDate
-          ? formatDate(row.requesterDate)
-          : `${formatDate(row.requesterDate)} for ${formatDate(row.counterpartDate)}`,
+          ? formatDate(row.requesterDate, formattingContext)
+          : `${formatDate(row.requesterDate, formattingContext)} for ${formatDate(row.counterpartDate, formattingContext)}`,
     },
     {
       key: "reason",

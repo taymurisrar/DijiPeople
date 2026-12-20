@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SecurityPrivilege } from '@prisma/client';
 import { AppError } from '../../common/errors/app-error';
+import { PERMISSION_KEYS } from '../../common/constants/permissions';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -19,8 +20,10 @@ import {
   type TileDrill,
   type TileState,
 } from '../work-dashboards/dashboard-tiles';
+import { TenantSettingsResolverService } from '../tenant-settings/tenant-settings-resolver.service';
 import { WorkPlanningService } from '../work-intelligence/work-planning.service';
 import { WorkUtilizationService } from '../work-intelligence/work-utilization.service';
+import { WorkZoneService } from '../work-intelligence/work-zone.service';
 import { WorkBlockersService } from '../work-items/work-blockers.service';
 import { WorkItemsService } from '../work-items/work-items.service';
 import type {
@@ -31,16 +34,18 @@ import {
   AGED_BLOCKER_DAYS,
   ALLOCATION_WINDOW_DAYS,
   HEALTH_WINDOW_DAYS,
-  THRESHOLDS,
   addCause,
   emptyCauseCounts,
   missingTime,
   orderTimeline,
   overAllocation,
   readingsFor,
+  reviewEventKind,
   sustainedOvertime,
+  workZoneWindow,
   type AlertHit,
   type AlertRule,
+  type OperationsThresholds,
   type TimelineEvent,
 } from './operations-rules';
 
@@ -92,6 +97,8 @@ export class WorkOperationsService {
     private readonly approvals: ApprovalsService,
     private readonly utilization: WorkUtilizationService,
     private readonly planning: WorkPlanningService,
+    private readonly zones: WorkZoneService,
+    private readonly settings: TenantSettingsResolverService,
   ) {}
 
   // ------------------------------------------------------------- scope
@@ -130,12 +137,26 @@ export class WorkOperationsService {
     return { kind, count };
   }
 
-  /** Whole UTC days ending today, as the utilization page reads a date-input period. */
-  private healthWindow(now: Date) {
-    const today = new Date(utcDate(now) + 'T00:00:00.000Z');
-    const from = new Date(today.getTime() - (HEALTH_WINDOW_DAYS - 1) * DAY_MS);
-    const to = new Date(today.getTime() + DAY_MS);
-    return { from, to, today };
+  /**
+   * Whole WALL-CLOCK days ending today in the tenant's work-schedule zone (else the
+   * tenant zone), cut at that zone's own midnights, so a day is 23, 24 or 25 hours on
+   * a daylight-saving change and an overnight shift is not split at UTC midnight. The
+   * instants stay UTC; the labels are the zone's calendar dates, which is what the
+   * utilization page's date inputs read. Each person's own days inside the window are
+   * cut on their schedule zone by the utilization service itself.
+   */
+  private async healthWindow(tenantId: string, now: Date) {
+    const zone = await this.zones.tenantWorkZone(tenantId);
+    return workZoneWindow(
+      now,
+      zone,
+      HEALTH_WINDOW_DAYS,
+      ALLOCATION_WINDOW_DAYS,
+    );
+  }
+
+  private thresholds(tenantId: string): Promise<OperationsThresholds> {
+    return this.settings.getWorkOperationsThresholds(tenantId);
   }
 
   // ------------------------------------------------------------- tile plumbing
@@ -457,7 +478,9 @@ export class WorkOperationsService {
     now: Date,
     query: { employeeId?: string; rule?: AlertRule },
   ) {
-    const { from, to, today } = this.healthWindow(now);
+    const win = await this.healthWindow(user.tenantId, now);
+    const thresholds = await this.thresholds(user.tenantId);
+    const { from, to } = win;
     const { result, latestEvidenceAt } = await this.utilization.withEvidence(
       user,
       {
@@ -468,9 +491,10 @@ export class WorkOperationsService {
     );
     const people = result.people;
     const window = {
-      from: utcDate(from),
-      to: utcDate(today),
-      basis: 'UTC_DAYS' as const,
+      from: win.fromLabel,
+      to: win.todayLabel,
+      basis: 'WORK_ZONE_DAYS' as const,
+      timeZone: win.zone,
       allocationDays: ALLOCATION_WINDOW_DAYS,
     };
     const whole = utilizationStanding({
@@ -484,7 +508,7 @@ export class WorkOperationsService {
     });
     const empty = {
       window,
-      thresholds: THRESHOLDS,
+      thresholds,
       alerts: [] as Alert[],
       notEvaluated: { noCapacity: 0 },
       truncated: result.truncated,
@@ -499,7 +523,7 @@ export class WorkOperationsService {
 
     const load = await this.allocation(
       user,
-      now,
+      win,
       new Set(people.map((p) => p.employeeId)),
     );
     const alerts: Alert[] = [];
@@ -539,7 +563,10 @@ export class WorkOperationsService {
         },
       };
       if (standing.state !== 'UNAVAILABLE') {
-        for (const hit of [sustainedOvertime(facts), missingTime(facts)]) {
+        for (const hit of [
+          sustainedOvertime(facts, thresholds),
+          missingTime(facts, thresholds),
+        ]) {
           if (hit) {
             hits.push({
               hit,
@@ -552,7 +579,7 @@ export class WorkOperationsService {
       }
       const slot = load.get(p.employeeId);
       if (slot) {
-        const over = overAllocation(slot);
+        const over = overAllocation(slot, thresholds);
         if (over) {
           const reasons: string[] = [];
           if (slot.unestimatedItems > 0) {
@@ -582,7 +609,7 @@ export class WorkOperationsService {
           state: h.state,
           ...(h.reason ? { reason: h.reason } : {}),
           evidence: h.hit.evidence,
-          threshold: THRESHOLDS[h.hit.rule],
+          threshold: thresholds[h.hit.rule],
           explanation: h.hit.explanation,
           drill: { route: h.route, query: h.drillQuery },
         });
@@ -607,11 +634,11 @@ export class WorkOperationsService {
   /** Estimated work still to do against net capacity over the days ahead, for the people given. */
   private async allocation(
     user: AuthenticatedUser,
-    now: Date,
+    win: { allocationFrom: Date; allocationTo: Date },
     reach: Set<string>,
   ) {
-    const from = new Date(utcDate(now) + 'T00:00:00.000Z');
-    const to = new Date(from.getTime() + ALLOCATION_WINDOW_DAYS * DAY_MS);
+    const from = win.allocationFrom;
+    const to = win.allocationTo;
     const workload = await this.items.workload(user, {
       from: from.toISOString(),
       to: to.toISOString(),
@@ -665,7 +692,9 @@ export class WorkOperationsService {
     const kind = this.assertPeopleReach(user);
     const now = new Date();
     const scope = await this.scopeOf(user, kind);
-    const { from, to, today } = this.healthWindow(now);
+    const win = await this.healthWindow(user.tenantId, now);
+    const thresholds = await this.thresholds(user.tenantId);
+    const { from, to } = win;
     const { result, latestEvidenceAt } = await this.utilization.withEvidence(
       user,
       { from: from.toISOString(), to: to.toISOString() },
@@ -677,7 +706,7 @@ export class WorkOperationsService {
     );
     const people = all.slice(0, ACCOUNTABILITY_ROWS);
     const ids = people.map((p) => p.employeeId);
-    const load = await this.allocation(user, now, new Set(ids));
+    const load = await this.allocation(user, win, new Set(ids));
 
     // Which people can have anything to count at all; a person in none of these sets
     // has nothing open, so their lists are not read one by one.
@@ -767,15 +796,18 @@ export class WorkOperationsService {
         for (const b of page.items) addCause(causes, b.cause);
       }
       const slot = load.get(p.employeeId);
-      const readings = readingsFor({
-        capacityMinutes: p.capacityMinutes,
-        utilizationPercent: p.utilizationPercent,
-        loadPercent: slot?.loadPercent ?? null,
-        openItems: slot?.openItems ?? 0,
-        overdueWork,
-        openBlockersOnWork: causes,
-        evidence: { state: standing.state, reason: standing.reason },
-      });
+      const readings = readingsFor(
+        {
+          capacityMinutes: p.capacityMinutes,
+          utilizationPercent: p.utilizationPercent,
+          loadPercent: slot?.loadPercent ?? null,
+          openItems: slot?.openItems ?? 0,
+          overdueWork,
+          openBlockersOnWork: causes,
+          evidence: { state: standing.state, reason: standing.reason },
+        },
+        thresholds,
+      );
       const reasons = [
         ...(standing.reason ? [standing.reason] : []),
         ...(onWorkTruncated
@@ -845,8 +877,8 @@ export class WorkOperationsService {
           drill: {
             route: '/work/utilization',
             query: {
-              from: utcDate(from),
-              to: utcDate(today),
+              from: win.fromLabel,
+              to: win.todayLabel,
               employeeId: p.employeeId,
             },
           },
@@ -860,10 +892,12 @@ export class WorkOperationsService {
       scope,
       ordering: 'NAME' as const,
       window: {
-        from: utcDate(from),
-        to: utcDate(today),
-        basis: 'UTC_DAYS' as const,
+        from: win.fromLabel,
+        to: win.todayLabel,
+        basis: 'WORK_ZONE_DAYS' as const,
+        timeZone: win.zone,
       },
+      thresholds,
       state: (truncated ? 'PARTIAL' : 'OK') as TileState,
       ...(truncated
         ? {
@@ -923,7 +957,12 @@ export class WorkOperationsService {
     const events: TimelineEvent[] = [];
     let truncated = false;
     if (visible !== null) {
-      const [changes, touched, raised, resolved] = await Promise.all([
+      // A review is a judgement about a person: it appears only for a caller who may
+      // read work quality, and only for work the caller can already see.
+      const mayReadReviews = user.permissionKeys.includes(
+        PERMISSION_KEYS.WORK_QUALITY_READ,
+      );
+      const [changes, touched, raised, resolved, reviews] = await Promise.all([
         this.prisma.workItemOwnerChange.findMany({
           where: {
             tenantId: user.tenantId,
@@ -972,10 +1011,31 @@ export class WorkOperationsService {
           resolvedTo: to.toISOString(),
           take: 100,
         }),
+        mayReadReviews
+          ? this.prisma.workQualityReview.findMany({
+              where: {
+                tenantId: user.tenantId,
+                subjectEmployeeId: target.id,
+                status: 'REVIEWED',
+                outcome: { not: null },
+                reviewedAt: { gte: from, lt: to },
+                workItem: visible,
+              },
+              select: {
+                id: true,
+                outcome: true,
+                reviewedAt: true,
+                workItem: { select: { id: true, title: true } },
+              },
+              orderBy: [{ reviewedAt: 'desc' }, { id: 'asc' }],
+              take: TIMELINE_SOURCE_CAP,
+            })
+          : Promise.resolve([]),
       ]);
       truncated =
         changes.length >= TIMELINE_SOURCE_CAP ||
         touched.length >= TIMELINE_SOURCE_CAP ||
+        reviews.length >= TIMELINE_SOURCE_CAP ||
         raised.total > raised.items.length ||
         resolved.total > resolved.items.length;
       for (const c of changes) {
@@ -1022,6 +1082,19 @@ export class WorkOperationsService {
           });
         }
       }
+      for (const r of reviews) {
+        const kind = reviewEventKind(r.outcome);
+        if (!kind || !r.reviewedAt) continue;
+        events.push({
+          key: `review:${r.id}`,
+          kind,
+          at: r.reviewedAt.toISOString(),
+          workItemId: r.workItem.id,
+          title: r.workItem.title,
+          blockerId: null,
+          reviewId: r.id,
+        });
+      }
       for (const b of raised.items) {
         events.push({
           key: `raised:${b.id}`,
@@ -1063,7 +1136,9 @@ export class WorkOperationsService {
       // Said plainly rather than implied by silence.
       notRecorded: [
         'STATUS_CHANGES_OTHER_THAN_START_AND_COMPLETION',
-        'REVIEW_OUTCOMES',
+        ...(user.permissionKeys.includes(PERMISSION_KEYS.WORK_QUALITY_READ)
+          ? []
+          : ['REVIEW_OUTCOMES_NEED_WORK_QUALITY_READ']),
       ],
     };
   }
@@ -1195,7 +1270,7 @@ type Alert = {
   state: TileState;
   reason?: string;
   evidence: Record<string, number | string | null>;
-  threshold: (typeof THRESHOLDS)[AlertRule];
+  threshold: OperationsThresholds[AlertRule];
   explanation: string;
   drill: TileDrill;
 };

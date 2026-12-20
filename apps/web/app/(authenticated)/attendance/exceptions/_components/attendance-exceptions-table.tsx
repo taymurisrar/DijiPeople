@@ -15,6 +15,7 @@ import {
   statusTone,
   type AttendanceExceptionRow,
 } from "../_lib/types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The triage list.
@@ -37,6 +38,7 @@ export function AttendanceExceptionsTable({
   pageSize: number;
   canManage: boolean;
 }) {
+  const formattingContext = useFormattingContext();
   const { requestValue, governedInputDialog } = useGovernedInput();
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -140,7 +142,7 @@ export function AttendanceExceptionsTable({
                     </span>
                   ) : null}
                 </Td>
-                <Td>{formatDate(item.attendanceDate)}</Td>
+                <Td>{formatDate(item.attendanceDate, formattingContext)}</Td>
                 <Td>{item.workSite?.name ?? "—"}</Td>
                 <Td>
                   <Link
@@ -161,7 +163,7 @@ export function AttendanceExceptionsTable({
                     {exceptionStatusLabel(item.status)}
                   </StatusPill>
                 </Td>
-                <Td>{formatDateTime(item.detectedAt)}</Td>
+                <Td>{formatDateTime(item.detectedAt, formattingContext)}</Td>
                 {canManage ? (
                   <Td>
                     {item.status === "OPEN" ? (
@@ -221,14 +223,22 @@ function Td({ children }: { children: React.ReactNode }) {
   return <td className="px-3 py-3 align-top">{children}</td>;
 }
 
-function formatDate(value: string): string {
+function formatDate(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+): string {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : formatTenantDate(parsed);
+    : formatTenantDate(parsed, context);
 }
 
-function formatDateTime(value: string): string {
+function formatDateTime(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+): string {
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : formatTenantDateTime(parsed);
+  return Number.isNaN(parsed.getTime())
+    ? "—"
+    : formatTenantDateTime(parsed, context);
 }

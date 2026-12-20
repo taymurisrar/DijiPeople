@@ -48,6 +48,7 @@ import {
   statusTone,
   type WorkItem,
 } from "../../../work/_lib/work-items";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type MinuteDraft = { estimate: string; actual: string };
 
@@ -127,6 +128,7 @@ export function WorkItemDetailDialog({
   people: PersonOption[];
   projectId: string;
 }) {
+  const formattingContext = useFormattingContext();
   const [detail, setDetail] = useState<WorkItemDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -280,7 +282,7 @@ export function WorkItemDetailDialog({
                 {PRIORITY_LABELS[detail.priority] ?? detail.priority}
               </StatusPill>
               {detail.dueAt ? (
-                <span className="text-sm text-muted">{`Due ${formatDate(detail.dueAt)}`}</span>
+                <span className="text-sm text-muted">{`Due ${formatDate(detail.dueAt, formattingContext)}`}</span>
               ) : null}
               {detail.effort ? (
                 <span className="text-sm text-muted">
@@ -517,9 +519,9 @@ export function WorkItemDetailDialog({
                       <BlockerBadges blocker={blocker} />
                       <p className="text-xs text-muted">
                         {`Owner: ${blocker.ownerName ?? "No owner yet"}`}
-                        {blocker.dueAt ? `. Due ${formatDate(blocker.dueAt)}` : ""}
+                        {blocker.dueAt ? `. Due ${formatDate(blocker.dueAt, formattingContext)}` : ""}
                         {blocker.raisedAt
-                          ? `. Raised ${formatDate(blocker.raisedAt)}`
+                          ? `. Raised ${formatDate(blocker.raisedAt, formattingContext)}`
                           : ""}
                       </p>
                       {blocker.resolution ? (

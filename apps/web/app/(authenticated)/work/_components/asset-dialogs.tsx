@@ -29,6 +29,7 @@ import { personSelectOptions, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { ActionDialog, send } from "./blocker-dialogs";
 import { MomentField } from "./moment-field";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export type NamedOption = { id: string; name: string };
 
@@ -245,6 +246,7 @@ function MaintenanceDialog({
   canManage: boolean;
   onClose: () => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [rows, setRows] = useState<AssetMaintenance[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -347,9 +349,9 @@ function MaintenanceDialog({
                 </StatusPill>
                 <span>
                   {row.performedAt
-                    ? formatDate(row.performedAt)
+                    ? formatDate(row.performedAt, formattingContext)
                     : row.plannedFor
-                      ? formatDate(row.plannedFor)
+                      ? formatDate(row.plannedFor, formattingContext)
                       : ""}
                 </span>
               </div>

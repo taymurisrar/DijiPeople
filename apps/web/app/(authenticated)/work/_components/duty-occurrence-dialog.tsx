@@ -15,6 +15,7 @@ import {
   type DutyOccurrence,
 } from "../_lib/duties";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * One duty occurrence: its checklist, a note per item, and completing the duty.
@@ -35,6 +36,7 @@ export function DutyOccurrenceDialog({
   onClose: () => void;
   onHandover: (occurrence: DutyOccurrence) => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [occurrence, setOccurrence] = useState<DutyOccurrence | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -156,7 +158,7 @@ export function DutyOccurrenceDialog({
       size="lg"
       title={
         occurrence
-          ? `${occurrence.templateName}, ${formatDate(occurrence.forDate)}`
+          ? `${occurrence.templateName}, ${formatDate(occurrence.forDate, formattingContext)}`
           : "Duty"
       }
     >

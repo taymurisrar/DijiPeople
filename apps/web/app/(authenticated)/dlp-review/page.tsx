@@ -3,6 +3,7 @@
 
 import { formatDateTime } from "@/lib/formatting-context";
 import { useCallback, useEffect, useState } from "react";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * Investigator review of desktop-agent DLP captures (TASK-0020). Gated by the
@@ -145,6 +146,7 @@ export default function DlpReviewPage() {
 }
 
 function DlpAlertRow({ alert }: { alert: DlpAlert }) {
+  const formattingContext = useFormattingContext();
   const [content, setContent] = useState<ClipboardContent | null>(null);
   const [showShot, setShowShot] = useState(false);
   const [loadingContent, setLoadingContent] = useState(false);
@@ -171,7 +173,7 @@ function DlpAlertRow({ alert }: { alert: DlpAlert }) {
             Employee {alert.employeeId}
           </p>
           <p className="text-xs text-muted">
-            {formatDateTime(alert.occurredAt)} · rule {alert.ruleId}{" "}
+            {formatDateTime(alert.occurredAt, formattingContext)} · rule {alert.ruleId}{" "}
             · {alert.status}
           </p>
         </div>
@@ -227,6 +229,7 @@ function DlpAlertRow({ alert }: { alert: DlpAlert }) {
 }
 
 function ClipboardCaptureRow({ capture }: { capture: ClipboardCapture }) {
+  const formattingContext = useFormattingContext();
   const [content, setContent] = useState<ClipboardContent | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -256,7 +259,7 @@ function ClipboardCaptureRow({ capture }: { capture: ClipboardCapture }) {
             ) : null}
           </p>
           <p className="truncate text-xs text-muted">
-            {formatDateTime(capture.occurredAt)} ·{" "}
+            {formatDateTime(capture.occurredAt, formattingContext)} ·{" "}
             {capture.sourceApp ?? "unknown"} →{" "}
             {capture.destinationApp ?? "unknown"} · {capture.contentBytes} bytes
           </p>

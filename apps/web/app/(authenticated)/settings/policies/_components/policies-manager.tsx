@@ -18,6 +18,7 @@ import {
 } from "@/lib/runtime/custom-fields";
 import { formatEnumLabel } from "@/lib/common";
 import { formatDate } from "@/lib/formatting-context";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type PolicyType = "LEAVE" | "CLAIM" | "TADA" | "PAYROLL" | "TAX";
 type PolicyStatus = "DRAFT" | "ACTIVE" | "RETIRED";
@@ -107,6 +108,7 @@ export function PoliciesManager({
   assignments: PolicyAssignmentRecord[];
   policies: PolicyRecord[];
 }) {
+  const formattingContext = useFormattingContext();
   const router = useRouter();
 
   const [editingPolicy, setEditingPolicy] = useState<PolicyRecord | null>(null);
@@ -163,8 +165,8 @@ export function PoliciesManager({
       header: "Effective",
       sortable: true,
       render: (policy) =>
-        `${formatDate(policy.effectiveFrom)}${
-          policy.effectiveTo ? ` - ${formatDate(policy.effectiveTo)}` : ""
+        `${formatDate(policy.effectiveFrom, formattingContext)}${
+          policy.effectiveTo ? ` - ${formatDate(policy.effectiveTo, formattingContext)}` : ""
         }`,
     },
     {

@@ -6,7 +6,7 @@ One evergreen plan per product area: scope, risks, the cases that must always
 be covered, and the declared coverage per dimension. QA loads the plan for
 every area a change touches **before** designing anything new.
 
-**Plans: 34** · scenarios across them: 561
+**Plans: 34** · scenarios across them: 563
 
 | Plan | Area | Risk | Status | Scenarios | Related bugs | Verified against |
 |---|---|---|---|---|---|---|
@@ -42,5 +42,5 @@ every area a change touches **before** designing anything new.
 | [PLAN-003](../../../docs/qa/test-plans/PLAN-003-tenant-isolation.md) | tenant-isolation | CRITICAL | CURRENT | 17 | BUG-0005 | `0c61b7e` |
 | [PLAN-007](../../../docs/qa/test-plans/PLAN-007-tenant-provisioning.md) | tenant-provisioning | CRITICAL | CURRENT | 17 | BUG-0014, BUG-0015, BUG-0017, BUG-0022 | `0c61b7e` |
 | [PLAN-060](../../../docs/qa/test-plans/PLAN-060-work-incidents.md) | work-incidents | MEDIUM | CURRENT | 1 | — | `cbce7f01` |
-| [PLAN-058](../../../docs/qa/test-plans/PLAN-058-work-management.md) | work-management | MEDIUM | CURRENT | 10 | BUG-4780, BUG-4782 | `52d93d02` |
+| [PLAN-058](../../../docs/qa/test-plans/PLAN-058-work-management.md) | work-management | MEDIUM | CURRENT | 12 | BUG-4780, BUG-4782 | `52d93d02` |
 | [PLAN-059](../../../docs/qa/test-plans/PLAN-059-work-quality.md) | work-quality | MEDIUM | CURRENT | 1 | — | `a5ae91a7` |

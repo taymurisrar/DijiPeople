@@ -9,7 +9,7 @@ RISK: MEDIUM
 AUTOMATION_STATUS: AUTOMATED
 TEST_REFERENCE: e2e/tests/flow-ab-work-modules-journeys.spec.ts
 RELATED_BUGS: [BUG-4789]
-RELATED_REGRESSIONS: [REG-746]
+RELATED_REGRESSIONS: [REG-746, REG-751]
 LAST_RUN: 
 LAST_RESULT: NOT_RUN
 CREATED_AT: 2026-12-19
@@ -44,6 +44,6 @@ Created 2026-12-19 at `cbce7f01`.
 
 - Test plan — [[PLAN-058]]
 - Bugs — [[BUG-4789]]
-- Regressions — REG-746 (see the regression register)
+- Regressions — REG-746, REG-751 (see the regression register)
 
 <!-- GRAPH:END -->

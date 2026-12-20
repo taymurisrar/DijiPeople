@@ -17,6 +17,7 @@ import {
   type ContributionEntry,
 } from "../_lib/contributions";
 import { personLabel, type PersonOption } from "../_lib/people";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The one table of contribution entries, shared by "My evidence" and the review
@@ -37,6 +38,7 @@ export function ContributionsTable({
   renderActions: (row: ContributionEntry) => ReactNode;
   rows: ContributionEntry[];
 }) {
+  const formattingContext = useFormattingContext();
   const columns: DataTableColumn<ContributionEntry>[] = [
     {
       key: "occurredAt",
@@ -46,7 +48,7 @@ export function ContributionsTable({
       render: (row) => (
         <div>
           <p className="font-medium text-foreground">
-            {formatDateTime(row.occurredAt)}
+            {formatDateTime(row.occurredAt, formattingContext)}
           </p>
           {row.capturedOffline ? (
             <p className="text-xs text-muted">Captured offline</p>

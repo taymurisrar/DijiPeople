@@ -26,6 +26,7 @@ import type {
   TimesheetWeek,
   TimesheetWeekEntry,
 } from "../types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type ProjectOption = {
   readonly id: string;
@@ -64,6 +65,7 @@ export function TimesheetMONTHLYEditor({
   settings?: Record<string, unknown>;
   timesheet: TimesheetRecord;
 }) {
+  const formattingContext = useFormattingContext();
   const router = useRouter();
   const [weeks, setWeeks] = useState<DraftWeek[]>(() => draftWeeks(timesheet));
   const [busyWeekId, setBusyWeekId] = useState<string | null>(null);
@@ -746,7 +748,7 @@ export function TimesheetMONTHLYEditor({
                     {week.enteredHours.toFixed(2)} /{" "}
                     {week.requiredHours.toFixed(2)} h · due{" "}
                     {week.submissionDeadline
-                      ? formatDateTime(week.submissionDeadline)
+                      ? formatDateTime(week.submissionDeadline, formattingContext)
                       : "not configured"}
                   </p>
                 </div>
@@ -1079,6 +1081,7 @@ function DayEditor({
   workItems: readonly LinkableWorkItem[];
   workLocations: readonly LookupOption[];
 }) {
+  const formattingContext = useFormattingContext();
   return (
     <article
       className={`rounded-2xl border p-3 ${day.completionStatus === "EXCEPTION" ? "border-rose-300 bg-rose-50/40" : "border-border bg-white/70"}`}
@@ -1114,10 +1117,10 @@ function DayEditor({
             Work mode: <strong>{friendly(day.attendanceMode ?? "OFFICE")}</strong>
           </span>
           <span>
-            Check-in: <strong>{attendanceTime(day.attendanceCheckIn)}</strong>
+            Check-in: <strong>{attendanceTime(day.attendanceCheckIn, formattingContext)}</strong>
           </span>
           <span>
-            Check-out: <strong>{attendanceTime(day.attendanceCheckOut)}</strong>
+            Check-out: <strong>{attendanceTime(day.attendanceCheckOut, formattingContext)}</strong>
           </span>
           <span>Status: {friendly(day.attendanceStatus ?? "PRESENT")}</span>
         </div>
@@ -1402,12 +1405,15 @@ function shortDate(value: string) {
     timeZone: "UTC",
   });
 }
-function attendanceTime(value?: string | null) {
+function attendanceTime(
+  value: string | null | undefined,
+  context: ReturnType<typeof useFormattingContext>,
+) {
   if (!value) return "Not recorded";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Not recorded"
-    : formatTime(date);
+    : formatTime(date, context);
 }
 function monthLabel(month: number, year: number) {
   return `${new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })} ${year}`;

@@ -41,6 +41,7 @@ import { personSelectOptions, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { ActionDialog, send } from "./blocker-dialogs";
 import { MomentField } from "./moment-field";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export type NamedOption = { id: string; name: string };
 
@@ -472,6 +473,7 @@ function DetailDialog({
   onClose: () => void;
   open: (next: Pending) => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [incident, setIncident] = useState<Incident | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -547,7 +549,7 @@ function DetailDialog({
           </div>
           <dl className="grid gap-3 sm:grid-cols-2">
             <Field label="Reported by" value={reporterLabel(incident)} />
-            <Field label="Happened" value={formatDate(incident.occurredAt)} />
+            <Field label="Happened" value={formatDate(incident.occurredAt, formattingContext)} />
             <Field label="Investigator" value={incident.investigator?.name ?? (incident.hasInvestigator ? "Assigned" : null)} />
             <Field label="Cause" value={incident.rootCauseClass ? ROOT_CAUSE_LABELS[incident.rootCauseClass] : null} />
           </dl>
@@ -579,7 +581,7 @@ function DetailDialog({
                       </StatusPill>
                     </div>
                     <p className="text-xs text-muted">
-                      {`${ACTION_KIND_LABELS[action.kind]}, due ${formatDate(action.dueDate)}${action.owner?.name ? `, owner ${action.owner.name}` : ""}`}
+                      {`${ACTION_KIND_LABELS[action.kind]}, due ${formatDate(action.dueDate, formattingContext)}${action.owner?.name ? `, owner ${action.owner.name}` : ""}`}
                     </p>
                     {action.completionNote ? <Field label="Completed" value={action.completionNote} /> : null}
                     {action.verificationNote ? <Field label="Verified" value={action.verificationNote} /> : null}

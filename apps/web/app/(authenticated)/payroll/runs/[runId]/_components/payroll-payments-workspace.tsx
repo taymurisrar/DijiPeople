@@ -9,6 +9,7 @@ import {
 } from "@/lib/formatting-context";
 import { PayrollPaymentBatchRecord } from "../../../payroll-run-types";
 import { useGovernedInput } from "@/app/components/feedback/use-governed-input";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const PAYMENT_FORMATTING_CONTEXT = {
   dateFormat: "dd/MM/yyyy",
@@ -41,6 +42,7 @@ export function PayrollPaymentsWorkspace({
   canGenerateBankExport: boolean;
   runId: string;
 }) {
+  const formattingContext = useFormattingContext();
   const { requestValue, governedInputDialog } = useGovernedInput();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -303,9 +305,9 @@ export function PayrollPaymentsWorkspace({
                     value={`${disbursedLines} of ${batch.paymentLines.length}`}
                   />
                   <Summary label="Pending" value={`${pendingLines}`} />
-                  <Summary label="Generated At" value={formatDate(batch.generatedAt)} />
-                  <Summary label="Submitted At" value={batch.submittedAt ? formatDate(batch.submittedAt) : "-"} />
-                  <Summary label="Disbursed At" value={batch.disbursedAt ? formatDate(batch.disbursedAt) : "-"} />
+                  <Summary label="Generated At" value={formatDate(batch.generatedAt, formattingContext)} />
+                  <Summary label="Submitted At" value={batch.submittedAt ? formatDate(batch.submittedAt, formattingContext) : "-"} />
+                  <Summary label="Disbursed At" value={batch.disbursedAt ? formatDate(batch.disbursedAt, formattingContext) : "-"} />
                   <div>
                     <p className="text-xs uppercase tracking-[0.16em] text-muted">Payment File</p>
                     {batch.documentId ? (
@@ -443,8 +445,8 @@ export function PayrollPaymentsWorkspace({
                           <td className="px-4 py-3">{line.status}</td>
                           <td className="px-4 py-3 text-muted">{line.transactionReference ?? ""}</td>
                           <td className="px-4 py-3 text-muted">{line.failureReason ?? ""}</td>
-                          <td className="px-4 py-3 text-muted">{line.disbursedAt ? formatDate(line.disbursedAt) : ""}</td>
-                          <td className="px-4 py-3 text-muted">{line.reconciledAt ? formatDate(line.reconciledAt) : ""}</td>
+                          <td className="px-4 py-3 text-muted">{line.disbursedAt ? formatDate(line.disbursedAt, formattingContext) : ""}</td>
+                          <td className="px-4 py-3 text-muted">{line.reconciledAt ? formatDate(line.reconciledAt, formattingContext) : ""}</td>
                           <td className="px-4 py-3 text-muted">{line.retryOfPaymentLineId ? "Retry" : ""}</td>
                           {canDisburse ? (
                             <td className="px-4 py-3">
@@ -522,8 +524,11 @@ function Summary({ label, value }: { label: string; value: string }) {
   );
 }
 
-function formatDate(value: string | Date | null | undefined) {
-  return formatResolvedDate(value, PAYMENT_FORMATTING_CONTEXT);
+function formatDate(
+  value: string | Date | null | undefined,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatResolvedDate(value, context);
 }
 
 function formatMoney(amount: number | string | null | undefined, currencyCode?: string | null) {

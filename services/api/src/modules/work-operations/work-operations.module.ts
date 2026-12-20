@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { ApprovalsModule } from '../approvals/approvals.module';
+import { TenantSettingsModule } from '../tenant-settings/tenant-settings.module';
 import { WorkIntelligenceModule } from '../work-intelligence/work-intelligence.module';
 import { WorkItemsModule } from '../work-items/work-items.module';
 import {
@@ -20,6 +21,7 @@ import { WorkOperationsService } from './work-operations.service';
   imports: [
     ApprovalsModule,
     PrismaModule,
+    TenantSettingsModule,
     WorkIntelligenceModule,
     WorkItemsModule,
   ],

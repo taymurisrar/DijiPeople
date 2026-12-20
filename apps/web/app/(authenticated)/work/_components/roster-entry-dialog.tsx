@@ -16,6 +16,7 @@ import {
   type ShiftOption,
 } from "../_lib/roster";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * Give one person one shift on one day, mark it off, or return it to the schedule
@@ -43,6 +44,7 @@ export function RosterEntryDialog({
   onDone: () => void;
   shifts: ShiftOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [choice, setChoice] = useState(
     current.rosteredOff ? "OFF" : (current.shiftId ?? ""),
   );
@@ -115,7 +117,7 @@ export function RosterEntryDialog({
       }
       onClose={onClose}
       open
-      title={`${employeeName} - ${formatDate(date)}`}
+      title={`${employeeName} - ${formatDate(date, formattingContext)}`}
     >
       <div className="grid gap-4">
         {error ? (

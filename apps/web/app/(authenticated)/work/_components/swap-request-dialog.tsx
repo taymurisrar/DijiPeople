@@ -14,6 +14,7 @@ import {
 } from "../_lib/roster";
 import { workRequest } from "../_lib/work-client";
 import { EmployeeLookupField } from "./duty-people-field";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * Ask a colleague to take one of your shifts in exchange for one of theirs. The
@@ -32,6 +33,7 @@ export function SwapRequestDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [myDate, setMyDate] = useState(initialDate);
   const [counterpart, setCounterpart] = useState("");
   const [theirDate, setTheirDate] = useState("");
@@ -118,7 +120,7 @@ export function SwapRequestDialog({
           onChange={setMyDate}
           options={myShifts.map((d) => ({
             value: d.date,
-            label: `${formatDate(d.date)} - ${d.shiftCode ?? "Shift"} ${minutesLabel(d.minutes)}`,
+            label: `${formatDate(d.date, formattingContext)} - ${d.shiftCode ?? "Shift"} ${minutesLabel(d.minutes)}`,
           }))}
           required
           value={myDate}
@@ -137,7 +139,7 @@ export function SwapRequestDialog({
           onChange={setTheirDate}
           options={theirShifts.map((s) => ({
             value: s.date,
-            label: `${formatDate(s.date)} - ${s.shiftCode ?? "Shift"} ${minutesLabel(s.minutes)}`,
+            label: `${formatDate(s.date, formattingContext)} - ${s.shiftCode ?? "Shift"} ${minutesLabel(s.minutes)}`,
           }))}
           required
           value={theirDate}

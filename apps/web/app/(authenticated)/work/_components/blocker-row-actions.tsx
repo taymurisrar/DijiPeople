@@ -3,8 +3,8 @@
 import { Button } from "@/app/components/ui/button";
 import {
   blockerName,
+  blockerActionsFor,
   canEscalate,
-  isOpenBlocker,
   type WorkBlocker,
 } from "../_lib/blockers";
 import type { BlockerPending } from "./blocker-dialogs";
@@ -41,11 +41,16 @@ export function BlockerRowActions({
     </Button>
   );
   // A closed blocker keeps its history, and so keeps its linked decisions.
-  if (!canWrite || !isOpenBlocker(blocker)) return links;
+  // BUG-4786: the server says what the caller may do with this blocker; the account's
+  // write permission is only the fallback for a payload that carries no flags.
+  const { manage, work } = blockerActionsFor(blocker, canWrite);
+  if (!(manage || work)) return links;
 
   return (
     <>
       {links}
+      {manage ? (
+        <>
       <Button
         aria-label={`Assign owner: ${name}`}
         disabled={disabled}
@@ -64,7 +69,9 @@ export function BlockerRowActions({
       >
         Route
       </Button>
-      {canEscalate(blocker) ? (
+        </>
+      ) : null}
+      {work && canEscalate(blocker) ? (
         <Button
           aria-label={`Escalate blocker: ${name}`}
           disabled={disabled}
@@ -75,7 +82,7 @@ export function BlockerRowActions({
           Escalate
         </Button>
       ) : null}
-      {causeRefused ? null : (
+      {!manage || causeRefused ? null : (
         <Button
           aria-label={`Set cause: ${name}`}
           disabled={disabled}
@@ -86,6 +93,8 @@ export function BlockerRowActions({
           Set cause
         </Button>
       )}
+      {manage ? (
+        <>
       <Button
         aria-label={`Resolve blocker: ${name}`}
         disabled={disabled}
@@ -104,6 +113,8 @@ export function BlockerRowActions({
       >
         Cancel
       </Button>
+        </>
+      ) : null}
     </>
   );
 }

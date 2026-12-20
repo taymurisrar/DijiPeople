@@ -6,6 +6,7 @@ import { useState } from "react";
 import { SectionCard } from "@/app/components/ui/section-card";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import type { LocationEvidenceRow } from "../_lib/detail-types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The precise location evidence behind a decision, fetched only when asked for.
@@ -30,6 +31,7 @@ export function LocationEvidencePanel({
   attendanceDate: string;
   viewable: boolean;
 }) {
+  const formattingContext = useFormattingContext();
   const [rows, setRows] = useState<LocationEvidenceRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +125,7 @@ export function LocationEvidencePanel({
                   {row.action === "CHECK_IN" ? "Check-in" : "Check-out"}
                 </span>
                 <span className="text-sm text-muted">
-                  {formatDateTime(row.capturedAt)}
+                  {formatDateTime(row.capturedAt, formattingContext)}
                 </span>
                 <span className="text-xs text-muted">{row.captureSource}</span>
               </div>

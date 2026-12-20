@@ -68,6 +68,7 @@ import type {
   GenericDocumentRecord,
   SharedLookupOption,
 } from "@/app/(authenticated)/_components/documents/types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export function ModuleWidgetRenderer({
   component,
@@ -383,6 +384,7 @@ function UserSecurityWidget({
   readonly canResetMfa: boolean;
   readonly onChanged: (next: Record<string, unknown>) => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -395,8 +397,8 @@ function UserSecurityWidget({
     ["Login Enabled", stringValue(user.status) === "ACTIVE" ? "Yes" : "No"],
     ["Service Account", user.isServiceAccount ? "Yes" : "No"],
     ["Two-factor authentication", mfaEnabled ? "On" : "Off"],
-    ["Last Login", formatOptionalDateTime(user.lastLoginAt)],
-    ["Created On", formatOptionalDateTime(user.createdAt)],
+    ["Last Login", formatOptionalDateTime(user.lastLoginAt, formattingContext)],
+    ["Created On", formatOptionalDateTime(user.createdAt, formattingContext)],
   ] as const;
 
   async function resetMfa() {
@@ -659,6 +661,7 @@ function UserSessionsWidget({
   readonly rows: readonly Record<string, unknown>[];
   readonly userId: string;
 }) {
+  const formattingContext = useFormattingContext();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -734,28 +737,28 @@ function UserSessionsWidget({
           {
             key: "createdAt",
             header: "Created On",
-            render: (row) => formatOptionalDateTime(row.createdAt),
+            render: (row) => formatOptionalDateTime(row.createdAt, formattingContext),
           },
           {
             key: "lastUsedAt",
             header: "Last Used",
-            render: (row) => formatOptionalDateTime(row.lastUsedAt),
+            render: (row) => formatOptionalDateTime(row.lastUsedAt, formattingContext),
           },
           {
             key: "lastActivityAt",
             header: "Last Activity",
-            render: (row) => formatOptionalDateTime(row.lastActivityAt),
+            render: (row) => formatOptionalDateTime(row.lastActivityAt, formattingContext),
             sortable: true,
           },
           {
             key: "expiresAt",
             header: "Expires",
-            render: (row) => formatOptionalDateTime(row.expiresAt),
+            render: (row) => formatOptionalDateTime(row.expiresAt, formattingContext),
           },
           {
             key: "revokedAt",
             header: "Revoked",
-            render: (row) => formatOptionalDateTime(row.revokedAt),
+            render: (row) => formatOptionalDateTime(row.revokedAt, formattingContext),
           },
           {
             key: "actions",
@@ -798,6 +801,7 @@ function UserLoginHistoryWidget({
 }: {
   readonly rows: readonly Record<string, unknown>[];
 }) {
+  const formattingContext = useFormattingContext();
   return (
     <section className="grid gap-4">
       <div>
@@ -811,7 +815,7 @@ function UserLoginHistoryWidget({
           {
             key: "loginTime",
             header: "Event Time",
-            render: (row) => formatOptionalDateTime(row.loginTime),
+            render: (row) => formatOptionalDateTime(row.loginTime, formattingContext),
             sortable: true,
           },
           {
@@ -982,13 +986,14 @@ function CurrencyExchangeRateWidget({
 }: {
   readonly data: Record<string, unknown>;
 }) {
+  const formattingContext = useFormattingContext();
   const fields = [
     ["From Currency", stringValue(data.fromCurrency)],
     ["To Currency", stringValue(data.toCurrency)],
     ["Rate", stringValue(data.rate)],
     ["Source", stringValue(data.source)],
     ["Provider", stringValue(data.provider)],
-    ["Last Fetched At", formatOptionalDateTime(data.lastFetchedAt)],
+    ["Last Fetched At", formatOptionalDateTime(data.lastFetchedAt, formattingContext)],
     ["Fetch Status", stringValue(data.fetchStatus)],
     ["Last Error", stringValue(data.lastError)],
   ] as const;
@@ -3264,9 +3269,12 @@ function stringValue(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
-function formatOptionalDateTime(value: unknown) {
+function formatOptionalDateTime(
+  value: unknown,
+  context: ReturnType<typeof useFormattingContext>,
+) {
   const raw = stringValue(value);
-  return raw ? formatDateTime(raw) : "";
+  return raw ? formatDateTime(raw, context) : "";
 }
 
 type ReportingHierarchyNode = {

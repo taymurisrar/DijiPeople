@@ -120,6 +120,10 @@ export type WorkBlocker = {
   routedQueueId?: string | null;
   routedTeamName?: string | null;
   routedQueueName?: string | null;
+  /** BUG-4786: server-derived; absent on a payload that predates them. */
+  canManage?: boolean;
+  canRoute?: boolean;
+  canWork?: boolean;
   resolvedAt: string | null;
   resolution: string | null;
   openMinutes: number;
@@ -175,6 +179,23 @@ export function canEscalate(
   blocker: Pick<WorkBlocker, "status" | "escalationLevel">,
 ): boolean {
   return isOpenBlocker(blocker) && blocker.escalationLevel < MAX_ESCALATION_LEVEL;
+}
+
+/**
+ * BUG-4786. Which controls a blocker offers. The server says what the caller may do
+ * (canManage / canWork, derived by the rules the write endpoints enforce); the
+ * account's write permission is only the fallback for a payload without the flags.
+ * Either way the server checks the action again when it is taken.
+ */
+export function blockerActionsFor(
+  blocker: Pick<WorkBlocker, "status" | "canManage" | "canWork">,
+  canWrite: boolean,
+): { manage: boolean; work: boolean } {
+  if (!isOpenBlocker(blocker)) return { manage: false, work: false };
+  return {
+    manage: blocker.canManage ?? canWrite,
+    work: blocker.canWork ?? canWrite,
+  };
 }
 
 /** A short, stable name for a blocker's controls: its reason, cut at 60 characters. */

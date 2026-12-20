@@ -14,6 +14,7 @@ import {
   RecoveryCodesPanel,
   type MfaSetupDetails,
 } from "./mfa-panels";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /*
  * ADR-0019 — the signed-in tenant user's own two-factor authentication, on My
@@ -44,6 +45,7 @@ async function postJson(path: string, body?: unknown) {
 }
 
 export function MfaSettingsCard() {
+  const formattingContext = useFormattingContext();
   const [status, setStatus] = useState<MfaStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
@@ -147,7 +149,7 @@ export function MfaSettingsCard() {
                     Turned on
                   </dt>
                   <dd className="mt-1 text-sm text-foreground">
-                    {status.enabledAt ? formatDateTime(status.enabledAt) : "—"}
+                    {status.enabledAt ? formatDateTime(status.enabledAt, formattingContext) : "—"}
                   </dd>
                 </div>
                 <div>

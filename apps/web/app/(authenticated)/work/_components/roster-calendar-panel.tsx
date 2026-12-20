@@ -30,6 +30,7 @@ import type { TeamOption } from "../_lib/duties";
 import { workRequest } from "../_lib/work-client";
 import { RosterEntryDialog } from "./roster-entry-dialog";
 import { RosterGrid } from "./roster-grid";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const ANY = "";
 
@@ -55,6 +56,7 @@ export function RosterCalendarPanel({
   today: string;
   onChanged: () => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [mode, setMode] = useState<RosterMode>("week");
   const [anchor, setAnchor] = useState(today);
   const [teamId, setTeamId] = useState(ANY);
@@ -172,7 +174,7 @@ export function RosterCalendarPanel({
           </Button>
         </div>
         <p className="text-sm font-medium text-foreground" role="status">
-          {`${formatDate(period.from)} - ${formatDate(period.to)}`}
+          {`${formatDate(period.from, formattingContext)} - ${formatDate(period.to, formattingContext)}`}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-4">
@@ -225,7 +227,7 @@ export function RosterCalendarPanel({
                   className="min-w-24 rounded-[14px] border border-border bg-white px-3 py-2 text-xs"
                   key={c.date}
                 >
-                  <span className="block font-semibold">{formatDate(c.date)}</span>
+                  <span className="block font-semibold">{formatDate(c.date, formattingContext)}</span>
                   <span className="block">{`${c.rostered} of ${c.minimum}`}</span>
                   <StatusPill tone={c.short ? "danger" : "good"}>
                     {c.short ? `Short by ${c.shortfall}` : "Covered"}

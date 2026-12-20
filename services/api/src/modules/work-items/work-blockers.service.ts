@@ -7,11 +7,13 @@ import {
 } from '@nestjs/common';
 import {
   Prisma,
+  SecurityPrivilege,
   WorkBlockerCause,
   WorkBlockerCategory,
   WorkBlockerStatus,
 } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
+import { employeeScopeWhere } from '../../common/security/employee-scope';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import type {
@@ -19,6 +21,7 @@ import type {
   ListBlockersDto,
   RaiseBlockerDto,
   RouteBlockerDto,
+  RouteTeamsQueryDto,
   UpdateBlockerDto,
 } from './dto/work-blocker.dto';
 import {
@@ -276,7 +279,7 @@ export class WorkBlockersService {
       orderBy: { raisedAt: 'desc' },
       take: 200,
     });
-    return this.named(user.tenantId, rows);
+    return this.named(user, rows);
   }
 
   /**
@@ -364,11 +367,102 @@ export class WorkBlockersService {
       }),
       this.prisma.workItemBlocker.count({ where }),
     ]);
-    return { items: await this.named(user.tenantId, rows), total };
+    return { items: await this.named(user, rows), total };
+  }
+
+  /**
+   * BUG-4786. What the caller may DO with each blocker, derived here from the same
+   * rules the write endpoints enforce (canManage / isRoutedMember), so the screen
+   * offers an action exactly when the server would accept it. The flags are a courtesy
+   * to the UI; every action is checked again when it is taken.
+   */
+  private async actionFlags(user: AuthenticatedUser, rows: Row[]) {
+    const own = await this.prisma.employee.findFirst({
+      where: { tenantId: user.tenantId, userId: user.userId },
+      select: { id: true },
+    });
+    const writable = new Map<string, boolean>();
+    await Promise.all(
+      [...new Set(rows.map((r) => r.workItemId))].map(async (id) => {
+        try {
+          await this.items.assertWrite(user, id);
+          writable.set(id, true);
+        } catch {
+          writable.set(id, false);
+        }
+      }),
+    );
+    return (row: Row) => {
+      const canManage =
+        writable.get(row.workItemId) === true ||
+        (!!own && row.ownerEmployeeId === own.id);
+      const open = row.status === WorkBlockerStatus.OPEN;
+      return {
+        canManage,
+        canRoute: canManage && open,
+        canWork: (canManage || this.isRoutedMember(user, row)) && open,
+      };
+    };
+  }
+
+  /**
+   * BUG-4786. The teams the caller may route THIS blocker to: active teams in the
+   * caller's own reach only, never the tenant's team list. Reach is the work item's
+   * team, the caller's own teams, and the teams of the people the caller may read; a
+   * tenant-wide reader reaches every active team, as they reach every person. Id and
+   * name only. A caller who cannot manage the blocker gets 404 or 403 exactly as the
+   * route action itself would answer.
+   */
+  async routeTeams(user: AuthenticatedUser, query: RouteTeamsQueryDto) {
+    const blocker = await this.visibleBlocker(user, query.blockerId);
+    await this.assertManage(user, blocker);
+    const scope = employeeScopeWhere(user, SecurityPrivilege.READ);
+    const item = await this.prisma.workItem.findFirst({
+      where: { id: blocker.workItemId, tenantId: user.tenantId },
+      select: { teamId: true },
+    });
+    const reachable = new Set<string>(user.accessContext?.teamIds ?? []);
+    if (item?.teamId) reachable.add(item.teamId);
+    let everyTeam = false;
+    if (scope !== null) {
+      if (Object.keys(scope).length === 0) {
+        everyTeam = true;
+      } else {
+        const groups = await this.prisma.employee.groupBy({
+          by: ['teamId'],
+          where: {
+            AND: [
+              {
+                tenantId: user.tenantId,
+                isDeleted: false,
+                teamId: { not: null },
+              },
+              scope,
+            ],
+          },
+        });
+        for (const g of groups) if (g.teamId) reachable.add(g.teamId);
+      }
+    }
+    const q = query.q?.trim();
+    const teams = await this.prisma.team.findMany({
+      where: {
+        tenantId: user.tenantId,
+        isActive: true,
+        ...(everyTeam ? {} : { id: { in: [...reachable] } }),
+        ...(q ? { name: { contains: q, mode: 'insensitive' as const } } : {}),
+      },
+      select: { id: true, name: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: query.take ?? 50,
+    });
+    return { items: teams };
   }
 
   /** Rows as presented, with the names of the team and queue each is routed to. */
-  private async named(tenantId: string, rows: Row[]) {
+  private async named(user: AuthenticatedUser, rows: Row[]) {
+    const tenantId = user.tenantId;
+    const flagsOf = await this.actionFlags(user, rows);
     const teamIds = [
       ...new Set(
         rows.map((r) => r.routedTeamId).filter((x): x is string => !!x),
@@ -395,6 +489,7 @@ export class WorkBlockersService {
     const queueName = new Map(queues.map((q) => [q.id, q.name]));
     return rows.map((row) => ({
       ...present(row),
+      ...flagsOf(row),
       routedTeamName: row.routedTeamId
         ? (teamName.get(row.routedTeamId) ?? null)
         : null,

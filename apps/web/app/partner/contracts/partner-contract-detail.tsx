@@ -2,6 +2,7 @@
 import { formatDate } from "@/lib/formatting-context";
 import { useEffect, useState } from "react";
 import { Loading, PageHeader } from "../partner-overview";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 type Contract = {
   contractNumber: string;
   title: string;
@@ -22,6 +23,7 @@ type Contract = {
   }>;
 };
 export function PartnerContractDetail({ contractId }: { contractId: string }) {
+  const formattingContext = useFormattingContext();
   const [item, setItem] = useState<Contract | null>(null);
   useEffect(() => {
     fetch(`/api/partner/portal/contracts/${contractId}`)
@@ -39,8 +41,8 @@ export function PartnerContractDetail({ contractId }: { contractId: string }) {
       <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2 lg:grid-cols-4">
         <Detail label="Status" value={label(item.status)} />
         <Detail label="Counterparty" value={item.counterpartyName} />
-        <Detail label="Effective" value={date(item.effectiveDate)} />
-        <Detail label="Expires" value={date(item.expiryDate)} />
+        <Detail label="Effective" value={date(item.effectiveDate, formattingContext)} />
+        <Detail label="Expires" value={date(item.expiryDate, formattingContext)} />
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-950">Signature requests</h2>
@@ -55,8 +57,8 @@ export function PartnerContractDetail({ contractId }: { contractId: string }) {
                   {request.requestNumber}
                 </span>
                 <span className="text-xs text-slate-500">
-                  Sent {date(request.sentAt)} · Expires{" "}
-                  {date(request.expiresAt)}
+                  Sent {date(request.sentAt, formattingContext)} · Expires{" "}
+                  {date(request.expiresAt, formattingContext)}
                 </span>
               </span>
               <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
@@ -84,8 +86,8 @@ function Detail({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-function date(value?: string) {
-  return value ? formatDate(value) : "Not set";
+function date(value: string | undefined, context: ReturnType<typeof useFormattingContext>) {
+  return value ? formatDate(value, context) : "Not set";
 }
 function label(v: string) {
   return v

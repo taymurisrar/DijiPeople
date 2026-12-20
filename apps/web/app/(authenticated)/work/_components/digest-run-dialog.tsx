@@ -16,6 +16,7 @@ import {
 } from "../_lib/digests";
 import { workRequest } from "../_lib/work-client";
 import { SummaryTile } from "./summary-tile";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 function ItemRow({ item, internal }: { item: DigestItem; internal: boolean }) {
   const href = internal ? sourceHref(item) : null;
@@ -56,6 +57,7 @@ export function DigestRunDialog({
   onClose: () => void;
   runId: string;
 }) {
+  const formattingContext = useFormattingContext();
   const [run, setRun] = useState<DigestRunDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -134,7 +136,7 @@ export function DigestRunDialog({
                 {STATUS_LABELS[run.status]}
               </StatusPill>
               <span className="text-sm text-muted">
-                {formatDateTime(run.periodStart)} to {formatDateTime(run.periodEnd)}
+                {formatDateTime(run.periodStart, formattingContext)} to {formatDateTime(run.periodEnd, formattingContext)}
               </span>
               {run.suppressionReason ? (
                 <span className="text-sm text-muted">

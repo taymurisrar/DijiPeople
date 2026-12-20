@@ -30,6 +30,7 @@ import { formatDate } from "@/lib/formatting-context";
 import { personSelectOptions, type PersonOption } from "../_lib/people";
 import { WorkRequestError, workRequest } from "../_lib/work-client";
 import { BlockerLinksDialog } from "./blocker-links-dialog";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /** The dialog a blocker action opens, with the blocker it acts on. */
 export type BlockerPending =
@@ -150,7 +151,6 @@ export function BlockerDialogs({
   onDone,
   pending,
   people,
-  teams = [],
 }: {
   canWrite?: boolean;
   onCauseRefused?: (blockerId: string) => void;
@@ -158,7 +158,6 @@ export function BlockerDialogs({
   onDone: () => void;
   pending: BlockerPending | null;
   people: PersonOption[];
-  teams?: TeamOption[];
 }) {
   if (!pending) return null;
   const done = () => {
@@ -220,7 +219,6 @@ export function BlockerDialogs({
           onClose={onClose}
           onDone={done}
           people={people}
-          teams={teams}
         />
       );
     case "assign":
@@ -440,6 +438,7 @@ function CauseDialog({
 
 /** Every hand a blocker has passed through, oldest first. */
 function RoutingHistory({ blockerId }: { blockerId: string }) {
+  const formattingContext = useFormattingContext();
   const [items, setItems] = useState<BlockerReroute[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -487,7 +486,7 @@ function RoutingHistory({ blockerId }: { blockerId: string }) {
         <li className="rounded-xl border border-border p-3 text-sm" key={item.id}>
           <p className="text-foreground">{`${place(item.from)} to ${place(item.to)}`}</p>
           <p className="text-xs text-muted">
-            {`${formatDate(item.at)}${item.routedByName ? `, ${item.routedByName}` : ""}: ${item.reason}`}
+            {`${formatDate(item.at, formattingContext)}${item.routedByName ? `, ${item.routedByName}` : ""}: ${item.reason}`}
           </p>
         </li>
       ))}
@@ -500,14 +499,37 @@ function RouteDialog({
   onClose,
   onDone,
   people,
-  teams,
 }: {
   blocker: WorkBlocker;
   onClose: () => void;
   onDone: () => void;
   people: PersonOption[];
-  teams: TeamOption[];
 }) {
+  // BUG-4786: the teams this caller may route THIS blocker to, from the work module's
+  // own lookup. Not the general teams list, which needs a permission most roles lack.
+  const [teams, setTeams] = useState<TeamOption[]>([]);
+  useEffect(() => {
+    let live = true;
+    workRequest<{ items: TeamOption[] }>(
+      "work-blockers",
+      `/route-teams?blockerId=${encodeURIComponent(blocker.id)}`,
+      { inline: true },
+    )
+      .then((page) => live && setTeams(page.items))
+      .catch(() => live && setTeams([]));
+    return () => {
+      live = false;
+    };
+  }, [blocker.id]);
+  // A team the blocker already sits with stays selectable even when it is outside the
+  // caller's own reach, so opening the dialog never silently clears it.
+  const teamOptions =
+    blocker.routedTeamId && !teams.some((t) => t.id === blocker.routedTeamId)
+      ? [
+          { id: blocker.routedTeamId, name: blocker.routedTeamName ?? "Current team" },
+          ...teams,
+        ]
+      : teams;
   const [team, setTeam] = useState(blocker.routedTeamId ?? "");
   const [owner, setOwner] = useState(blocker.ownerEmployeeId ?? NO_OWNER);
   const [dueDate, setDueDate] = useState("");
@@ -543,7 +565,7 @@ function RouteDialog({
         onChange={setTeam}
         options={[
           { value: "", label: "No team" },
-          ...teams.map((t) => ({ value: t.id, label: t.name })),
+          ...teamOptions.map((t) => ({ value: t.id, label: t.name })),
         ]}
         value={team}
       />

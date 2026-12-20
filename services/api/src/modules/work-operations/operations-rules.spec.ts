@@ -1,5 +1,10 @@
 import {
   LOW_OUTPUT_PERCENT,
+  OPERATIONS_THRESHOLD_BOUNDS,
+  THRESHOLDS,
+  resolveThresholds,
+  reviewEventKind,
+  workZoneWindow,
   MISSING_TIME_MIN_CAPACITY_MINUTES,
   OVERTIME_ALERT_MIN_DAYS,
   OVERTIME_ALERT_PERCENT,
@@ -251,5 +256,180 @@ describe('orderTimeline', () => {
       ev('d', '2026-01-01T00:00:00.000Z'),
     ]);
     expect(out.map((e) => e.key)).toEqual(['c', 'a', 'b', 'd']);
+  });
+});
+
+describe('configurable thresholds (WP-18.S2 residual)', () => {
+  it('defaults are exactly the thresholds the center shipped with', () => {
+    expect(resolveThresholds({})).toEqual(THRESHOLDS);
+    expect(THRESHOLDS.SUSTAINED_OVERTIME).toEqual({
+      percentOfCapacityAtLeast: 10,
+      daysAtLeast: 5,
+    });
+    expect(THRESHOLDS.MISSING_TIME).toEqual({
+      percentOfCapacityAtLeast: 50,
+      capacityMinutesAtLeast: 2_400,
+    });
+    expect(THRESHOLDS.OVER_ALLOCATION.loadPercentAtLeast).toBe(110);
+    expect(THRESHOLDS.readings).toEqual({
+      underAllocatedBelowPercent: 40,
+      lowOutputBelowPercent: 50,
+    });
+  });
+
+  it('a stricter tenant overtime percent silences what the default raises', () => {
+    // 1 056 of 10 560 minutes is 10 %: a hit at the default, not at 11 %.
+    const facts = {
+      ...base,
+      overtimeMinutes: 1_056,
+      overtimeDays: 6,
+      overtimePercentOfCapacity: 10,
+    };
+    expect(sustainedOvertime(facts)).not.toBeNull();
+    const strict = resolveThresholds({ overtimePercent: 11 });
+    expect(sustainedOvertime(facts, strict)).toBeNull();
+    const fewerDays = resolveThresholds({ overtimeMinDays: 7 });
+    expect(sustainedOvertime(facts, fewerDays)).toBeNull();
+    expect(
+      sustainedOvertime(facts, resolveThresholds({ overtimeMinDays: 6 })),
+    ).not.toBeNull();
+  });
+
+  it('missing time honours its own percent and minimum capacity', () => {
+    // 4 949 of 10 000 is 49 % (rounded): no hit at 50, a hit at 40.
+    const facts = { ...base, capacityMinutes: 10_000, missingMinutes: 4_949 };
+    expect(missingTime(facts)).toBeNull();
+    expect(
+      missingTime(facts, resolveThresholds({ missingTimePercent: 40 })),
+    ).not.toBeNull();
+    // 1 000 capacity is under the default 2 400 floor, over a 600 floor.
+    const small = { ...base, capacityMinutes: 1_000, missingMinutes: 900 };
+    expect(missingTime(small)).toBeNull();
+    expect(
+      missingTime(
+        small,
+        resolveThresholds({ missingTimeMinCapacityMinutes: 600 }),
+      ),
+    ).not.toBeNull();
+  });
+
+  it('over-allocation and the two readings move with their thresholds', () => {
+    const facts = {
+      openItems: 4,
+      unestimatedItems: 0,
+      committedMinutes: 10_500,
+      netCapacityMinutes: 10_000,
+      loadPercent: 105,
+    };
+    expect(overAllocation(facts)).toBeNull();
+    expect(
+      overAllocation(facts, resolveThresholds({ overAllocationPercent: 105 })),
+    ).not.toBeNull();
+
+    const reading = (over: Partial<ReadingFacts>): ReadingFacts => ({
+      capacityMinutes: 10_560,
+      utilizationPercent: 70,
+      loadPercent: 45,
+      openItems: 3,
+      overdueWork: 0,
+      openBlockersOnWork: emptyCauseCounts(),
+      evidence: { state: 'OK' },
+      ...over,
+    });
+    expect(readingsFor(reading({}))).toEqual([]);
+    expect(
+      readingsFor(reading({}), resolveThresholds({ underAllocationPercent: 50 })),
+    ).toEqual(['UNDER_ALLOCATED']);
+    expect(readingsFor(reading({ loadPercent: 80, utilizationPercent: 55 })))
+      .toEqual([]);
+    expect(
+      readingsFor(
+        reading({ loadPercent: 80, utilizationPercent: 55 }),
+        resolveThresholds({ lowOutputPercent: 60 }),
+      ),
+    ).toEqual(['LOW_RECOGNISED_OUTPUT']);
+  });
+
+  it('refuses a value outside its bounds or not a whole number, keeping the default', () => {
+    const bad = resolveThresholds({
+      overtimePercent: 0,
+      overtimeMinDays: 32,
+      missingTimePercent: 101,
+      missingTimeMinCapacityMinutes: 59,
+      overAllocationPercent: 99,
+      underAllocationPercent: 100,
+      lowOutputPercent: 1.5,
+    });
+    expect(bad).toEqual(THRESHOLDS);
+    expect(resolveThresholds({ overtimePercent: '15' })).toEqual(THRESHOLDS);
+    const edges = resolveThresholds({
+      overtimePercent: OPERATIONS_THRESHOLD_BOUNDS.overtimePercent.max,
+      overAllocationPercent:
+        OPERATIONS_THRESHOLD_BOUNDS.overAllocationPercent.min,
+    });
+    expect(edges.SUSTAINED_OVERTIME.percentOfCapacityAtLeast).toBe(100);
+    expect(edges.OVER_ALLOCATION.loadPercentAtLeast).toBe(100);
+  });
+});
+
+describe('workZoneWindow (schedule-timezone bucketing)', () => {
+  it('cuts days at the zone midnight, not UTC: Karachi 03:30 is already tomorrow', () => {
+    // 2026-06-10T22:30Z is 03:30 on 06-11 in UTC+5, mid way through a 22:00-06:00 shift.
+    const w = workZoneWindow(
+      new Date('2026-06-10T22:30:00.000Z'),
+      'Asia/Karachi',
+      30,
+      30,
+    );
+    expect(w.todayLabel).toBe('2026-06-11');
+    expect(w.fromLabel).toBe('2026-05-13');
+    // 05-13 00:00 PKT is 05-12 19:00 UTC; 06-12 00:00 PKT is 06-11 19:00 UTC.
+    expect(w.from.toISOString()).toBe('2026-05-12T19:00:00.000Z');
+    expect(w.to.toISOString()).toBe('2026-06-11T19:00:00.000Z');
+    expect(w.allocationFrom.toISOString()).toBe('2026-06-10T19:00:00.000Z');
+    expect(w.allocationTo.toISOString()).toBe('2026-07-10T19:00:00.000Z');
+  });
+
+  it('is 719 hours across the New York spring-forward, not 720', () => {
+    // DST began 2026-03-08 02:00 local. Today is 03-09, so the window opens 02-08.
+    const w = workZoneWindow(
+      new Date('2026-03-09T12:00:00.000Z'),
+      'America/New_York',
+      30,
+      30,
+    );
+    expect(w.fromLabel).toBe('2026-02-08');
+    expect(w.from.toISOString()).toBe('2026-02-08T05:00:00.000Z'); // EST, UTC-5
+    expect(w.to.toISOString()).toBe('2026-03-10T04:00:00.000Z'); // EDT, UTC-4
+    expect((w.to.getTime() - w.from.getTime()) / 3_600_000).toBe(719);
+  });
+
+  it('is 721 hours across the fall-back and 720 in a plain month', () => {
+    // DST ended 2026-11-01 02:00 local; today 11-02, window opens 10-04.
+    const fall = workZoneWindow(
+      new Date('2026-11-02T15:00:00.000Z'),
+      'America/New_York',
+      30,
+      30,
+    );
+    expect(fall.fromLabel).toBe('2026-10-04');
+    expect((fall.to.getTime() - fall.from.getTime()) / 3_600_000).toBe(721);
+    const plain = workZoneWindow(
+      new Date('2026-06-15T12:00:00.000Z'),
+      'UTC',
+      30,
+      30,
+    );
+    expect((plain.to.getTime() - plain.from.getTime()) / 3_600_000).toBe(720);
+  });
+});
+
+describe('reviewEventKind', () => {
+  it('turns each outcome into one timeline event and ignores anything else', () => {
+    expect(reviewEventKind('ACCEPTED')).toBe('REVIEW_ACCEPTED');
+    expect(reviewEventKind('REWORK')).toBe('REVIEW_REWORK');
+    expect(reviewEventKind('DEFECT')).toBe('REVIEW_DEFECT');
+    expect(reviewEventKind(null)).toBeNull();
+    expect(reviewEventKind('WAIVED')).toBeNull();
   });
 });

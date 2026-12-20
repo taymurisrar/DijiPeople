@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/formatting-context";
 import { lifecycleRequest } from "../../_lib/lifecycle-client";
 import type { ProjectTemplate } from "../../_lib/project-lifecycle";
 import { TemplateEditorDialog } from "./template-editor-dialog";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /** The tenant's project templates: list, create, edit and deactivate. */
 export function TemplatesManager({
@@ -23,6 +24,7 @@ export function TemplatesManager({
   canUpdate: boolean;
   initial: ProjectTemplate[];
 }) {
+  const formattingContext = useFormattingContext();
   const [templates, setTemplates] = useState(initial);
   const [editing, setEditing] = useState<ProjectTemplate | "new" | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function TemplatesManager({
       header: "Updated",
       sortable: true,
       sortAccessor: (row) => row.updatedAt,
-      render: (row) => formatDate(row.updatedAt),
+      render: (row) => formatDate(row.updatedAt, formattingContext),
     },
     {
       key: "actions",

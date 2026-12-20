@@ -33,6 +33,7 @@ import {
   type WorkQueue,
 } from "../_lib/work-items";
 import { WorkItemsTable } from "./work-items-table";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type EmployeeSearchResponse = {
   items?: Array<{ id: string; fullName: string; employeeCode: string }>;
@@ -52,6 +53,7 @@ export function WorkQueuesManager({
   canManage: boolean;
   initialQueues: WorkQueue[];
 }) {
+  const formattingContext = useFormattingContext();
   const [queues, setQueues] = useState(initialQueues);
   const [queueId, setQueueId] = useState(initialQueues[0]?.id ?? "");
   const [unassigned, setUnassigned] = useState(false);
@@ -489,7 +491,7 @@ export function WorkQueuesManager({
                   {`${change.fromName ?? personName(change.fromEmployeeId)} to ${change.toName ?? personName(change.toEmployeeId)}`}
                 </p>
                 <p className="text-xs text-muted">
-                  {formatDateTime(change.createdAt)}
+                  {formatDateTime(change.createdAt, formattingContext)}
                 </p>
                 {change.reason ? <p className="mt-1">{change.reason}</p> : null}
               </li>

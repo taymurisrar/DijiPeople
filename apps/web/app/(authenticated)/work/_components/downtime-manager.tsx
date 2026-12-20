@@ -44,6 +44,7 @@ import {
   type ScheduleOption,
 } from "./downtime-dialogs";
 import { SummaryTile } from "./summary-tile";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type Filters = {
   status: DowntimeStatus | "";
@@ -91,6 +92,7 @@ export function DowntimeManager({
   people: PersonOption[];
   schedules: ScheduleOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [filters, setFilters] = useState<Filters>({
     status: mineOnly ? "" : "ACTIVE",
     ongoing: false,
@@ -204,7 +206,7 @@ export function DowntimeManager({
       sortAccessor: (row) => row.startsAt,
       render: (row) => (
         <div className="grid gap-1 text-sm">
-          <span>{`${formatDate(row.startsAt)}${row.endsAt ? ` to ${formatDate(row.endsAt)}` : ""}`}</span>
+          <span>{`${formatDate(row.startsAt, formattingContext)}${row.endsAt ? ` to ${formatDate(row.endsAt, formattingContext)}` : ""}`}</span>
           <StatusPill tone={downtimeStatusTone(row)}>
             {row.ongoing ? "Ongoing" : formatBlockedDuration(row.durationMinutes)}
           </StatusPill>

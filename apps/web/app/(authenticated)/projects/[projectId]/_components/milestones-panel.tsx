@@ -11,6 +11,7 @@ import {
   type ProgressMilestone,
 } from "../../../work/_lib/project-work";
 import { STATUS_LABELS, statusTone } from "../../../work/_lib/work-items";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /** Milestones with how far their tasks are, and an overdue pill when one has slipped. */
 export function MilestonesPanel({
@@ -22,6 +23,7 @@ export function MilestonesPanel({
   milestones: ProgressMilestone[];
   onCreate: () => void;
 }) {
+  const formattingContext = useFormattingContext();
   if (milestones.length === 0) {
     return (
       <EmptyState
@@ -68,7 +70,7 @@ export function MilestonesPanel({
             />
             <p className="text-xs text-muted">
               {`${percentDoneLabel(milestone.percent)}, ${milestone.done} of ${milestone.tasks} tasks done`}
-              {milestone.dueAt ? `, due ${formatDate(milestone.dueAt)}` : ""}
+              {milestone.dueAt ? `, due ${formatDate(milestone.dueAt, formattingContext)}` : ""}
             </p>
           </li>
         ))}

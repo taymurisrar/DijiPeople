@@ -37,6 +37,7 @@ import type { ProjectOption } from "./meeting-form-dialog";
 import { NoteDialog } from "./note-dialog";
 import { OpenActionsPanel } from "./open-actions-panel";
 import { RecordPager } from "./record-pager";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -86,6 +87,7 @@ export function DecisionsManager({
   people: PersonOption[];
   projects: ProjectOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [view, setView] = useState<View>(initialView);
   const [filters, setFilters] = useState<Filters>({
     status: initialStatus,
@@ -177,7 +179,7 @@ export function DecisionsManager({
       sortAccessor: (row) => row.decidedAt ?? "",
       render: (row) =>
         row.decidedAt ? (
-          formatDateTime(row.decidedAt)
+          formatDateTime(row.decidedAt, formattingContext)
         ) : (
           <span className="text-muted">Not yet</span>
         ),

@@ -15,6 +15,7 @@ import {
   type ContributionEntry,
 } from "../_lib/contributions";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /** The revision chain of one entry, oldest first, with what was said at each step. */
 export function ContributionHistoryDialog({
@@ -24,6 +25,7 @@ export function ContributionHistoryDialog({
   entry: ContributionEntry;
   onClose: () => void;
 }) {
+  const formattingContext = useFormattingContext();
   const [detail, setDetail] = useState<ContributionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +63,7 @@ export function ContributionHistoryDialog({
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted">Recorded</dt>
-            <dd className="text-foreground">{formatDateTime(shown.createdAt)}</dd>
+            <dd className="text-foreground">{formatDateTime(shown.createdAt, formattingContext)}</dd>
           </div>
           <div>
             <dt className="text-muted">Amount</dt>

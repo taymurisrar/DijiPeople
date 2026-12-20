@@ -23,6 +23,7 @@ import { personLabel, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { DutyPager } from "./duty-pager";
 import { DutyTemplateLookup } from "./duty-template-lookup";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const ALL_TEMPLATES = "";
 
@@ -44,6 +45,7 @@ export function DutyOccurrencesPanel({
   people: PersonOption[];
   refreshKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [date, setDate] = useState("");
   const [templateId, setTemplateId] = useState(ALL_TEMPLATES);
   const [skip, setSkip] = useState(0);
@@ -90,7 +92,7 @@ export function DutyOccurrencesPanel({
       header: "Date",
       sortable: true,
       sortAccessor: (row) => row.forDate,
-      render: (row) => formatDate(row.forDate),
+      render: (row) => formatDate(row.forDate, formattingContext),
     },
     {
       key: "duty",
@@ -120,7 +122,7 @@ export function DutyOccurrencesPanel({
       header: "Due",
       render: (row) =>
         row.dueAt ? (
-          formatDateTime(row.dueAt)
+          formatDateTime(row.dueAt, formattingContext)
         ) : (
           <span className="text-muted">No due time</span>
         ),

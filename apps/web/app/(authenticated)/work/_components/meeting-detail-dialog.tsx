@@ -24,6 +24,7 @@ import {
 import { personLabel, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { DiscussionPanel } from "./discussion-panel";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * One meeting: its agenda, who was invited and who came, and the decisions taken in
@@ -48,6 +49,7 @@ export function MeetingDetailDialog({
   people: readonly PersonOption[];
   reloadKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [attended, setAttended] = useState<ReadonlySet<string>>(new Set());
@@ -166,10 +168,10 @@ export function MeetingDetailDialog({
               {MEETING_STATUS_LABELS[meeting.status]}
             </StatusPill>
             <span className="text-sm text-foreground">
-              {formatDateTime(meeting.scheduledAt)}
+              {formatDateTime(meeting.scheduledAt, formattingContext)}
             </span>
             {meeting.heldAt ? (
-              <span className="text-sm text-muted">{`Held ${formatDateTime(meeting.heldAt)}`}</span>
+              <span className="text-sm text-muted">{`Held ${formatDateTime(meeting.heldAt, formattingContext)}`}</span>
             ) : null}
           </div>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">

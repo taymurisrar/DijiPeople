@@ -12,6 +12,7 @@ import type {
   AttendanceCorrectionListResponse,
   AttendanceCorrectionRequest,
 } from "./attendance-correction-types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type AttendanceCorrectionsTableProps = {
   response: AttendanceCorrectionListResponse;
@@ -20,6 +21,7 @@ type AttendanceCorrectionsTableProps = {
 export function AttendanceCorrectionsTable({
   response,
 }: AttendanceCorrectionsTableProps) {
+  const formattingContext = useFormattingContext();
   const columns = useMemo<DataTableColumn<AttendanceCorrectionRequest>[]>(
     () => [
       {
@@ -73,7 +75,7 @@ export function AttendanceCorrectionsTable({
         header: "Submitted",
         sortable: true,
         sortAccessor: (row) => new Date(row.submittedAtUtc ?? row.createdAtUtc),
-        render: (row) => formatDateTime(row.submittedAtUtc ?? row.createdAtUtc),
+        render: (row) => formatDateTime(row.submittedAtUtc ?? row.createdAtUtc, formattingContext),
       },
       {
         key: "actions",
@@ -90,7 +92,7 @@ export function AttendanceCorrectionsTable({
         ),
       },
     ],
-    [],
+    [formattingContext],
   );
 
   return (

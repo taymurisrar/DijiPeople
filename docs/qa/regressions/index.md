@@ -8322,3 +8322,45 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - mutation of the scope check fails both suites (WP-13.S1 evidence). |
 | **Fixed** | 2026-12-20, branch `agent/dp-wp13` |
 | **Active** | yes |
+
+### REG-750 - The blocker Route dialog offered no team to any role below global administrator
+
+| | |
+|---|---|
+| **Bug class** | `ui-permission-backend-mismatch` |
+| **Module** | `services/api/src/modules/work-items` |
+| **Bug record** | BUG-4786 |
+| **Root cause** | The dialog read the general teams list, which needs teams.read, a permission the work module never asked its callers to hold, so the picker was empty for every role that could route a blocker. |
+| **Regression test** | `services/api/test/work-blocker-route-teams.e2e-spec.ts` (reach per role, 404/403 parity with the route action, flags on closed blockers) and `apps/web/app/(authenticated)/work/_lib/blockers.spec.ts` |
+| **Scenario** | QA-WORK-013 |
+| **Fails without the fix** | Yes - mutations of the reach test, the manage check and the open-status flag each fail the e2e suite (WP-18.S2 residual evidence). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp18-res` |
+| **Active** | yes |
+
+### REG-751 - A client component formatted a date with the module default instead of the tenant formatting context
+
+| | |
+|---|---|
+| **Bug class** | `ssr-formatting-context-missing` |
+| **Module** | `apps/web` |
+| **Bug record** | BUG-4789 |
+| **Root cause** | ITEM-0265: 58 client components called formatDate, formatDateTime or formatTime with no context argument, so the first render used a default that an effect replaces later, and two screens could show different formats at once. |
+| **Regression test** | `apps/web/app/date-format-sweep.spec.ts` (the ratchet is zero, aliased imports counted) |
+| **Scenario** | QA-WORK-009 |
+| **Fails without the fix** | Yes - putting one contextless call back into a client file fails the sweep spec (mutation-verified). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp18-res` |
+| **Active** | yes |
+
+### REG-752 - The operations center judged every tenant by hard-coded thresholds and cut its days at UTC midnight
+
+| | |
+|---|---|
+| **Bug class** | `hardcoded-threshold-ignores-tenant-config` |
+| **Module** | `services/api/src/modules/work-operations` |
+| **Bug record** | BUG-4800 |
+| **Root cause** | The alert and reading thresholds were module constants and the thirty-day window was cut on UTC days, so a tenant could not tune an alert and a person on an overnight or far-east schedule was judged on days that never existed on their clock. |
+| **Regression test** | `services/api/src/modules/work-operations/operations-rules.spec.ts`, `services/api/src/modules/tenant-settings/work-ops-thresholds.spec.ts` and `services/api/test/work-operations.e2e-spec.ts` |
+| **Scenario** | QA-WORK-014 |
+| **Fails without the fix** | Yes - seven rule, window and settings mutations and two e2e mutations each fail (WP-18.S2 residual evidence). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp18-res` |
+| **Active** | yes |

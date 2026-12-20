@@ -24,6 +24,7 @@ import {
   type DailyUpdateSection,
 } from "../_lib/daily-updates";
 import { WorkRequestError, workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type Line = DailyUpdateItem & { key: string };
 type Lines = Record<DailyUpdateSection, Line[]>;
@@ -35,6 +36,7 @@ type Lines = Record<DailyUpdateSection, Line[]>;
  * correction: the version rises and review starts over.
  */
 export function DailyUpdateEditor({ canWrite }: { canWrite: boolean }) {
+  const formattingContext = useFormattingContext();
   // Empty until the person picks a day: the API then answers for today in the
   // workspace policy zone, which is the only clock that decides what a future
   // day is. Sending the browser's own date failed whenever the browser zone was
@@ -233,7 +235,7 @@ export function DailyUpdateEditor({ canWrite }: { canWrite: boolean }) {
             </StatusPill>
             {update.late ? <StatusPill tone="warning">Late</StatusPill> : null}
             <StatusPill tone="muted">{`Version ${update.version}`}</StatusPill>
-            <span className="text-sm text-muted">{formatDate(update.forDate)}</span>
+            <span className="text-sm text-muted">{formatDate(update.forDate, formattingContext)}</span>
           </div>
         ) : null}
       </div>
