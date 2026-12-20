@@ -766,6 +766,50 @@
         "exact": "50.005",
         "persisted": "50.01"
       }
+    },
+    {
+      "id": "PK-P06",
+      "hand": "BUG-4795: Fri-Mon unpaid leave approved as 2 days: 120,000/31*2 = 7,741.935.. -> 7,741.94 (not 4 calendar days = 15,483.87)",
+      "base": "120000",
+      "divisorDays": 31,
+      "days": "2",
+      "expected": {
+        "exact": null,
+        "persisted": "7741.94"
+      }
+    },
+    {
+      "id": "PK-P07",
+      "hand": "BUG-4795: half-day unpaid leave: 120,000/31*0.5 = 1,935.4838.. -> 1,935.48",
+      "base": "120000",
+      "divisorDays": 31,
+      "days": "0.5",
+      "expected": {
+        "exact": null,
+        "persisted": "1935.48"
+      }
+    },
+    {
+      "id": "PK-P08",
+      "hand": "BUG-4795: leave crossing a period boundary, 3 approved days of a 4-day span, 2 calendar days in period: 3*2/4 = 1.5 days; 120,000/31*1.5 = 5,806.4516.. -> 5,806.45",
+      "base": "120000",
+      "divisorDays": 31,
+      "days": "1.5",
+      "expected": {
+        "exact": null,
+        "persisted": "5806.45"
+      }
+    },
+    {
+      "id": "PK-P09",
+      "hand": "BUG-4795: FIXED_30_DAYS basis: 100,000/30*2 = 6,666.666.. -> 6,666.67 (calendar basis would give 6,451.61)",
+      "base": "100000",
+      "divisorDays": 30,
+      "days": "2",
+      "expected": {
+        "exact": null,
+        "persisted": "6666.67"
+      }
     }
   ],
   "overtimeScenarios": [

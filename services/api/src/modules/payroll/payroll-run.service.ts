@@ -1268,7 +1268,18 @@ export class PayrollRunService {
           continue;
         }
 
+        const preparedTimeInputs =
+          await this.timePayrollPreparation.prepareTimeInputsForPayroll({
+            tenantId: user.tenantId,
+            employeeId: employee.id,
+            payrollPeriodId: period.id,
+            actorUserId: user.userId,
+          });
         const leaveInputs = await this.buildLeavePayrollInputs({
+          policy: preparedTimeInputs.policy,
+          preparedWorkingDays: countPreparedWorkingDays(
+            preparedTimeInputs.inputs,
+          ),
           tenantId: user.tenantId,
           employeeId: employee.id,
           periodStart: period.periodStart,
@@ -1291,13 +1302,6 @@ export class PayrollRunService {
           tenantId: user.tenantId,
           employeeId: employee.id,
         });
-        const preparedTimeInputs =
-          await this.timePayrollPreparation.prepareTimeInputsForPayroll({
-            tenantId: user.tenantId,
-            employeeId: employee.id,
-            payrollPeriodId: period.id,
-            actorUserId: user.userId,
-          });
         const timeInputs = this.buildTimePayrollInputs({
           prepared: preparedTimeInputs,
           baseAmount: compensation.baseAmount,
@@ -2062,6 +2066,10 @@ export class PayrollRunService {
   }
 
   private async buildLeavePayrollInputs(params: {
+    policy: Awaited<
+      ReturnType<TimePayrollPreparationService['prepareTimeInputsForPayroll']>
+    >['policy'];
+    preparedWorkingDays: Prisma.Decimal;
     tenantId: string;
     employeeId: string;
     periodStart: Date;
@@ -2099,15 +2107,30 @@ export class PayrollRunService {
     const snapshots: LeavePayrollSnapshot[] = [];
     const lineItems: PayrollLineItemDraft[] = [];
 
+    const leaveWarnings: TimePayrollWarning[] = [];
+    // BUG-4795: the deduction rate follows the tenant proration basis, exactly
+    // like the no-show deduction. Without a policy the legacy calendar basis
+    // is kept.
+    const dailyRate = params.policy
+      ? resolveDailyRate({
+          baseAmount: params.baseAmount,
+          calendarDays: periodDays,
+          workingDays: params.preparedWorkingDays,
+          standardWorkingDaysPerMonth:
+            params.policy.standardWorkingDaysPerMonth,
+          prorationBasis: params.policy.prorationBasis,
+          warnings: leaveWarnings,
+        })
+      : params.baseAmount.div(periodDays);
+
     for (const leave of approvedLeaves) {
-      const days = new Prisma.Decimal(
-        countOverlapDays(
-          leave.startDate,
-          leave.endDate,
-          params.periodStart,
-          params.periodEnd,
-        ),
-      );
+      const days = resolveApprovedLeaveDaysInPeriod({
+        startDate: leave.startDate,
+        endDate: leave.endDate,
+        totalDays: leave.totalDays,
+        periodStart: params.periodStart,
+        periodEnd: params.periodEnd,
+      });
 
       if (days.lte(0)) {
         continue;
@@ -2131,7 +2154,7 @@ export class PayrollRunService {
         continue;
       }
 
-      const amount = params.baseAmount.div(periodDays).mul(days);
+      const amount = dailyRate.mul(days);
       unpaidDays = unpaidDays.plus(days);
       unpaidDeduction = unpaidDeduction.plus(amount);
       lineItems.push({
@@ -2141,7 +2164,7 @@ export class PayrollRunService {
         sourceId: leave.id,
         label: 'Unpaid Leave',
         quantity: days,
-        rate: params.baseAmount.div(periodDays),
+        rate: dailyRate,
         amount,
         currencyCode: params.currencyCode,
         isTaxable: false,
@@ -2448,12 +2471,8 @@ export class PayrollRunService {
     const calendarDays = new Prisma.Decimal(
       countInclusiveDays(params.periodStart, params.periodEnd),
     );
-    const preparedWorkingDays = new Prisma.Decimal(
-      new Set(
-        params.prepared.inputs
-          .filter((input) => input.regularHours.gt(0))
-          .map((input) => input.workDate.toISOString().slice(0, 10)),
-      ).size,
+    const preparedWorkingDays = countPreparedWorkingDays(
+      params.prepared.inputs,
     );
     const dailyRate = resolveDailyRate({
       baseAmount: params.baseAmount,
@@ -2912,6 +2931,50 @@ function countInclusiveDays(startDate: Date, endDate: Date) {
   return Math.floor((end - start) / 86_400_000) + 1;
 }
 
+/**
+ * Approved leave days that fall in a payroll period (BUG-4795).
+ *
+ * LeaveRequest.totalDays is the approved quantity (working days, half days
+ * included). A leave wholly inside the period counts totalDays. A leave that
+ * crosses a period boundary counts totalDays pro-rated by the share of its
+ * calendar span that overlaps the period (decision recorded in BUG-4795), so
+ * the parts across periods add back to totalDays. A non-positive totalDays
+ * falls back to the legacy calendar-day overlap.
+ */
+export function resolveApprovedLeaveDaysInPeriod(input: {
+  startDate: Date;
+  endDate: Date;
+  totalDays: Prisma.Decimal | null;
+  periodStart: Date;
+  periodEnd: Date;
+}) {
+  const overlap = countOverlapDays(
+    input.startDate,
+    input.endDate,
+    input.periodStart,
+    input.periodEnd,
+  );
+  if (overlap <= 0) return new Prisma.Decimal(0);
+  if (!input.totalDays || input.totalDays.lte(0)) {
+    return new Prisma.Decimal(overlap);
+  }
+  const span = countInclusiveDays(input.startDate, input.endDate);
+  if (overlap >= span) return input.totalDays;
+  return input.totalDays.mul(overlap).div(span);
+}
+
+function countPreparedWorkingDays(
+  inputs: { regularHours: Prisma.Decimal; workDate: Date }[],
+) {
+  return new Prisma.Decimal(
+    new Set(
+      inputs
+        .filter((input) => input.regularHours.gt(0))
+        .map((input) => input.workDate.toISOString().slice(0, 10)),
+    ).size,
+  );
+}
+
 function countOverlapDays(
   leaveStart: Date,
   leaveEnd: Date,
@@ -3063,7 +3126,9 @@ function buildLineItems(
         rate: null,
         amount: compensation.baseAmount,
         currencyCode: compensation.currencyCode,
-        isTaxable: false,
+        // BUG-4793: base pay is taxable income. A component-less compensation
+        // used to emit a non-taxable line, so income-tax rules saw a zero base.
+        isTaxable: true,
         affectsGrossPay: true,
         affectsNetPay: true,
         displayOnPayslip: true,

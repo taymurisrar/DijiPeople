@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 565** · automated: 473 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 569** · automated: 477 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -303,6 +303,10 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-PAYROLL-003](../../../docs/qa/scenarios/QA-PAYROLL-003-payroll-calculation-is-claimed-atomically.md) | Payroll calculation is claimed atomically | payroll | SECURITY | MEDIUM | AUTOMATED | `services/api/test/payroll-cross-tenant.e2e-spec.ts` | BUG-3196 | REG-713 |
 | [QA-PAYROLL-004](../../../docs/qa/scenarios/QA-PAYROLL-004-payroll-eligibility-excludes-soft-deleted-employees.md) | Payroll eligibility excludes soft-deleted employees | payroll | SECURITY | MEDIUM | AUTOMATED | `services/api/src/modules/payroll/payroll-eligibility-soft-delete.spec.ts` | BUG-3202 | REG-719 |
 | [QA-PAYROLL-005](../../../docs/qa/scenarios/QA-PAYROLL-005-payslip-list-is-bounded-tenant-scoped-stably-ordered-and-sig.md) | Payslip list is bounded, tenant scoped, stably ordered and signals more pages | payroll | UNIT | MEDIUM | AUTOMATED | `services/api/src/modules/payslips/payslips.list-bounds.spec.ts` | BUG-3172 | REG-726 |
+| [QA-PAYROLL-006](../../../docs/qa/scenarios/QA-PAYROLL-006-compensation-without-components-is-taxed-as-base-pay.md) | Compensation without components is taxed as base pay | payroll | E2E | HIGH | AUTOMATED | `services/api/test/payroll-calculation-golden.e2e-spec.ts` | BUG-4793 | REG-753 |
+| [QA-PAYROLL-007](../../../docs/qa/scenarios/QA-PAYROLL-007-reporting-currency-totals-include-the-tax-calculated-after-t.md) | Reporting-currency totals include the tax calculated after them | payroll | E2E | MEDIUM | AUTOMATED | `services/api/test/payroll-calculation-golden.e2e-spec.ts` | BUG-4794 | REG-754 |
+| [QA-PAYROLL-008](../../../docs/qa/scenarios/QA-PAYROLL-008-unpaid-leave-follows-approved-days-and-the-proration-basis.md) | Unpaid leave follows approved days and the proration basis | payroll | E2E | MEDIUM | AUTOMATED | `services/api/test/payroll-calculation-golden.e2e-spec.ts` | BUG-4795 | REG-755 |
+| [QA-PAYROLL-009](../../../docs/qa/scenarios/QA-PAYROLL-009-tax-bracket-effective-dates-select-the-slabs-in-force.md) | Tax bracket effective dates select the slabs in force | payroll | UNIT | LOW | AUTOMATED | `services/api/src/modules/tax-rules/tax-rule-bracket-dates.spec.ts` | BUG-4798 | REG-756 |
 | [QA-PLANNING-001](../../../docs/qa/scenarios/QA-PLANNING-001-project-planning-reads-a-project-s-life-to-date-however-old-.md) | Project planning reads a project's life to date however old or new it is | authorization | E2E | MEDIUM | AUTOMATED | `services/api/test/work-planning.e2e-spec.ts` | BUG-4778 | REG-734 |
 | [QA-PLANNING-002](../../../docs/qa/scenarios/QA-PLANNING-002-a-forecast-does-not-use-the-capacity-of-an-employee-who-has-.md) | A forecast does not use the capacity of an employee who has left | authorization | E2E | MEDIUM | AUTOMATED | `services/api/test/work-planning.e2e-spec.ts` | BUG-4779 | REG-735 |
 | [QA-PLANNING-003](../../../docs/qa/scenarios/QA-PLANNING-003-overtime-billable-minutes-budget-burn-and-the-delivery-forec.md) | Overtime, billable minutes, budget burn and the delivery forecast reconcile to hand-calculated figures | authorization | E2E | HIGH | AUTOMATED | `services/api/test/work-planning.e2e-spec.ts` | — | — |

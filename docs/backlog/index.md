@@ -57,12 +57,12 @@ see [`README.md`](README.md) for why.
 
 | Status | Count |
 |---|---|
-| OPEN | 39 |
+| OPEN | 35 |
 | IN_PROGRESS | 2 |
 | BLOCKED | 4 |
 | DEFERRED | 128 |
 | PRODUCT_DECISION | 17 |
-| FIXED | 190 |
+| FIXED | 194 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
@@ -348,7 +348,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4775](../../docs/bugs/BUG-4775-workflow-run-history-page-crashes-as-soon-as-a-workflow-has-.md) | Workflow run history page crashes as soon as a workflow has one run | BUG | HIGH | P1 | FIXED | app:web | FIX_NOW |
 | [BUG-4790](../../docs/bugs/BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token.md) | Agent refresh-token rotation never invalidated the old token (bcrypt 72-byte truncation) and reuse was undetected | AUTHORIZATION | HIGH | P1 | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
 | [BUG-4791](../../docs/bugs/BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an.md) | Desktop agent kept uploading after server-side revocation and wiped its saved credential on an offline restart | AUTHORIZATION | HIGH | P1 | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
-| [BUG-4793](../../docs/bugs/BUG-4793-compensation-without-components-is-never-taxed-because-base-.md) | Compensation without components is never taxed because Base Compensation is a non-taxable line | BUG | HIGH | P1 | OPEN | api:payroll/payroll-run.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
+| [BUG-4793](../../docs/bugs/BUG-4793-compensation-without-components-is-never-taxed-because-base-.md) | Compensation without components is never taxed because Base Compensation is a non-taxable line | BUG | HIGH | P1 | FIXED | api:payroll/payroll-run.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
 | [ITEM-0001](../../docs/backlog/items/ITEM-0001-no-browser-e2e-tooling-exists.md) | No browser E2E tooling exists in any workspace | TEST_GAP | HIGH | P1 | DONE | apps/web, apps/admin, apps/landing | DONE |
 | [ITEM-0004](../../docs/backlog/items/ITEM-0004-tenant-activation-never-proven-end-to-end.md) | Tenant activation to ACTIVE has never been reached in any test | TEST_GAP | HIGH | P1 | DONE | api:tenant-control-plane | DONE |
 | [ITEM-0034](../../docs/backlog/items/ITEM-0034-apps-web-has-zero-browser-e2e-coverage.md) | apps/web has zero browser E2E coverage | TEST_GAP | HIGH | P1 | DONE | apps/web, e2e | DONE |
@@ -653,8 +653,8 @@ see [`README.md`](README.md) for why.
 | [BUG-4787](../../docs/bugs/BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial.md) | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | P2 | FIXED | app:web, app:web | FIX_NOW |
 | [BUG-4788](../../docs/bugs/BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio.md) | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
 | [BUG-4792](../../docs/bugs/BUG-4792-the-employee-workspace-shows-sections-for-modules-the-plan-d.md) | The employee workspace shows sections for modules the plan does not sell and the user cannot read | BUG | MEDIUM | P2 | FIXED | api:dashboard | FIX_NOW |
-| [BUG-4794](../../docs/bugs/BUG-4794-reporting-currency-totals-on-the-run-employee-are-computed-b.md) | Reporting-currency totals on the run employee are computed before tax and never updated | DATA_INTEGRITY | MEDIUM | P2 | OPEN | api:payroll/payroll-run.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
-| [BUG-4795](../../docs/bugs/BUG-4795-unpaid-leave-is-deducted-by-calendar-day-overlap-and-ignores.md) | Unpaid leave is deducted by calendar-day overlap and ignores LeaveRequest.totalDays and the proration basis | BUG | MEDIUM | P2 | OPEN | api:payroll/payroll-run.service.ts, api:leave | FIX_NOW |
+| [BUG-4794](../../docs/bugs/BUG-4794-reporting-currency-totals-on-the-run-employee-are-computed-b.md) | Reporting-currency totals on the run employee are computed before tax and never updated | DATA_INTEGRITY | MEDIUM | P2 | FIXED | api:payroll/payroll-run.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
+| [BUG-4795](../../docs/bugs/BUG-4795-unpaid-leave-is-deducted-by-calendar-day-overlap-and-ignores.md) | Unpaid leave is deducted by calendar-day overlap and ignores LeaveRequest.totalDays and the proration basis | BUG | MEDIUM | P2 | FIXED | api:payroll/payroll-run.service.ts, api:leave | FIX_NOW |
 | [BUG-4797](../../docs/bugs/BUG-4797-two-active-tax-rules-of-the-same-type-with-overlapping-effec.md) | Two active tax rules of the same type with overlapping effective dates are both applied and stack | DATA_INTEGRITY | MEDIUM | P2 | OPEN | api:tax-rules/tax-rule-resolver.service.ts, api:tax-rules/tax-rules.service.ts | FIX_NOW |
 | [ITEM-0002](../../docs/backlog/items/ITEM-0002-no-live-api-session-test-harness.md) | Live API session and database proof for admin sign-out | TEST_GAP | MEDIUM | P2 | DONE | services/api, apps/admin | DONE |
 | [ITEM-0003](../../docs/backlog/items/ITEM-0003-tenant-erasure-never-exercised-against-a-database.md) | Tenant erasure has no cross-tenant survival assertion | TEST_GAP | MEDIUM | P2 | DONE | api:tenant-control-plane | DONE |
@@ -850,7 +850,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4782](../../docs/bugs/BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected.md) | A downtime event could name a deleted employee as affected | BUG | LOW | P3 | FIXED | api:work-items | FIX_NOW |
 | [BUG-4789](../../docs/bugs/BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server.md) | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | P3 | FIXED | app:web | FIX_NOW |
 | [BUG-4796](../../docs/bugs/BUG-4796-cost-allocation-base-is-taken-before-the-tax-step-so-employe.md) | Cost allocation base is taken before the tax step so employer contributions from tax rules are excluded | DATA_INTEGRITY | LOW | P3 | OPEN | api:payroll/payroll-run.service.ts, api:payroll/payroll-cost-allocation.service.ts | PLAN_REQUIRED |
-| [BUG-4798](../../docs/bugs/BUG-4798-tax-bracket-effective-dates-are-stored-and-accepted-but-neve.md) | Tax bracket effective dates are stored and accepted but never used by the calculation | BUG | LOW | P3 | OPEN | api:tax-rules/tax-rule-resolver.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
+| [BUG-4798](../../docs/bugs/BUG-4798-tax-bracket-effective-dates-are-stored-and-accepted-but-neve.md) | Tax bracket effective dates are stored and accepted but never used by the calculation | BUG | LOW | P3 | FIXED | api:tax-rules/tax-rule-resolver.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
 | [BUG-4799](../../docs/bugs/BUG-4799-payslip-document-rendering-converts-money-to-javascript-floa.md) | Payslip document rendering converts money to JavaScript floats | DATA_INTEGRITY | LOW | P3 | OPEN | api:payslips/payslips.service.ts | PLAN_REQUIRED |
 | [BUG-4800](../../docs/bugs/BUG-4800-operations-center-alerts-use-fixed-thresholds-and-a-utc-day-.md) | Operations center alerts use fixed thresholds and a UTC day window | BUG | LOW | P3 | FIXED | api:work-operations | FIX_NOW |
 | [ITEM-0007](../../docs/backlog/items/ITEM-0007-should-duplicate-website-leads-be-deduplicated.md) | Product decision — should duplicate website leads be deduplicated? | PRODUCT_DECISION | LOW | P3 | DONE | api:leads, apps/landing | DONE |

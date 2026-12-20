@@ -8364,3 +8364,59 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - seven rule, window and settings mutations and two e2e mutations each fail (WP-18.S2 residual evidence). |
 | **Fixed** | 2026-12-20, branch `agent/dp-wp18-res` |
 | **Active** | yes |
+
+### REG-753 - A component-less compensation produced a non-taxable Base Compensation line, so the employee was never taxed
+
+| | |
+|---|---|
+| **Bug class** | `silent-degradation` |
+| **Module** | `services/api/src/modules/payroll` |
+| **Bug record** | BUG-4793 |
+| **Root cause** | The fallback line in buildLineItems was emitted with isTaxable false and no pay component, so no income-tax rule selected it. |
+| **Regression test** | `services/api/test/payroll-calculation-golden.e2e-spec.ts` |
+| **Scenario** | QA-PAYROLL-006 |
+| **Fails without the fix** | Yes - flipping isTaxable back to false fails the BUG-4793 and the oracle tests (WP-10 fix slice mutation M1). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp10-fix` |
+| **Active** | yes |
+
+### REG-754 - Reporting-currency totals on the run employee ignored the tax calculated after them
+
+| | |
+|---|---|
+| **Bug class** | `silent-degradation` |
+| **Module** | `services/api/src/modules/tax-rules` |
+| **Bug record** | BUG-4794 |
+| **Root cause** | The tax step created TAX lines without reporting amounts and recomputed only the base-currency totals, so netPayReporting overstated net by the tax. |
+| **Regression test** | `services/api/test/payroll-calculation-golden.e2e-spec.ts` |
+| **Scenario** | QA-PAYROLL-007 |
+| **Fails without the fix** | Yes - mutations of the reporting net and of the reporting conversion both fail the BUG-4794 test (M2, M9). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp10-fix` |
+| **Active** | yes |
+
+### REG-755 - Unpaid leave was deducted by calendar-day overlap, ignoring approved days, half days and the proration basis
+
+| | |
+|---|---|
+| **Bug class** | `silent-degradation` |
+| **Module** | `services/api/src/modules/payroll` |
+| **Bug record** | BUG-4795 |
+| **Root cause** | buildLeavePayrollInputs counted calendar overlap days over the calendar month and never read LeaveRequest.totalDays or the time-payroll proration basis. |
+| **Regression test** | `services/api/test/payroll-calculation-golden.e2e-spec.ts` and `services/api/src/modules/payroll/payroll-leave-days.spec.ts` |
+| **Scenario** | QA-PAYROLL-008 |
+| **Fails without the fix** | Yes - four mutations (calendar fallback, no proration, no policy basis, doubled amount) fail the e2e and unit tests (M3, M4, M5, M10). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp10-fix` |
+| **Active** | yes |
+
+### REG-756 - Tax bracket effective dates were stored and accepted but never used by the calculation
+
+| | |
+|---|---|
+| **Bug class** | `silent-degradation` |
+| **Module** | `services/api/src/modules/tax-rules` |
+| **Bug record** | BUG-4798 |
+| **Root cause** | The resolver included every bracket without a date filter and the calculation never read effectiveFrom or effectiveTo on brackets. |
+| **Regression test** | `services/api/src/modules/tax-rules/tax-rule-bracket-dates.spec.ts` and `services/api/test/payroll-calculation-golden.e2e-spec.ts` |
+| **Scenario** | QA-PAYROLL-009 |
+| **Fails without the fix** | Yes - removing either bound check or the resolver filter fails the unit and e2e tests (M6, M7, M8). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp10-fix` |
+| **Active** | yes |
