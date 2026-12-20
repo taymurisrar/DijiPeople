@@ -15,12 +15,14 @@ import {
 } from "@/lib/notifications-api";
 import { formatDateTime } from "@/lib/formatting-context";
 import { Button } from "@/app/components/ui/button";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export function NotificationBell({
   canReadInbox = false,
 }: {
   canReadInbox?: boolean;
 }) {
+  const formattingContext = useFormattingContext();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [items, setItems] = useState<InAppNotificationItem[]>([]);
@@ -225,7 +227,7 @@ export function NotificationBell({
                       </p>
                     ) : null}
                     <p className="mt-2 text-xs text-muted">
-                      {formatRelativeDate(item.createdAt)}
+                      {formatRelativeDate(item.createdAt, formattingContext)}
                     </p>
                   </div>
                   {!item.readAt ? (
@@ -286,8 +288,11 @@ export function NotificationBell({
   );
 }
 
-function formatRelativeDate(value: string) {
-  return formatDateTime(value);
+function formatRelativeDate(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatDateTime(value, context);
 }
 
 function readableOpenState(state: string) {

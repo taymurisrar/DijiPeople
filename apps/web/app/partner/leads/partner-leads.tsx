@@ -2,6 +2,7 @@
 import { formatDate } from "@/lib/formatting-context";
 import { useEffect, useState } from "react";
 import { Loading, PageHeader } from "../partner-overview";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type Review = {
   id: string;
@@ -18,6 +19,7 @@ type Review = {
   };
 };
 export function PartnerLeads() {
+  const formattingContext = useFormattingContext();
   const [items, setItems] = useState<Review[] | null>(null);
   useEffect(() => {
     fetch("/api/partner/portal/leads")
@@ -67,7 +69,7 @@ export function PartnerLeads() {
                     <Status value={item.status} />
                   </td>
                   <td className="px-5 py-4 text-slate-500">
-                    {formatDate(item.lead.updatedAt)}
+                    {formatDate(item.lead.updatedAt, formattingContext)}
                   </td>
                 </tr>
               ))}

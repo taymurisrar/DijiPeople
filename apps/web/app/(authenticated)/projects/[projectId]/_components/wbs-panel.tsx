@@ -21,6 +21,7 @@ import {
   type WbsResponse,
   type WbsRow,
 } from "../../_lib/project-lifecycle";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const TREE_KEYS: readonly string[] = [
   "ArrowUp",
@@ -44,6 +45,7 @@ export function WbsPanel({
   projectId: string;
   refreshKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [wbs, setWbs] = useState<WbsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -207,7 +209,7 @@ export function WbsPanel({
                     </StatusPill>
                   ) : null}
                   {phase.dueAt ? (
-                    <span className="text-xs text-muted">{`Due ${formatDate(phase.dueAt)}`}</span>
+                    <span className="text-xs text-muted">{`Due ${formatDate(phase.dueAt, formattingContext)}`}</span>
                   ) : null}
                   {phase.hiddenItems > 0 ? (
                     <span className="text-xs text-muted">{`${phase.hiddenItems} hidden`}</span>

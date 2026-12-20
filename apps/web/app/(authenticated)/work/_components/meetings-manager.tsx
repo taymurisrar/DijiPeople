@@ -26,6 +26,7 @@ import { MeetingActionDialog } from "./meeting-action-dialog";
 import { MeetingDetailDialog } from "./meeting-detail-dialog";
 import { MeetingFormDialog, type ProjectOption } from "./meeting-form-dialog";
 import { RecordPager } from "./record-pager";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -59,6 +60,7 @@ export function MeetingsManager({
   people: PersonOption[];
   projects: ProjectOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [status, setStatus] = useState<MeetingStatus | "">("");
   const [skip, setSkip] = useState(0);
   const [rows, setRows] = useState<Meeting[]>(initialPage.items ?? []);
@@ -116,7 +118,7 @@ export function MeetingsManager({
       header: "Scheduled",
       sortable: true,
       sortAccessor: (row) => row.scheduledAt,
-      render: (row) => formatDateTime(row.scheduledAt),
+      render: (row) => formatDateTime(row.scheduledAt, formattingContext),
     },
     {
       key: "status",

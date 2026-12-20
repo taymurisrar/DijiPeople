@@ -27,6 +27,7 @@ import {
   type MissingUpdates,
 } from "../_lib/daily-updates";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type StatusFilter = DailyUpdateStatus | "ALL";
 
@@ -57,6 +58,7 @@ export function TeamUpdatesManager({
   initialMissingDate?: string;
   initialUpdates: DailyUpdate[];
 }) {
+  const formattingContext = useFormattingContext();
   const [updates, setUpdates] = useState(initialUpdates);
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [from, setFrom] = useState(() => daysAgo(6));
@@ -160,7 +162,7 @@ export function TeamUpdatesManager({
       header: "Date",
       sortable: true,
       sortAccessor: (row) => row.forDate,
-      render: (row) => formatDate(row.forDate),
+      render: (row) => formatDate(row.forDate, formattingContext),
     },
     {
       key: "status",
@@ -332,7 +334,7 @@ export function TeamUpdatesManager({
           onClose={() => setSelected(null)}
           open
           size="lg"
-          title={`${personName(selected)}, ${formatDate(selected.forDate)}`}
+          title={`${personName(selected)}, ${formatDate(selected.forDate, formattingContext)}`}
         >
           <div className="grid gap-4">
             {detailError ? (

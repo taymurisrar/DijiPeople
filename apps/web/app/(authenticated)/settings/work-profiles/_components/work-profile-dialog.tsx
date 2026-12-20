@@ -15,6 +15,7 @@ import {
 } from "@/app/components/ui/form-control";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import { formatDate } from "@/lib/formatting-context";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import {
   MEASUREMENT_MODE_LABELS,
   WORK_KEY_PATTERN,
@@ -55,7 +56,9 @@ const SUMMARY_COLUMNS: DataTableColumn<WorkTypeDraft>[] = [
   },
 ];
 
-const VERSION_COLUMNS: DataTableColumn<WorkProfileVersion>[] = [
+const versionColumns = (
+  context: ReturnType<typeof useFormattingContext>,
+): DataTableColumn<WorkProfileVersion>[] => [
   { key: "version", header: "Version", render: (row) => `v${row.version}` },
   {
     key: "status",
@@ -69,12 +72,12 @@ const VERSION_COLUMNS: DataTableColumn<WorkProfileVersion>[] = [
   {
     key: "from",
     header: "Effective from",
-    render: (row) => (row.effectiveFrom ? formatDate(row.effectiveFrom) : ""),
+    render: (row) => (row.effectiveFrom ? formatDate(row.effectiveFrom, context) : ""),
   },
   {
     key: "to",
     header: "Effective to",
-    render: (row) => (row.effectiveTo ? formatDate(row.effectiveTo) : ""),
+    render: (row) => (row.effectiveTo ? formatDate(row.effectiveTo, context) : ""),
   },
 ];
 
@@ -111,6 +114,7 @@ export function WorkProfileDialog({
   profileId: string | null;
   units: WorkUnit[];
 }) {
+  const formattingContext = useFormattingContext();
   const [currentId, setCurrentId] = useState<string | null>(profileId);
   const [detail, setDetail] = useState<WorkProfileDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -395,7 +399,7 @@ export function WorkProfileDialog({
                     Versions
                   </h3>
                   <DataTable
-                    columns={VERSION_COLUMNS}
+                    columns={versionColumns(formattingContext)}
                     enableSearch={false}
                     entityLogicalName="work-profile-versions"
                     getRowKey={(row) => row.id}

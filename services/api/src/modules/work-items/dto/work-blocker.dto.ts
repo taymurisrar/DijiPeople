@@ -267,3 +267,21 @@ export class BlockerSummaryDto {
   @IsUUID()
   projectId?: string;
 }
+
+/** BUG-4786: which blocker the team picker is for, and an optional name search. */
+export class RouteTeamsQueryDto {
+  @IsUUID()
+  blockerId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  take?: number;
+}

@@ -27,7 +27,13 @@ export type HealthAlert = Standing & {
 
 export type HealthAlerts = Standing & {
   asOf: string;
-  window: { from: string; to: string; basis: "UTC_DAYS"; allocationDays: number };
+  window: {
+    from: string;
+    to: string;
+    basis: "WORK_ZONE_DAYS";
+    timeZone: string;
+    allocationDays: number;
+  };
   alerts: HealthAlert[];
   notEvaluated: { noCapacity: number };
   truncated: boolean;

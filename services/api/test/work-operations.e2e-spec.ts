@@ -11,6 +11,7 @@ import { ENTITY_KEYS } from '../src/common/constants/rbac-matrix';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { TenantEntitlementService } from '../src/common/security/tenant-entitlement.service';
+import { TenantSettingsResolverService } from '../src/modules/tenant-settings/tenant-settings-resolver.service';
 import { DbFixtures, describeWithDatabase } from './helpers/db-fixtures';
 import { HttpActors, type HttpActor } from './helpers/http-actors';
 import { scopedActor } from './helpers/scoped-actors';
@@ -544,6 +545,7 @@ describeWithDatabase()('Operations center (e2e)', () => {
     try {
       entitlements?.invalidateAll();
       for (const id of [tenantId, otherTenantId]) {
+        await prisma.workQualityReview.deleteMany({ where: { tenantId: id } });
         await prisma.laborRate.deleteMany({ where: { tenantId: id } });
         await prisma.approvalRequest.deleteMany({ where: { tenantId: id } });
         await prisma.workItemBlocker.deleteMany({ where: { tenantId: id } });
@@ -754,6 +756,118 @@ describeWithDatabase()('Operations center (e2e)', () => {
       expect(hit!.reason).toMatch(/no estimate/);
     });
 
+    /** Writes tenant settings straight to the store, then drops the resolver cache. */
+    const setSetting = async (
+      category: string,
+      key: string,
+      value: string | number,
+    ) => {
+      await prisma.tenantSetting.upsert({
+        where: { tenantId_category_key: { tenantId, category, key } },
+        create: { tenantId, category, key, value },
+        update: { value },
+      });
+      app.get(TenantSettingsResolverService).invalidateTenantCache(tenantId);
+    };
+    const clearSettings = async (category: string, keys: string[]) => {
+      await prisma.tenantSetting.deleteMany({
+        where: { tenantId, category, key: { in: keys } },
+      });
+      app.get(TenantSettingsResolverService).invalidateTenantCache(tenantId);
+    };
+
+    it('reads its thresholds from the tenant settings and says which it used', async () => {
+      const keys = ['workOpsOvertimePercent', 'workOpsOverAllocationPercent'];
+      try {
+        // Ana: 1 440 overtime minutes is far under 90 % of capacity, and her load is
+        // (1.5 x net + 3 360) / net, about 182 %, under 500 %.
+        await setSetting('system', 'workOpsOvertimePercent', 90);
+        await setSetting('system', 'workOpsOverAllocationPercent', 500);
+        const tight = await alertsOf(ceo);
+        expect(tight.thresholds).toMatchObject({
+          SUSTAINED_OVERTIME: { percentOfCapacityAtLeast: 90, daysAtLeast: 5 },
+          OVER_ALLOCATION: { loadPercentAtLeast: 500 },
+        });
+        expect(
+          tight.alerts.some(
+            (a) => a.rule === 'SUSTAINED_OVERTIME' && a.employeeId === emp.ana,
+          ),
+        ).toBe(false);
+        expect(
+          tight.alerts.some(
+            (a) => a.rule === 'OVER_ALLOCATION' && a.employeeId === emp.ana,
+          ),
+        ).toBe(false);
+        // The missing-time alert, whose threshold was not touched, is unchanged.
+        expect(
+          tight.alerts.some(
+            (a) => a.rule === 'MISSING_TIME' && a.employeeId === emp.dee,
+          ),
+        ).toBe(true);
+      } finally {
+        await clearSettings('system', keys);
+      }
+      // Back to the shipped defaults: Ana's alerts return with the original threshold.
+      const back = await alertsOf(ceo);
+      expect(back.thresholds).toMatchObject({
+        SUSTAINED_OVERTIME: { percentOfCapacityAtLeast: 10, daysAtLeast: 5 },
+        MISSING_TIME: {
+          percentOfCapacityAtLeast: 50,
+          capacityMinutesAtLeast: 2400,
+        },
+        OVER_ALLOCATION: { loadPercentAtLeast: 110 },
+      });
+      expect(
+        back.alerts.some(
+          (a) => a.rule === 'SUSTAINED_OVERTIME' && a.employeeId === emp.ana,
+        ),
+      ).toBe(true);
+    });
+
+    it('ignores a stored threshold outside its bounds instead of widening an alert', async () => {
+      try {
+        await setSetting('system', 'workOpsOvertimePercent', 0);
+        await setSetting('system', 'workOpsOverAllocationPercent', 99999);
+        const body = await alertsOf(ceo);
+        expect(body.thresholds).toMatchObject({
+          SUSTAINED_OVERTIME: { percentOfCapacityAtLeast: 10 },
+          OVER_ALLOCATION: { loadPercentAtLeast: 110 },
+        });
+      } finally {
+        await clearSettings('system', [
+          'workOpsOvertimePercent',
+          'workOpsOverAllocationPercent',
+        ]);
+      }
+    });
+
+    it('cuts its window on the tenant wall clock, not UTC days', async () => {
+      const utc = await alertsOf(ceo);
+      expect(utc).toMatchObject({
+        window: { basis: 'WORK_ZONE_DAYS', timeZone: 'UTC' },
+      });
+      try {
+        await setSetting('organization', 'timezone', 'Pacific/Kiritimati');
+        const body = (await alertsOf(ceo)) as unknown as {
+          window: { from: string; to: string; timeZone: string };
+        };
+        // UTC+14: the local date is never the UTC date for part of every day, and the
+        // window is thirty local days ending on the local today.
+        const localToday = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Pacific/Kiritimati',
+        }).format(new Date());
+        expect(body.window.timeZone).toBe('Pacific/Kiritimati');
+        expect(body.window.to).toBe(localToday);
+        const days =
+          (Date.parse(`${body.window.to}T00:00:00Z`) -
+            Date.parse(`${body.window.from}T00:00:00Z`)) /
+          DAY;
+        expect(days).toBe(29);
+      } finally {
+        await clearSettings('organization', ['timezone']);
+      }
+    });
+
     it('labels evidence older than the threshold as stale', async () => {
       // The other tenant's only evidence is twenty days old.
       const body = await alertsOf(outsider);
@@ -929,11 +1043,103 @@ describeWithDatabase()('Operations center (e2e)', () => {
       ]).toEqual([1, 1, 1, 2, 1]);
       const times = (res.body.events as Array<{ at: string }>).map((e) => e.at);
       expect(times).toEqual([...times].sort().reverse());
+      // Ana holds no work-quality.read, so review outcomes are withheld and said so.
       expect(res.body.notRecorded).toEqual([
         'STATUS_CHANGES_OTHER_THAN_START_AND_COMPLETION',
-        'REVIEW_OUTCOMES',
+        'REVIEW_OUTCOMES_NEED_WORK_QUALITY_READ',
       ]);
+      expect(kinds.some((k) => k.startsWith('REVIEW_'))).toBe(false);
       expect(JSON.stringify(res.body)).not.toContain(SECRETS.blockerReason);
+    });
+
+    it('adds review outcomes to the timeline only for a caller who may read work quality', async () => {
+      const rubric = await prisma.workQualityRubric.create({
+        data: {
+          tenantId,
+          key: `op-rubric-${suffix}`,
+          name: 'Operations rubric',
+        },
+        select: { id: true },
+      });
+      const version = await prisma.workQualityRubricVersion.create({
+        data: {
+          tenantId,
+          rubricId: rubric.id,
+          version: 1,
+          status: 'PUBLISHED',
+          definition: { criteria: [] },
+        },
+        select: { id: true },
+      });
+      const item = await prisma.workItem.findFirstOrThrow({
+        where: { tenantId, ownerEmployeeId: emp.ana },
+        select: { id: true },
+      });
+      const base = {
+        tenantId,
+        workItemId: item.id,
+        rubricVersionId: version.id,
+        subjectEmployeeId: emp.ana,
+        status: 'REVIEWED' as const,
+      };
+      // Three reviewed samples at hand-picked moments, one waived and one pending, none
+      // of which may appear, and one reviewed three days from the window's far edge.
+      await prisma.workQualityReview.createMany({
+        data: [
+          { ...base, outcome: 'ACCEPTED', reviewedAt: daysAgo(3) },
+          { ...base, outcome: 'REWORK', reviewedAt: daysAgo(2) },
+          { ...base, outcome: 'DEFECT', reviewedAt: daysAgo(1) },
+          { ...base, status: 'WAIVED' as const, reviewedAt: daysAgo(1) },
+          { ...base, status: 'PENDING' as const, reviewedAt: null },
+        ],
+      });
+      // work-items.read alone (a manager in reach): no review events, and it is said.
+      const plain = await timeline(mgr, `?employeeId=${emp.ana}`);
+      expect(
+        (plain.body.events as Array<{ kind: string }>).some((e) =>
+          e.kind.startsWith('REVIEW_'),
+        ),
+      ).toBe(false);
+      expect(plain.body.notRecorded).toContain(
+        'REVIEW_OUTCOMES_NEED_WORK_QUALITY_READ',
+      );
+      // The same manager once they hold work-quality.read.
+      const role = await prisma.role.findFirstOrThrow({
+        where: { tenantId, key: `sa-mgr-${suffix}` },
+        select: { id: true },
+      });
+      const permission = await prisma.permission.upsert({
+        where: { tenantId_key: { tenantId, key: 'work-quality.read' } },
+        update: {},
+        create: { tenantId, key: 'work-quality.read', name: 'Read quality' },
+        select: { id: true },
+      });
+      const link = await prisma.rolePermission.create({
+        data: { tenantId, roleId: role.id, permissionId: permission.id },
+        select: { id: true },
+      });
+      try {
+        const full = await timeline(mgr, `?employeeId=${emp.ana}`);
+        expect(full.status).toBe(200);
+        const reviews = (
+          full.body.events as Array<{ kind: string; at: string }>
+        ).filter((e) => e.kind.startsWith('REVIEW_'));
+        // Newest first; waived and pending samples are not events.
+        expect(reviews.map((e) => e.kind)).toEqual([
+          'REVIEW_DEFECT',
+          'REVIEW_REWORK',
+          'REVIEW_ACCEPTED',
+        ]);
+        expect(full.body.notRecorded).not.toContain(
+          'REVIEW_OUTCOMES_NEED_WORK_QUALITY_READ',
+        );
+        // A manager outside Ana's reach still cannot read her timeline at all.
+        expect((await timeline(quiet, `?employeeId=${emp.ana}`)).status).toBe(
+          404,
+        );
+      } finally {
+        await prisma.rolePermission.delete({ where: { id: link.id } });
+      }
     });
 
     it('lets a manager read someone in reach and no one else', async () => {

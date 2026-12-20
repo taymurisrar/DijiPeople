@@ -20,6 +20,7 @@ import {
   type ShiftOption,
 } from "../_lib/roster";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * The open shifts board: shifts nobody holds yet. Anyone in the shift's team claims
@@ -39,6 +40,7 @@ export function OpenShiftsPanel({
   shifts: ShiftOption[];
   teams: TeamOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [rows, setRows] = useState<OpenShift[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export function OpenShiftsPanel({
       header: "Date",
       sortable: true,
       sortAccessor: (row) => row.forDate,
-      render: (row) => formatDate(row.forDate),
+      render: (row) => formatDate(row.forDate, formattingContext),
     },
     {
       key: "shift",

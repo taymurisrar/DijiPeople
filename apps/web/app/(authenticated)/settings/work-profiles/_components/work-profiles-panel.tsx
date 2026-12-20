@@ -12,6 +12,7 @@ import type { WorkUnit } from "../_lib/work-profile-form";
 import type { WorkProfileListItem } from "../_lib/work-profiles-client";
 import { WorkProfileDialog } from "./work-profile-dialog";
 import { WorkProfileImportDialog } from "./work-profile-import-dialog";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /** The catalogue of work profiles with create, open and import. */
 export function WorkProfilesPanel({
@@ -25,6 +26,7 @@ export function WorkProfilesPanel({
   profiles: WorkProfileListItem[];
   units: WorkUnit[];
 }) {
+  const formattingContext = useFormattingContext();
   // `undefined` is closed, `null` is a new profile, a string opens that profile.
   const [opened, setOpened] = useState<string | null | undefined>(undefined);
   const [importing, setImporting] = useState(false);
@@ -60,7 +62,7 @@ export function WorkProfilesPanel({
           <span>
             v{row.currentVersion.version}
             {row.currentVersion.effectiveFrom
-              ? ` from ${formatDate(row.currentVersion.effectiveFrom)}`
+              ? ` from ${formatDate(row.currentVersion.effectiveFrom, formattingContext)}`
               : ""}
           </span>
         ) : (

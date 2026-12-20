@@ -20,6 +20,7 @@ import {
   type ReactNode,
 } from "react";
 import { PermissionGate } from "../../_components/permission-gate";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type ExportItem = {
   id: string;
@@ -105,6 +106,7 @@ export function TimesheetExportActions({
   selectedRecordIds: readonly string[];
   timezone: string;
 }) {
+  const formattingContext = useFormattingContext();
   const rootRef = useRef<HTMLDivElement>(null);
   const [format, setFormat] = useState<ExportFormat>("XLSX");
   const [items, setItems] = useState<ExportItem[]>([]);
@@ -473,7 +475,7 @@ export function TimesheetExportActions({
                     </p>
                     <p className="truncate text-xs text-muted">
                       {item.rowCount} rows ·{" "}
-                      {formatDateTime(item.requestedAt)}
+                      {formatDateTime(item.requestedAt, formattingContext)}
                     </p>
                     {item.failureReason ? (
                       <p className="mt-1 text-xs text-danger">

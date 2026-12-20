@@ -720,6 +720,19 @@ export const DEFAULT_TENANT_SETTINGS: TenantSettingDefaults = {
     defaultLanguage: 'en',
     autoLogoutMinutes: 15,
     showHelpTips: true,
+    /*
+     * WP-18.S2. The thresholds behind the work operations center's health alerts and
+     * readings. The defaults are the constants the center shipped with, so a tenant
+     * that never sets one sees exactly what it saw before. Bounds are enforced on
+     * write (OPERATIONS_THRESHOLD_BOUNDS) and again when read.
+     */
+    workOpsOvertimePercent: 10,
+    workOpsOvertimeMinDays: 5,
+    workOpsMissingTimePercent: 50,
+    workOpsMissingTimeMinCapacityMinutes: 2400,
+    workOpsOverAllocationPercent: 110,
+    workOpsUnderAllocationPercent: 40,
+    workOpsLowOutputPercent: 50,
   },
 };
 

@@ -81,7 +81,6 @@ Questions where the engineering is understood and the **product answer**
 - [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] — **Tenant buyers choose their own currency and the three price schedules are not equivalent** (HIGH)
 - [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] — **No multi-factor authentication exists anywhere, including for platform super admins** (HIGH)
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing** (MEDIUM)
-- [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] — **Route blocker dialog offers no teams to any role below global administrator** (MEDIUM)
 - [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers** (LOW)
 - [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] — **Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model** (LOW)
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events** (unrated)
@@ -194,7 +193,6 @@ Questions where the engineering is understood and the **product answer**
 | [[ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s|ITEM-0261]] | DLP review shows a raw employee id instead of the employee's name | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-|ITEM-0262]] | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-|ITEM-0263]] | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
-| [[ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s|ITEM-0264]] | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 
 ## How to read this
 

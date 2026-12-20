@@ -35,6 +35,7 @@ import type { PersonOption } from "../_lib/people";
 import { formatMinutes } from "../_lib/project-work";
 import { WorkRequestError, workRequest } from "../_lib/work-client";
 import { Tile } from "./dashboard-manager";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type Section<T> = {
   data: T | null;
@@ -373,6 +374,7 @@ export function OperationsCenter({
   people: PersonOption[];
   selfId: string | null;
 }) {
+  const formattingContext = useFormattingContext();
   const overview = useSection<Overview>("/overview");
   const alerts = useSection<HealthAlerts>("/health-alerts");
   const accountability = useSection<Accountability>("/accountability");
@@ -408,7 +410,7 @@ export function OperationsCenter({
           <div className="grid gap-3">
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
               <Standing reason={data.reason} state={data.state} />
-              <span>{`As of ${formatDateTime(data.asOf)}`}</span>
+              <span>{`As of ${formatDateTime(data.asOf, formattingContext)}`}</span>
             </div>
             <DataTable
               columns={ALERT_COLUMNS}
@@ -509,7 +511,7 @@ export function OperationsCenter({
                       </span>
                       {event.title ? ` - ${event.title}` : ""}
                     </span>
-                    <span className="text-muted">{formatDateTime(event.at)}</span>
+                    <span className="text-muted">{formatDateTime(event.at, formattingContext)}</span>
                   </li>
                 ))}
               </ol>

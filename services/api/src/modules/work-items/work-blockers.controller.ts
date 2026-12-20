@@ -30,6 +30,7 @@ import {
   RaiseBlockerDto,
   ResolveBlockerDto,
   RouteBlockerDto,
+  RouteTeamsQueryDto,
   SetCauseDto,
   UpdateBlockerDto,
 } from './dto/work-blocker.dto';
@@ -55,6 +56,17 @@ export class WorkBlockersController {
     @Query() query: ListBlockersDto,
   ) {
     return this.service.list(user, query);
+  }
+
+  /** BUG-4786: the teams the caller may route one blocker to, within their own reach. */
+  @Get('work-blockers/route-teams')
+  @Permissions('work-items.write')
+  @RequirePermission(ENTITY_KEYS.EMPLOYEES, 'write')
+  routeTeams(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: RouteTeamsQueryDto,
+  ) {
+    return this.service.routeTeams(user, query);
   }
 
   @Get('work-blockers/summary')

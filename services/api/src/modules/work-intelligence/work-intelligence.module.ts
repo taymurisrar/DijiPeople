@@ -46,6 +46,6 @@ import { WorkUtilizationService } from './work-utilization.service';
     WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).
-  exports: [WorkUtilizationService, WorkPlanningService],
+  exports: [WorkUtilizationService, WorkPlanningService, WorkZoneService],
 })
 export class WorkIntelligenceModule {}

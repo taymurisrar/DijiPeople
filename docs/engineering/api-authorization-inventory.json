@@ -20067,7 +20067,20 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-blockers",
   "module": "work-items",
-  "line": 50,
+  "line": 51,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-blockers/route-teams",
+  "module": "work-items",
+  "line": 62,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20080,7 +20093,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-blockers/summary",
   "module": "work-items",
-  "line": 60,
+  "line": 72,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20093,7 +20106,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-blockers/trends",
   "module": "work-items",
-  "line": 70,
+  "line": 82,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20106,7 +20119,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-blockers/:id/links",
   "module": "work-items",
-  "line": 80,
+  "line": 92,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20119,7 +20132,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-items/:id/blockers",
   "module": "work-items",
-  "line": 90,
+  "line": 102,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20132,7 +20145,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#POST work-items/:id/blockers",
   "module": "work-items",
-  "line": 100,
+  "line": 112,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20145,7 +20158,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#PATCH work-blockers/:id",
   "module": "work-items",
-  "line": 111,
+  "line": 123,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20158,7 +20171,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#GET work-blockers/:id/routing",
   "module": "work-items",
-  "line": 122,
+  "line": 134,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20171,7 +20184,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#POST work-blockers/:id/route",
   "module": "work-items",
-  "line": 132,
+  "line": 144,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20184,7 +20197,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#POST work-blockers/:id/cause",
   "module": "work-items",
-  "line": 143,
+  "line": 155,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20197,7 +20210,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#POST work-blockers/:id/escalate",
   "module": "work-items",
-  "line": 154,
+  "line": 166,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20210,7 +20223,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#POST work-blockers/:id/resolve",
   "module": "work-items",
-  "line": 165,
+  "line": 177,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20223,7 +20236,7 @@
  {
   "route": "services/api/src/modules/work-items/work-blockers.controller.ts#POST work-blockers/:id/cancel",
   "module": "work-items",
-  "line": 181,
+  "line": 193,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",

@@ -22,6 +22,7 @@ import {
   type WorkAssignment,
   type WorkProfileListItem,
 } from "../_lib/work-profiles-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type EmployeeSearchResponse = {
   items?: Array<{ id: string; fullName: string; employeeCode: string }>;
@@ -43,6 +44,7 @@ export function WorkAssignmentsPanel({
   onChanged: () => Promise<void>;
   profiles: WorkProfileListItem[];
 }) {
+  const formattingContext = useFormattingContext();
   const [known, setKnown] = useState<Map<string, EmployeeOption>>(
     () => new Map(employees.map((e) => [e.id, e])),
   );
@@ -166,7 +168,7 @@ export function WorkAssignmentsPanel({
             <p className="text-xs text-muted">{employee.code}</p>
           </div>
         ) : (
-          <span className="text-muted">{row.employeeId.slice(0, 8)}</span>
+          <span className="text-muted">Unavailable</span>
         );
       },
     },
@@ -174,21 +176,21 @@ export function WorkAssignmentsPanel({
       key: "profile",
       header: "Profile",
       searchAccessor: (row) => row.profile?.name ?? "",
-      render: (row) => row.profile?.name ?? row.profileId.slice(0, 8),
+      render: (row) => row.profile?.name ?? "Unavailable",
     },
     {
       key: "from",
       header: "From",
       sortAccessor: (row) => row.effectiveFrom,
       sortable: true,
-      render: (row) => formatDate(row.effectiveFrom),
+      render: (row) => formatDate(row.effectiveFrom, formattingContext),
     },
     {
       key: "to",
       header: "To",
       render: (row) =>
         row.effectiveTo ? (
-          formatDate(row.effectiveTo)
+          formatDate(row.effectiveTo, formattingContext)
         ) : (
           <StatusPill tone="good">Open-ended</StatusPill>
         ),

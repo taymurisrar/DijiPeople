@@ -17,7 +17,7 @@
 | Open CRITICAL | **5** |
 | Open HIGH | 52 |
 | Awaiting Architect triage | 5 |
-| Owner decisions pending | 18 |
+| Owner decisions pending | 17 |
 | QA coverage gaps | 188 |
 | Scenarios blocked by infrastructure | 0 |
 
@@ -33,7 +33,7 @@ survives every review by being unfalsifiable.
 | No acceptance criteria | 268 |
 | No next action | 268 |
 | Aging — 7d / 30d / 90d | 247 / 228 / 146 |
-| Architecture and technical debt | 13 |
+| Architecture and technical debt | 12 |
 | Security gaps | 39 |
 | Database gaps | 20 |
 
@@ -126,7 +126,6 @@ Questions where the engineering is understood and the **product answer is**
 - [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] — **Tenant buyers choose their own currency and the three price schedules are not equivalent**
 - [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] — **No multi-factor authentication exists anywhere, including for platform super admins**
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing**
-- [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] — **Route blocker dialog offers no teams to any role below global administrator**
 - [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers**
 - [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] — **Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model**
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events**
@@ -340,7 +339,7 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | Open total | 268 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 18 |
+| Awaiting a product decision | 17 |
 | Awaiting Architect triage | 5 |
 
 **A record nobody has triaged is work nobody has decided about.** No ordinary record may stay `TRIAGE_REQUIRED` at the end of a task.

@@ -19,8 +19,10 @@ import {
   type DashboardTile,
 } from "../_lib/dashboards";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export function Tile({ tile }: { tile: DashboardTile }) {
+  const formattingContext = useFormattingContext();
   const unavailable = tile.state === "UNAVAILABLE";
   return (
     <article
@@ -81,7 +83,7 @@ export function Tile({ tile }: { tile: DashboardTile }) {
         </ul>
       ) : null}
       <p className="mt-3 text-xs text-muted">
-        {scopeLabel(tile.scope)}. As of {formatDateTime(tile.asOf)}
+        {scopeLabel(tile.scope)}. As of {formatDateTime(tile.asOf, formattingContext)}
       </p>
       {tile.drill && !unavailable ? (
         <div className="mt-3">

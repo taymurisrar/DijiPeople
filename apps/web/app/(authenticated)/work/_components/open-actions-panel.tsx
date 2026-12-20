@@ -16,6 +16,7 @@ import {
 import { personLabel, type PersonOption } from "../_lib/people";
 import { workRequest } from "../_lib/work-client";
 import { RecordPager } from "./record-pager";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /** Decisions that still have work outstanding, with each open action and its owner. */
 export function OpenActionsPanel({
@@ -27,6 +28,7 @@ export function OpenActionsPanel({
   people: readonly PersonOption[];
   reloadKey: number;
 }) {
+  const formattingContext = useFormattingContext();
   const [skip, setSkip] = useState(0);
   const [page, setPage] = useState<Page<OpenActionRow> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,7 +105,7 @@ export function OpenActionsPanel({
                     <span className="flex flex-wrap items-center gap-2 text-muted">
                       <span>{personLabel(people, action.ownerEmployeeId)}</span>
                       {action.dueAt ? (
-                        <span>{`Due ${formatDateTime(action.dueAt)}`}</span>
+                        <span>{`Due ${formatDateTime(action.dueAt, formattingContext)}`}</span>
                       ) : null}
                       {action.overdue ? (
                         <StatusPill tone="danger">Overdue</StatusPill>

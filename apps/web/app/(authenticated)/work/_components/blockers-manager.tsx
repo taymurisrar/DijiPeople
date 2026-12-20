@@ -32,7 +32,6 @@ import {
   type WorkBlocker,
   type BlockerCause,
 } from "../_lib/blockers";
-import type { TeamOption } from "../_lib/duties";
 import type { PersonOption } from "../_lib/people";
 import { validateWorkloadPeriod } from "../_lib/project-work";
 import { workRequest } from "../_lib/work-client";
@@ -41,6 +40,7 @@ import { BlockerDialogs, type BlockerPending } from "./blocker-dialogs";
 import { BlockerRowActions } from "./blocker-row-actions";
 import { BlockerTrendsPanel } from "./blocker-trends";
 import { SummaryTile } from "./summary-tile";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -82,15 +82,14 @@ export function BlockersManager({
   initialPage,
   people,
   projectId,
-  teams = [],
 }: {
   canWrite: boolean;
   initialFilters?: Filters;
   initialPage: BlockerPage;
   people: PersonOption[];
   projectId?: string;
-  teams?: TeamOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [filters, setFilters] = useState<Filters>(
     initialFilters ?? { status: "OPEN", mine: false, overdue: false },
   );
@@ -229,14 +228,14 @@ export function BlockersManager({
       sortable: true,
       sortAccessor: (row) => row.dueAt ?? "",
       render: (row) =>
-        row.dueAt ? formatDate(row.dueAt) : <span className="text-muted">No due date</span>,
+        row.dueAt ? formatDate(row.dueAt, formattingContext) : <span className="text-muted">No due date</span>,
     },
     {
       key: "raised",
       header: "Raised",
       sortable: true,
       sortAccessor: (row) => row.raisedAt,
-      render: (row) => formatDate(row.raisedAt),
+      render: (row) => formatDate(row.raisedAt, formattingContext),
     },
     {
       key: "actions",
@@ -461,7 +460,6 @@ export function BlockersManager({
         onDone={refresh}
         pending={pending}
         people={people}
-        teams={teams}
       />
     </div>
   );

@@ -11,9 +11,9 @@
 | Open HIGH | **52** |
 | Open total | 268 |
 | Blocked | 4 |
-| Awaiting a product decision | 18 |
+| Awaiting a product decision | 17 |
 | Deferred | 128 |
-| Completed | 452 |
+| Completed | 454 |
 | Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
@@ -95,7 +95,6 @@
 | [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] | Tenant buyers choose their own currency and the three price schedules are not equivalent | DATA_INTEGRITY | HIGH | PRODUCT_DECISION | apps/web, api:billing | PRODUCT_DECISION |
 | [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] | No multi-factor authentication exists anywhere, including for platform super admins | SECURITY | HIGH | PRODUCT_DECISION | api:auth | PRODUCT_DECISION |
 | [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] | Admin Security policies settings page is a static mock that saves nothing | BUG | MEDIUM | PRODUCT_DECISION | apps/admin | PRODUCT_DECISION |
-| [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
 | [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] | Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model | PRODUCT_DECISION | LOW | PRODUCT_DECISION | — | PRODUCT_DECISION |
 | [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] | Decide whether the hr role may manage notification events | PRODUCT_DECISION | — | PRODUCT_DECISION | notifications, permissions | PRODUCT_DECISION |
@@ -599,6 +598,7 @@
 | [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe|BUG-4785]] | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
+| [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
 | [[BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio|BUG-4788]] | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4792-the-employee-workspace-shows-sections-for-modules-the-plan-d|BUG-4792]] | The employee workspace shows sections for modules the plan does not sell and the user cannot read | BUG | MEDIUM | FIXED | api:dashboard | FIX_NOW |
@@ -647,6 +647,7 @@
 | [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server|BUG-4789]] | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | FIXED | app:web | FIX_NOW |
+| [[BUG-4800-operations-center-alerts-use-fixed-thresholds-and-a-utc-day-|BUG-4800]] | Operations center alerts use fixed thresholds and a UTC day window | BUG | LOW | FIXED | api:work-operations | FIX_NOW |
 
 ## Recent QA Runs
 
@@ -833,6 +834,7 @@
 | [[BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-|BUG-4783]] | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [[BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-|BUG-4784]] | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | FIXED | api:work-intelligence | FIX_NOW |
 | [[BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe|BUG-4785]] | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
+| [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
 | [[BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio|BUG-4788]] | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4792-the-employee-workspace-shows-sections-for-modules-the-plan-d|BUG-4792]] | The employee workspace shows sections for modules the plan does not sell and the user cannot read | BUG | MEDIUM | FIXED | api:dashboard | FIX_NOW |
@@ -890,13 +892,12 @@
 | [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server|BUG-4789]] | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | FIXED | app:web | FIX_NOW |
+| [[BUG-4800-operations-center-alerts-use-fixed-thresholds-and-a-utc-day-|BUG-4800]] | Operations center alerts use fixed thresholds and a UTC day window | BUG | LOW | FIXED | api:work-operations | FIX_NOW |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
 | [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
 | [[ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s|ITEM-0261]] | DLP review shows a raw employee id instead of the employee's name | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-|ITEM-0262]] | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-|ITEM-0263]] | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
-| [[ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s|ITEM-0264]] | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | READY | apps/web | PLAN_REQUIRED |
-| [[ITEM-0265-date-format-sweep-58-client-components-format-dates-without-|ITEM-0265]] | Date-format sweep: 58 client components format dates without the tenant formatting context | TECH_DEBT | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0225-re-verify-historical-frontend-dto-contract-drift-400s-agains|ITEM-0225]] | Re-verify historical frontend/DTO contract-drift 400s against current DTOs before resolving them | FOLLOW_UP | — | READY | error-logs | PLAN_REQUIRED |
 | [[ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr|ITEM-0230]] | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | IN_PROGRESS | contracts | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
@@ -950,7 +951,7 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 605 |
+| Bug records | 606 |
 | Backlog items | 265 |
 | Known bug patterns | 35 |
 | QA runs | 40 |

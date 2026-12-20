@@ -536,6 +536,31 @@ calling the resolver where a currency default is needed instead of hardcoding
 or duplicating fallback logic. Demo payroll regions belong in demo seed data;
 currency master data and tenant defaults belong in shared lookup/settings seeds.
 
+### Work Operations Alert Thresholds
+
+The work operations center (WP-18.S2) reads the thresholds behind its workforce-health
+alerts and readings from the tenant settings, category `system`, so there is no second
+store. Defaults equal the values the center shipped with, so a tenant that never sets one
+sees exactly what it saw before. Writes go through the one permission-gated, audited
+settings update, are whole numbers, and are refused outside the bounds below; a stored
+value outside its bounds is ignored on read and the default applies, so a bad row can
+never widen or silence an alert. Every alert response echoes the thresholds it was
+raised on.
+
+| Key | Default | Bounds | Rule it moves |
+|---|---|---|---|
+| `workOpsOvertimePercent` | 10 | 1 to 100 | Sustained overtime: overtime as a percent of net capacity |
+| `workOpsOvertimeMinDays` | 5 | 1 to 31 | Sustained overtime: distinct days with overtime |
+| `workOpsMissingTimePercent` | 50 | 1 to 100 | Missing time: percent of capacity with no evidence |
+| `workOpsMissingTimeMinCapacityMinutes` | 2400 | 60 to 20000 | Missing time: least capacity before the rule applies |
+| `workOpsOverAllocationPercent` | 110 | 100 to 500 | Over-allocation: remaining estimate as a percent of net capacity |
+| `workOpsUnderAllocationPercent` | 40 | 1 to 99 | Light plate reading |
+| `workOpsLowOutputPercent` | 50 | 1 to 99 | Low recognised output reading |
+
+The health window is thirty wall-clock days in the tenant's default work-schedule zone
+(else the tenant zone), cut at that zone's midnights; instants stay UTC and a day is 23,
+24 or 25 hours across a daylight-saving change.
+
 ### Work And Holiday Calendars
 
 Work Calendars are backed by `WorkSchedule` and own working days, standard

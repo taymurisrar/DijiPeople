@@ -1,4 +1,9 @@
 import type { TileState } from '../work-dashboards/dashboard-tiles';
+import {
+  shiftLabel,
+  zoneDayKey,
+  zonedMidnight,
+} from '../work-intelligence/work-zone';
 
 /*
  * DP-MASTER WP-18.S2. The pure rules of the executive operations center: the named
@@ -47,6 +52,34 @@ export const LOW_OUTPUT_PERCENT = 50;
 /** A pending approval older than this is delayed; a blocker open longer than this is aged. */
 export const AGED_BLOCKER_DAYS = 7;
 
+/**
+ * The window every health figure is read over, in WALL-CLOCK days of one zone: the
+ * last `windowDays` calendar days ending today, cut at that zone's own midnights, and
+ * the `allocationDays` days ahead from today's midnight. Instants are UTC; labels are
+ * the zone's calendar dates. A day is 23, 24 or 25 hours on a daylight-saving change,
+ * and an overnight shift is never split at UTC midnight.
+ */
+export function workZoneWindow(
+  now: Date,
+  zone: string,
+  windowDays: number,
+  allocationDays: number,
+) {
+  const todayLabel = zoneDayKey(now.getTime(), zone);
+  const fromLabel = shiftLabel(todayLabel, -(windowDays - 1));
+  return {
+    zone,
+    fromLabel,
+    todayLabel,
+    from: new Date(zonedMidnight(fromLabel, zone)),
+    to: new Date(zonedMidnight(shiftLabel(todayLabel, 1), zone)),
+    allocationFrom: new Date(zonedMidnight(todayLabel, zone)),
+    allocationTo: new Date(
+      zonedMidnight(shiftLabel(todayLabel, allocationDays), zone),
+    ),
+  };
+}
+
 export const ALERT_RULES = [
   'SUSTAINED_OVERTIME',
   'MISSING_TIME',
@@ -54,7 +87,42 @@ export const ALERT_RULES = [
 ] as const;
 export type AlertRule = (typeof ALERT_RULES)[number];
 
-export const THRESHOLDS = {
+/**
+ * The thresholds one tenant reads its alerts and readings through. Every default is
+ * the constant above, so a tenant that never sets anything behaves exactly as before.
+ * The values come from the tenant settings (system.workOps*), bounded by
+ * OPERATIONS_THRESHOLD_BOUNDS, and are shown beside every alert that used them.
+ */
+export type OperationsThresholds = {
+  windowDays: number;
+  allocationWindowDays: number;
+  SUSTAINED_OVERTIME: {
+    percentOfCapacityAtLeast: number;
+    daysAtLeast: number;
+  };
+  MISSING_TIME: {
+    percentOfCapacityAtLeast: number;
+    capacityMinutesAtLeast: number;
+  };
+  OVER_ALLOCATION: { loadPercentAtLeast: number };
+  readings: {
+    underAllocatedBelowPercent: number;
+    lowOutputBelowPercent: number;
+  };
+};
+
+/** Inclusive bounds a tenant may set each threshold within (also enforced on write). */
+export const OPERATIONS_THRESHOLD_BOUNDS = {
+  overtimePercent: { min: 1, max: 100 },
+  overtimeMinDays: { min: 1, max: 31 },
+  missingTimePercent: { min: 1, max: 100 },
+  missingTimeMinCapacityMinutes: { min: 60, max: 20_000 },
+  overAllocationPercent: { min: 100, max: 500 },
+  underAllocationPercent: { min: 1, max: 99 },
+  lowOutputPercent: { min: 1, max: 99 },
+} as const;
+
+export const THRESHOLDS: OperationsThresholds = {
   windowDays: HEALTH_WINDOW_DAYS,
   allocationWindowDays: ALLOCATION_WINDOW_DAYS,
   SUSTAINED_OVERTIME: {
@@ -66,7 +134,57 @@ export const THRESHOLDS = {
     capacityMinutesAtLeast: MISSING_TIME_MIN_CAPACITY_MINUTES,
   },
   OVER_ALLOCATION: { loadPercentAtLeast: OVER_ALLOCATION_ALERT_PERCENT },
-} as const;
+  readings: {
+    underAllocatedBelowPercent: UNDER_ALLOCATION_PERCENT,
+    lowOutputBelowPercent: LOW_OUTPUT_PERCENT,
+  },
+};
+
+/** Fills and clamps a raw threshold set; a missing or out-of-range value falls back to the default. */
+export function resolveThresholds(
+  raw: Partial<Record<keyof typeof OPERATIONS_THRESHOLD_BOUNDS, unknown>>,
+): OperationsThresholds {
+  const pick = (
+    key: keyof typeof OPERATIONS_THRESHOLD_BOUNDS,
+    fallback: number,
+  ) => {
+    const v = raw[key];
+    const { min, max } = OPERATIONS_THRESHOLD_BOUNDS[key];
+    return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+      ? v
+      : fallback;
+  };
+  return {
+    ...THRESHOLDS,
+    SUSTAINED_OVERTIME: {
+      percentOfCapacityAtLeast: pick('overtimePercent', OVERTIME_ALERT_PERCENT),
+      daysAtLeast: pick('overtimeMinDays', OVERTIME_ALERT_MIN_DAYS),
+    },
+    MISSING_TIME: {
+      percentOfCapacityAtLeast: pick(
+        'missingTimePercent',
+        MISSING_TIME_ALERT_PERCENT,
+      ),
+      capacityMinutesAtLeast: pick(
+        'missingTimeMinCapacityMinutes',
+        MISSING_TIME_MIN_CAPACITY_MINUTES,
+      ),
+    },
+    OVER_ALLOCATION: {
+      loadPercentAtLeast: pick(
+        'overAllocationPercent',
+        OVER_ALLOCATION_ALERT_PERCENT,
+      ),
+    },
+    readings: {
+      underAllocatedBelowPercent: pick(
+        'underAllocationPercent',
+        UNDER_ALLOCATION_PERCENT,
+      ),
+      lowOutputBelowPercent: pick('lowOutputPercent', LOW_OUTPUT_PERCENT),
+    },
+  };
+}
 
 /** What the utilization figures for one person say, as far as the alerts read them. */
 export type PersonTimeFacts = {
@@ -85,13 +203,17 @@ export type AlertHit = {
 };
 
 /** Sustained overtime: a share of capacity worked past each day's own hours, on many days. */
-export function sustainedOvertime(p: PersonTimeFacts): AlertHit | null {
+export function sustainedOvertime(
+  p: PersonTimeFacts,
+  t: OperationsThresholds = THRESHOLDS,
+): AlertHit | null {
   if (p.capacityMinutes <= 0 || p.overtimePercentOfCapacity === null) {
     return null;
   }
   if (
-    p.overtimePercentOfCapacity < OVERTIME_ALERT_PERCENT ||
-    p.overtimeDays < OVERTIME_ALERT_MIN_DAYS
+    p.overtimePercentOfCapacity <
+      t.SUSTAINED_OVERTIME.percentOfCapacityAtLeast ||
+    p.overtimeDays < t.SUSTAINED_OVERTIME.daysAtLeast
   ) {
     return null;
   }
@@ -109,10 +231,13 @@ export function sustainedOvertime(p: PersonTimeFacts): AlertHit | null {
 }
 
 /** Missing time: capacity nobody can account for. Missing evidence, never idleness. */
-export function missingTime(p: PersonTimeFacts): AlertHit | null {
-  if (p.capacityMinutes < MISSING_TIME_MIN_CAPACITY_MINUTES) return null;
+export function missingTime(
+  p: PersonTimeFacts,
+  t: OperationsThresholds = THRESHOLDS,
+): AlertHit | null {
+  if (p.capacityMinutes < t.MISSING_TIME.capacityMinutesAtLeast) return null;
   const percent = Math.round((p.missingMinutes * 100) / p.capacityMinutes);
-  if (percent < MISSING_TIME_ALERT_PERCENT) return null;
+  if (percent < t.MISSING_TIME.percentOfCapacityAtLeast) return null;
   return {
     rule: 'MISSING_TIME',
     evidence: {
@@ -135,9 +260,12 @@ export type AllocationFacts = {
 };
 
 /** Over-allocation: more estimated work remains than the person's own net capacity holds. */
-export function overAllocation(a: AllocationFacts): AlertHit | null {
+export function overAllocation(
+  a: AllocationFacts,
+  t: OperationsThresholds = THRESHOLDS,
+): AlertHit | null {
   if (a.loadPercent === null || a.netCapacityMinutes <= 0) return null;
-  if (a.loadPercent < OVER_ALLOCATION_ALERT_PERCENT) return null;
+  if (a.loadPercent < t.OVER_ALLOCATION.loadPercentAtLeast) return null;
   return {
     rule: 'OVER_ALLOCATION',
     evidence: {
@@ -225,7 +353,10 @@ export type ReadingFacts = {
  * blocker produces BLOCKER_CAUSE_NOT_JUDGED instead of an assumption, and evidence
  * that is old or partial produces EVIDENCE_MISSING instead of LOW_RECOGNISED_OUTPUT.
  */
-export function readingsFor(f: ReadingFacts): Reading[] {
+export function readingsFor(
+  f: ReadingFacts,
+  t: OperationsThresholds = THRESHOLDS,
+): Reading[] {
   const out: Reading[] = [];
   const hasCapacity = f.capacityMinutes > 0;
   const outside =
@@ -233,7 +364,8 @@ export function readingsFor(f: ReadingFacts): Reading[] {
   const under =
     hasCapacity &&
     (f.openItems === 0 ||
-      (f.loadPercent !== null && f.loadPercent < UNDER_ALLOCATION_PERCENT));
+      (f.loadPercent !== null &&
+        f.loadPercent < t.readings.underAllocatedBelowPercent));
   if (under) out.push('UNDER_ALLOCATED');
   if (f.overdueWork > 0 && outside > 0) out.push('EXTERNALLY_BLOCKED');
   if (f.openBlockersOnWork.undetermined > 0) {
@@ -245,7 +377,7 @@ export function readingsFor(f: ReadingFacts): Reading[] {
     !under &&
     f.evidence.state === 'OK' &&
     f.utilizationPercent !== null &&
-    f.utilizationPercent < LOW_OUTPUT_PERCENT &&
+    f.utilizationPercent < t.readings.lowOutputBelowPercent &&
     outside === 0 &&
     f.openBlockersOnWork.undetermined === 0
   ) {
@@ -260,7 +392,10 @@ export type TimelineEventKind =
   | 'WORK_STARTED'
   | 'WORK_COMPLETED'
   | 'BLOCKER_RAISED'
-  | 'BLOCKER_RESOLVED';
+  | 'BLOCKER_RESOLVED'
+  | 'REVIEW_ACCEPTED'
+  | 'REVIEW_REWORK'
+  | 'REVIEW_DEFECT';
 
 export type TimelineEvent = {
   key: string;
@@ -269,7 +404,25 @@ export type TimelineEvent = {
   workItemId: string | null;
   title: string | null;
   blockerId: string | null;
+  /** Review events only: the id of the quality review behind the event. */
+  reviewId?: string | null;
 };
+
+/** The timeline event a reviewed sample becomes; a waived or pending one is not an event. */
+export function reviewEventKind(
+  outcome: string | null,
+): TimelineEventKind | null {
+  switch (outcome) {
+    case 'ACCEPTED':
+      return 'REVIEW_ACCEPTED';
+    case 'REWORK':
+      return 'REVIEW_REWORK';
+    case 'DEFECT':
+      return 'REVIEW_DEFECT';
+    default:
+      return null;
+  }
+}
 
 /** Newest first; the key breaks a tie so the order is the same on every read. */
 export function orderTimeline(events: TimelineEvent[]): TimelineEvent[] {

@@ -43,6 +43,8 @@ const snapshots: EntitlementSnapshot[] = [];
 let ceoRole: { restore: () => Promise<void> } | null = null;
 let foreign: ForeignDuties | null = null;
 let foreignDowntimeId: string | null = null;
+/** The demo employee's team before the BUG-4786 journey put them on a team (restored in afterAll). */
+let employeeTeamBefore: { id: string; teamId: string | null } | null = null;
 const ASSET = `Press ${RUN}`;
 const ASSET_MANAGER = `Boiler ${RUN}`;
 const ASSET_VOID = `Lift ${RUN}`;
@@ -173,6 +175,12 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       }
     };
     if (ceoRole) await attempt('restore ceo roles', ceoRole.restore);
+    if (employeeTeamBefore) {
+      const before = employeeTeamBefore;
+      await attempt('restore employee team', () =>
+        withGuiDb((db) => db.query('update "Employee" set "teamId" = $2 where id = $1', [before.id, before.teamId])),
+      );
+    }
     if (foreignDowntimeId) {
       await attempt('foreign downtime', () =>
         withGuiDb((db) => db.query('delete from "WorkDowntimeEvent" where id = $1', [foreignDowntimeId])),
@@ -580,6 +588,90 @@ test.describe('Flow AA - downtime, routing, planning, quality', () => {
       await expect(third).toBeHidden();
       await checkWidths(hr, 'blockers', async () => {
         await expect(hr.getByPlaceholder('Search blockers')).toBeVisible();
+      });
+    });
+
+    /*
+     * BUG-4786. The team picker comes from the work module's own lookup, scoped to what
+     * the caller reaches: the manager reaches the employee (and so their team), HR reaches
+     * everyone, and neither needs teams.read. The server also says what each row allows.
+     */
+    test('a manager and HR choose a team in the Route dialog, each within their own reach', async () => {
+      test.setTimeout(420_000);
+      const item = await ws.a.api('employee', 'POST', '/api/work-items', { kind: 'TASK', title: `Line 4 stopped ${RUN}` });
+      await ws.a.api('employee', 'POST', `/api/work-items/${item.id}/transition`, { to: 'IN_PROGRESS' });
+      const reason = `Pump seized ${RUN}`;
+      const blocker = await ws.a.api('employee', 'POST', `/api/work-items/${item.id}/blockers`, {
+        category: 'EQUIPMENT_OR_SYSTEM_DOWNTIME',
+        reason,
+      });
+      const id = blocker.id as string;
+      // Put the employee on the first team, so the manager (who reaches the employee) reaches it
+      // and nothing else; the second team has nobody on it.
+      employeeTeamBefore = await withGuiDb(async (db) => {
+        const found = await db.query(
+          `select e.id, e."teamId" from "Employee" e join "User" u on u.id = e."userId"
+            join "Tenant" t on t.id = e."tenantId" where t.slug = $1 and u.email = 'employee@dijipeople.local'`,
+          [A_SLUG],
+        );
+        await db.query('update "Employee" set "teamId" = $2 where id = $1', [found.rows[0].id, created.teams[0]]);
+        return { id: found.rows[0].id as string, teamId: (found.rows[0].teamId as string | null) ?? null };
+      });
+
+      const names = async (role: 'employee' | 'manager' | 'hr' | 'ceo') => {
+        const res = await ws.a.raw(role, 'GET', `/api/work-blockers/route-teams?blockerId=${id}`);
+        return { status: res.status, names: ((res.body as { items?: Array<{ name: string }> }).items ?? []).map((t) => t.name) };
+      };
+      const managerTeams = await names('manager');
+      expect(managerTeams.status).toBe(200);
+      expect(managerTeams.names).toContain(TEAM);
+      expect(managerTeams.names).not.toContain(TEAM_B);
+      const hrTeams = await names('hr');
+      expect(hrTeams.status).toBe(200);
+      // HR's reach is also people-scoped: the team nobody reachable is on is not offered.
+      expect(hrTeams.names).toContain(TEAM);
+      expect(hrTeams.names).not.toContain(TEAM_B);
+      // The CEO holds no write on this work: refused as the route action itself would.
+      expect((await names('ceo')).status).toBeGreaterThanOrEqual(403);
+      expect((await ws.a.raw('manager', 'GET', '/api/work-blockers/route-teams')).status).toBe(400);
+
+      // Every row says what the caller may do; the buttons below follow it.
+      const rows = await ws.a.api('manager', 'GET', `/api/work-blockers?workItemId=${item.id}`);
+      expect((rows.items as Array<Record<string, unknown>>)[0]).toMatchObject({ canManage: true, canRoute: true, canWork: true });
+
+      const manager = await openAs('manager', '/work/blockers');
+      await manager.getByPlaceholder('Search blockers').fill(reason);
+      const dialog = await clickOpening(manager, manager.getByRole('button', { name: /^Route blocker: / }).first(), /Route blocker/);
+      await expect(async () => {
+        await dialog.getByRole('combobox', { name: /^Team/ }).click();
+        await expect(manager.getByRole('option', { name: TEAM })).toBeVisible({ timeout: 4_000 });
+      }).toPass({ timeout: 60_000 });
+      await expect(manager.getByRole('option', { name: TEAM_B })).toHaveCount(0);
+      await manager.getByRole('option', { name: TEAM }).first().click();
+      await field(dialog, 'Reason').fill('Maintenance owns the pump');
+      await dialog.getByRole('button', { name: 'Route blocker' }).click();
+      await expect(dialog).toBeHidden({ timeout: 60_000 });
+      const routed = await ws.a.api('hr', 'GET', `/api/work-blockers?workItemId=${item.id}`);
+      expect((routed.items as Array<Record<string, unknown>>)[0]).toMatchObject({ routedTeamId: created.teams[0], routedTeamName: TEAM });
+
+      const hr = await openAs('hr', '/work/blockers');
+      await hr.getByPlaceholder('Search blockers').fill(reason);
+      const hrDialog = await clickOpening(hr, hr.getByRole('button', { name: /^Route blocker: / }).first(), /Route blocker/);
+      await expect(async () => {
+        await hrDialog.getByRole('combobox', { name: /^Team/ }).click();
+        await expect(hr.getByRole('option', { name: TEAM })).toBeVisible({ timeout: 4_000 });
+      }).toPass({ timeout: 60_000 });
+      await expect(hr.getByRole('option', { name: TEAM_B })).toHaveCount(0);
+      await hr.keyboard.press('Escape');
+      await hr.keyboard.press('Escape');
+      await expect(hrDialog).toBeHidden();
+
+      // A closed blocker offers neither Route nor Resolve.
+      expect((await ws.a.raw('hr', 'POST', `/api/work-blockers/${id}/resolve`, { resolution: 'Pump replaced' })).status).toBe(201);
+      const closed = await ws.a.api('hr', 'GET', `/api/work-blockers?workItemId=${item.id}`);
+      expect((closed.items as Array<Record<string, unknown>>)[0]).toMatchObject({ canRoute: false, canWork: false });
+      await checkWidths(manager, 'blockers with the route dialog closed', async () => {
+        await expect(manager.getByPlaceholder('Search blockers')).toBeVisible();
       });
     });
 

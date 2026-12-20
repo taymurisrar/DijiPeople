@@ -21,6 +21,7 @@ import {
 } from "../_lib/utilization";
 import { SummaryTile } from "./summary-tile";
 import { workRequest } from "../_lib/work-client";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * Every row behind one person's figures, so each number reconciles to source. The
@@ -38,6 +39,7 @@ export function UtilizationSourcesDialog({
   onClose: () => void;
   query: string;
 }) {
+  const formattingContext = useFormattingContext();
   const [data, setData] = useState<UtilizationSources | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,11 +92,11 @@ export function UtilizationSourcesDialog({
       render: (row) =>
         row.startsAt ? (
           <span>
-            {formatDateTime(row.startsAt)}
-            {row.endsAt ? ` to ${formatDateTime(row.endsAt)}` : " (open)"}
+            {formatDateTime(row.startsAt, formattingContext)}
+            {row.endsAt ? ` to ${formatDateTime(row.endsAt, formattingContext)}` : " (open)"}
           </span>
         ) : (
-          <span>{formatDate(row.date)}</span>
+          <span>{formatDate(row.date, formattingContext)}</span>
         ),
     },
     {
@@ -209,7 +211,7 @@ export function UtilizationSourcesDialog({
               <ul aria-label="Overtime by day" className="grid gap-1 text-sm">
                 {Object.entries(data.figures.overtime.byDay).map(([day, o]) => (
                   <li key={day}>
-                    {`${formatDate(day)}: ${formatMinutes(o.overtimeMinutes)} (${formatMinutes(o.recognisedMinutes)} recognised, ${formatMinutes(o.capacityMinutes)} capacity, ${o.kind === "OFF_SCHEDULE" ? "not a scheduled day" : "past the scheduled day"})`}
+                    {`${formatDate(day, formattingContext)}: ${formatMinutes(o.overtimeMinutes)} (${formatMinutes(o.recognisedMinutes)} recognised, ${formatMinutes(o.capacityMinutes)} capacity, ${o.kind === "OFF_SCHEDULE" ? "not a scheduled day" : "past the scheduled day"})`}
                   </li>
                 ))}
               </ul>

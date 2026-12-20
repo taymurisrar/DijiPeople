@@ -23,6 +23,7 @@ import {
 } from "../_lib/digests";
 import { workRequest } from "../_lib/work-client";
 import { RecordPager } from "./record-pager";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -47,6 +48,7 @@ export function DigestRunsPanel({
   refreshKey: number;
   scope: "own" | "approvals" | "managed";
 }) {
+  const formattingContext = useFormattingContext();
   const [status, setStatus] = useState<DigestStatus | "">("");
   const [rows, setRows] = useState<DigestRun[]>(initialPage?.items ?? []);
   const [total, setTotal] = useState(initialPage?.total ?? 0);
@@ -141,7 +143,7 @@ export function DigestRunsPanel({
       header: "Period",
       sortable: true,
       sortAccessor: (row) => row.periodStart,
-      render: (row) => formatDateTime(row.periodStart),
+      render: (row) => formatDateTime(row.periodStart, formattingContext),
     },
     {
       key: "status",

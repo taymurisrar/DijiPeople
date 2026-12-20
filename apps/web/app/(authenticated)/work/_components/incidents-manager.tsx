@@ -35,6 +35,7 @@ import {
   type NamedOption,
   type Pending,
 } from "./incident-dialogs";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type View = "reports" | "actions" | "feedback";
 
@@ -64,6 +65,7 @@ export function IncidentsManager({
   initialIncidents: Paged<Incident>;
   people: PersonOption[];
 }) {
+  const formattingContext = useFormattingContext();
   const [view, setView] = useState<View>("reports");
   const [status, setStatus] = useState("");
   const [actionScope, setActionScope] = useState(caps.read ? "reach" : "mine");
@@ -148,7 +150,7 @@ export function IncidentsManager({
         header: "Happened",
         sortable: true,
         sortAccessor: (row) => row.occurredAt,
-        render: (row) => formatDate(row.occurredAt),
+        render: (row) => formatDate(row.occurredAt, formattingContext),
       },
       {
         key: "open",
@@ -172,7 +174,7 @@ export function IncidentsManager({
         ),
       },
     ],
-    [],
+    [formattingContext],
   );
 
   const actionColumns = useMemo<DataTableColumn<IncidentAction>[]>(
@@ -198,7 +200,7 @@ export function IncidentsManager({
         header: "Due",
         sortable: true,
         sortAccessor: (row) => row.dueDate,
-        render: (row) => formatDate(row.dueDate),
+        render: (row) => formatDate(row.dueDate, formattingContext),
       },
       {
         key: "status",
@@ -248,7 +250,7 @@ export function IncidentsManager({
         ),
       },
     ],
-    [actionScope, caps.read],
+    [actionScope, caps.read, formattingContext],
   );
 
   const feedbackColumns = useMemo<DataTableColumn<Feedback>[]>(

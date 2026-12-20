@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**870 records** — 605 bugs under [`docs/bugs/`](../bugs/), 265 non-bug items under [`items/`](items/).
+**871 records** — 606 bugs under [`docs/bugs/`](../bugs/), 265 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -16,8 +16,8 @@ see [`README.md`](README.md) for why.
 | Open (active work) | 268 |
 | Blocked | 4 |
 | Deferred | 128 |
-| Awaiting a product decision | 18 |
-| Completed / closed | 452 |
+| Awaiting a product decision | 17 |
+| Completed / closed | 454 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **52** |
 | **Awaiting Architect triage** | **5** |
@@ -28,8 +28,8 @@ see [`README.md`](README.md) for why.
 |---|---|
 | CRITICAL | 5 |
 | HIGH | 52 |
-| MEDIUM | 165 |
-| LOW | 40 |
+| MEDIUM | 166 |
+| LOW | 39 |
 
 ## Open by type
 
@@ -37,7 +37,7 @@ see [`README.md`](README.md) for why.
 |---|---|
 | ARCHITECTURE | 1 |
 | AUTHORIZATION | 16 |
-| BUG | 82 |
+| BUG | 84 |
 | DATABASE | 1 |
 | DATA_INTEGRITY | 19 |
 | DOCUMENTATION | 1 |
@@ -48,10 +48,10 @@ see [`README.md`](README.md) for why.
 | PRODUCT_DECISION | 3 |
 | SECURITY | 21 |
 | STATE_MACHINE | 4 |
-| TECH_DEBT | 12 |
+| TECH_DEBT | 11 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 12 |
-| UX | 67 |
+| UX | 66 |
 
 ## All records by status
 
@@ -61,14 +61,14 @@ see [`README.md`](README.md) for why.
 | IN_PROGRESS | 2 |
 | BLOCKED | 4 |
 | DEFERRED | 128 |
-| PRODUCT_DECISION | 18 |
-| FIXED | 188 |
+| PRODUCT_DECISION | 17 |
+| FIXED | 190 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 5 |
-| READY | 41 |
-| DONE | 130 |
+| READY | 39 |
+| DONE | 132 |
 
 ## All records
 
@@ -648,7 +648,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4783](../../docs/bugs/BUG-4783-workflow-event-enqueued-after-commit-can-be-lost-by-a-crash-.md) | Workflow event enqueued after commit can be lost by a crash between commit and enqueue | DATA_INTEGRITY | MEDIUM | P2 | FIXED | workflows, notifications, leave, loans, claims, recruitment | FIX_NOW |
 | [BUG-4784](../../docs/bugs/BUG-4784-overtime-forecast-and-retainer-days-are-cut-at-utc-midnight-.md) | Overtime, forecast and retainer days are cut at UTC midnight, so an overnight shift reads as overtime | BUG | MEDIUM | P2 | FIXED | api:work-intelligence | FIX_NOW |
 | [BUG-4785](../../docs/bugs/BUG-4785-utilization-page-a-slow-default-period-load-overwrote-the-pe.md) | Utilization page: a slow default-period load overwrote the period the person chose | BUG | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
-| [BUG-4786](../../docs/bugs/BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa.md) | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | P2 | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
+| [BUG-4786](../../docs/bugs/BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa.md) | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
 | [BUG-4787](../../docs/bugs/BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial.md) | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | P2 | FIXED | app:web, app:web | FIX_NOW |
 | [BUG-4788](../../docs/bugs/BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio.md) | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
 | [BUG-4792](../../docs/bugs/BUG-4792-the-employee-workspace-shows-sections-for-modules-the-plan-d.md) | The employee workspace shows sections for modules the plan does not sell and the user cannot read | BUG | MEDIUM | P2 | FIXED | api:dashboard | FIX_NOW |
@@ -845,6 +845,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4780](../../docs/bugs/BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p.md) | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | P3 | FIXED | api:work-items | FIX_NOW |
 | [BUG-4782](../../docs/bugs/BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected.md) | A downtime event could name a deleted employee as affected | BUG | LOW | P3 | FIXED | api:work-items | FIX_NOW |
 | [BUG-4789](../../docs/bugs/BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server.md) | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | P3 | FIXED | app:web | FIX_NOW |
+| [BUG-4800](../../docs/bugs/BUG-4800-operations-center-alerts-use-fixed-thresholds-and-a-utc-day-.md) | Operations center alerts use fixed thresholds and a UTC day window | BUG | LOW | P3 | FIXED | api:work-operations | FIX_NOW |
 | [ITEM-0007](../../docs/backlog/items/ITEM-0007-should-duplicate-website-leads-be-deduplicated.md) | Product decision — should duplicate website leads be deduplicated? | PRODUCT_DECISION | LOW | P3 | DONE | api:leads, apps/landing | DONE |
 | [ITEM-0008](../../docs/backlog/items/ITEM-0008-customeraccount-has-no-origin-channel.md) | Product decision — CustomerAccount carries no origin channel | PRODUCT_DECISION | LOW | P3 | DONE | services/api/prisma, api:super-admin | DONE |
 | [ITEM-0011](../../docs/backlog/items/ITEM-0011-framework-validation-should-catch-absence-claims.md) | Framework validation should catch false absence claims in context documents | TECH_DEBT | LOW | P3 | DONE | .agent/context, scripts | DONE |
@@ -896,8 +897,8 @@ see [`README.md`](README.md) for why.
 | [ITEM-0261](../../docs/backlog/items/ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s.md) | DLP review shows a raw employee id instead of the employee's name | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
 | [ITEM-0262](../../docs/backlog/items/ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-.md) | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
 | [ITEM-0263](../../docs/backlog/items/ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-.md) | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
-| [ITEM-0264](../../docs/backlog/items/ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s.md) | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
-| [ITEM-0265](../../docs/backlog/items/ITEM-0265-date-format-sweep-58-client-components-format-dates-without-.md) | Date-format sweep: 58 client components format dates without the tenant formatting context | TECH_DEBT | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
+| [ITEM-0264](../../docs/backlog/items/ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s.md) | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | P3 | DONE | apps/web | DONE |
+| [ITEM-0265](../../docs/backlog/items/ITEM-0265-date-format-sweep-58-client-components-format-dates-without-.md) | Date-format sweep: 58 client components format dates without the tenant formatting context | TECH_DEBT | LOW | P3 | DONE | apps/web | DONE |
 | [ITEM-0126](../../docs/backlog/items/ITEM-0126-decide-which-of-the-41-always-visible-settings-pages-should-.md) | Decide which of the 41 always-visible settings pages should be sold | PRODUCT_DECISION | — | P1 | DONE | apps/web | DONE |
 | [ITEM-0129](../../docs/backlog/items/ITEM-0129-tenants-should-inherit-the-platform-email-provider-by-defaul.md) | Tenants should inherit the platform email provider by default, and may override it | ARCHITECTURE | — | P1 | DONE | services/api, apps/web | DONE |
 | [ITEM-0130](../../docs/backlog/items/ITEM-0130-review-process-missed-four-defects-on-screens-adjacent-to-th.md) | Review process missed four defects on screens adjacent to the change | TEST_GAP | — | P1 | DONE | apps/web, .agent | DONE |
