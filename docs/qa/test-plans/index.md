@@ -6,7 +6,7 @@ One evergreen plan per product area: scope, risks, the cases that must always
 be covered, and the declared coverage per dimension. QA loads the plan for
 every area a change touches **before** designing anything new.
 
-**Plans: 34** · scenarios across them: 561
+**Plans: 35** · scenarios across them: 562
 
 | Plan | Area | Risk | Status | Scenarios | Related bugs | Verified against |
 |---|---|---|---|---|---|---|
@@ -44,3 +44,4 @@ every area a change touches **before** designing anything new.
 | [PLAN-060](../../../docs/qa/test-plans/PLAN-060-work-incidents.md) | work-incidents | MEDIUM | CURRENT | 1 | — | `cbce7f01` |
 | [PLAN-058](../../../docs/qa/test-plans/PLAN-058-work-management.md) | work-management | MEDIUM | CURRENT | 10 | BUG-4780, BUG-4782 | `52d93d02` |
 | [PLAN-059](../../../docs/qa/test-plans/PLAN-059-work-quality.md) | work-quality | MEDIUM | CURRENT | 1 | — | `a5ae91a7` |
+| [PLAN-061](../../../docs/qa/test-plans/PLAN-061-work-skills.md) | work-skills | MEDIUM | CURRENT | 1 | — | `37f3f6fe` |

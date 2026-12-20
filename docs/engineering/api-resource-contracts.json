@@ -1147,6 +1147,15 @@
       "classifiedBy": "DP-MASTER WP-38.S3"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/skills.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A skill definition is archived and restored, never deleted: held skills keep pointing at it and the audit trail names it. A legacy mapping is reversed, not deleted (WP-12.S1)."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S1"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-incidents.controller.ts",
       "type": "action",
       "requires": [],

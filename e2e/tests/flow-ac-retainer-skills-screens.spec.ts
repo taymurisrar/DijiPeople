@@ -13,8 +13,8 @@ import {
 } from '../fixtures/work-database';
 
 /**
- * Flow AC - ITEM-0258. The retainer setup screen (/work/retainers) and the skills screen
- * (/work/skills): forms, validation, permissions and persisted outcomes, signed in per
+ * Flow AC - ITEM-0258. The retainer setup screen (/work/retainers; the skills screens moved to
+ * Flow AD with the WP-12.S1 catalogue): forms, validation, permissions and persisted outcomes, signed in per
  * role through the real UI of apps/web and asserted beside it through the API. Every page
  * is checked at 390, 768 and 1280 px for sideways scroll and critical/serious axe
  * violations, and every journey fails on a console error or an uncaught page error.
@@ -100,7 +100,6 @@ function noConsoleProblems(what: string) {
 }
 
 const PROJECT_NAME = `E2E Retainer Setup ${RUN}`;
-const SKILL = `welding ${RUN}`.toLowerCase();
 const CONTRACT = `MSA-${RUN}`.toUpperCase();
 
 test.describe('Flow AC - retainer setup and skills screens', () => {
@@ -272,84 +271,6 @@ test.describe('Flow AC - retainer setup and skills screens', () => {
         await expect(row).toBeVisible();
       });
       noConsoleProblems('retainer setup read only');
-    });
-  });
-
-  /* ======================================================== 2. SKILLS ===== */
-
-  test.describe('2 skills', () => {
-    test.describe.configure({ mode: 'serial' });
-
-    test('HR records, verifies, edits and deletes a skill; a proficiency change makes it unverified again', async () => {
-      test.setTimeout(420_000);
-      const page = await openAs('hr', '/work/skills');
-      await expect(page.getByRole('heading', { name: 'Skills', level: 2, exact: true })).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByText('Choose a person')).toBeVisible();
-
-      const create = await clickOpening(page, page.getByRole('button', { name: 'Add skill', exact: true }), 'Add skill');
-      await create.getByRole('button', { name: 'Save skill' }).click();
-      await expect(create.getByRole('alert')).toContainText('Choose a person.');
-      await chooseSettled(page, create, 'Person', /employee/i);
-      await create.getByRole('button', { name: 'Save skill' }).click();
-      await expect(create.getByRole('alert')).toContainText('Name the skill.');
-      await field(create, 'Skill').fill(SKILL);
-      await create.getByRole('button', { name: 'Save skill' }).click();
-      await expect(create.getByRole('alert')).toContainText('Choose the date the skill takes effect.');
-      await field(create, 'Effective from').fill('2026-01-01');
-      await create.getByRole('button', { name: 'Save skill' }).click();
-      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
-
-      // The list is for the chosen person: pick the same one on the page
-      await chooseSettled(page, page, 'Person', /employee/i);
-      const row = page.getByRole('row').filter({ hasText: SKILL });
-      await expect(row).toBeVisible({ timeout: 30_000 });
-      await expect(row).toContainText('Unverified');
-      await expect(row).toContainText('Intermediate');
-
-      await row.getByRole('button', { name: new RegExp(`^Verify ${SKILL}`, 'i') }).click();
-      await expect(page.getByRole('row').filter({ hasText: SKILL })).toContainText('Verified', { timeout: 30_000 });
-
-      const edit = await clickOpening(page, page.getByRole('row').filter({ hasText: SKILL }).getByRole('button', { name: /^Edit /i }), /^Edit skill/);
-      await edit.getByRole('button', { name: 'Save changes' }).click();
-      await expect(edit.getByRole('alert')).toContainText('Nothing has changed.');
-      await chooseSettled(page, edit, 'Proficiency', 'Expert');
-      await edit.getByRole('button', { name: 'Save changes' }).click();
-      await expect(page.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
-      const after = page.getByRole('row').filter({ hasText: SKILL });
-      await expect(after).toContainText('Expert', { timeout: 30_000 });
-      await expect(after).toContainText('Unverified');
-      const mine = (await ws.a.api('hr', 'GET', `/api/employee-skills?employeeId=${ws.a.employeeIds.employee}`)).skills as Array<{ skill: string; proficiency: string; verificationStatus: string }>;
-      expect(mine.find((s) => s.skill === SKILL)).toMatchObject({ proficiency: 'EXPERT', verificationStatus: 'UNVERIFIED' });
-
-      await checkWidths(page, 'skills (manage)', async () => {
-        await expect(after).toBeVisible();
-      });
-      noConsoleProblems('skills manage');
-    });
-
-    test('an employee sees their own skills and has no way to record or verify one', async () => {
-      test.setTimeout(240_000);
-      const page = await openAs('employee', '/work/skills');
-      await expect(page.getByRole('heading', { name: 'Skills', level: 2, exact: true })).toBeVisible({ timeout: 60_000 });
-      const row = page.getByRole('row').filter({ hasText: SKILL });
-      await expect(row).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByRole('button', { name: /Add skill|Verify|Revoke|Edit|Delete/ })).toHaveCount(0);
-      const self = await ws.a.raw('employee', 'POST', '/api/employee-skills', {
-        employeeId: ws.a.employeeIds.employee,
-        skill: `self ${RUN}`.toLowerCase(),
-        proficiency: 'EXPERT',
-        effectiveFrom: '2026-01-01',
-      });
-      expect(self.status).toBe(403);
-      await checkWidths(page, 'skills (own)', async () => {
-        await expect(row).toBeVisible();
-      });
-      noConsoleProblems('skills own');
-
-      // Clean up through the screen's own route
-      const skills = (await ws.a.api('hr', 'GET', `/api/employee-skills?employeeId=${ws.a.employeeIds.employee}`)).skills as Array<{ id: string; skill: string }>;
-      const mineRow = skills.find((s) => s.skill === SKILL);
-      if (mineRow) await ws.a.api('hr', 'DELETE', `/api/employee-skills/${mineRow.id}`);
     });
   });
 });

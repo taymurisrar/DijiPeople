@@ -1,11 +1,14 @@
 import { Transform } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
@@ -35,14 +38,30 @@ export class CreateEmployeeSkillDto {
   @IsUUID()
   employeeId!: string;
 
+  /** Free text, only for a skill that is not in the catalogue yet (legacy path). */
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @MinLength(1)
   @MaxLength(60)
-  skill!: string;
+  skill?: string;
 
+  /** WP-12.S1: a catalogue definition; takes the place of `skill`. */
+  @IsOptional()
+  @IsUUID()
+  skillId?: string;
+
+  /** The legacy four-value level; optional when `proficiencyRank` is given. */
+  @IsOptional()
   @IsIn(SKILL_PROFICIENCIES as unknown as string[])
-  proficiency!: (typeof SKILL_PROFICIENCIES)[number];
+  proficiency?: (typeof SKILL_PROFICIENCIES)[number];
+
+  /** WP-12.S1: the level on the tenant's proficiency scale (1 = lowest). */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  proficiencyRank?: number;
 
   @Matches(DATE_ONLY)
   effectiveFrom!: string;
@@ -57,6 +76,19 @@ export class UpdateEmployeeSkillDto {
   @IsIn(SKILL_PROFICIENCIES as unknown as string[])
   proficiency?: (typeof SKILL_PROFICIENCIES)[number];
 
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  proficiencyRank?: number;
+
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  effectiveTo?: string;
+}
+
+export class ExpireEmployeeSkillDto {
+  /** The last day the skill counts; defaults to today when absent. */
   @IsOptional()
   @Matches(DATE_ONLY)
   effectiveTo?: string;

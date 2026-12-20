@@ -12,9 +12,11 @@ import { StatusPill } from "@/app/components/ui/status-pill";
 import { calendarDateLabel } from "../_lib/calendar-date";
 import { personSelectOptions, type PersonOption } from "../_lib/people";
 import {
-  SKILL_PROFICIENCY_LABELS,
   type EmployeeSkill,
   type EmployeeSkillList,
+  type ScaleLevel,
+  type SkillCatalogue,
+  type SkillDefinition,
 } from "../_lib/skills";
 import { workRequest } from "../_lib/work-client";
 import { SkillDialogs, type SkillPending } from "./skill-dialogs";
@@ -37,6 +39,8 @@ export function SkillsManager({
   const [skills, setSkills] = useState<EmployeeSkill[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [catalogue, setCatalogue] = useState<SkillDefinition[]>([]);
+  const [scale, setScale] = useState<ScaleLevel[]>([]);
   const [pending, setPending] = useState<SkillPending | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -54,6 +58,7 @@ export function SkillsManager({
           canManage ? `?employeeId=${encodeURIComponent(id)}` : "/me",
         );
         setSkills(response.skills);
+        if (response.scale) setScale(response.scale);
       } catch (e) {
         setSkills(null);
         setError(e instanceof Error ? e.message : "The request failed.");
@@ -67,6 +72,16 @@ export function SkillsManager({
   useEffect(() => {
     if (!canManage) void load("");
   }, [canManage, load]);
+
+  useEffect(() => {
+    if (!canManage) return;
+    void workRequest<SkillCatalogue>("skills", "", { inline: true })
+      .then((response) => setCatalogue(response.skills))
+      .catch(() => setCatalogue([]));
+    void workRequest<{ levels: ScaleLevel[] }>("skills", "/scale", { inline: true })
+      .then((response) => setScale(response.levels))
+      .catch(() => undefined);
+  }, [canManage]);
 
   const verify = async (skill: EmployeeSkill, revoke: boolean) => {
     setActionError(null);
@@ -95,15 +110,19 @@ export function SkillsManager({
       key: "proficiency",
       header: "Proficiency",
       sortable: true,
-      sortAccessor: (row) => row.proficiency,
-      render: (row) => SKILL_PROFICIENCY_LABELS[row.proficiency],
+      sortAccessor: (row) => row.proficiencyRank,
+      render: (row) => row.proficiencyLabel,
     },
     {
       key: "verification",
       header: "Verification",
       render: (row) => (
         <StatusPill tone={row.verificationStatus === "VERIFIED" ? "good" : "muted"}>
-          {row.verificationStatus === "VERIFIED" ? "Verified" : "Unverified"}
+          {row.verificationStatus === "VERIFIED"
+            ? "Verified"
+            : row.verificationStatus === "REVOKED"
+              ? "Revoked"
+              : "Unverified"}
         </StatusPill>
       ),
     },
@@ -138,6 +157,15 @@ export function SkillsManager({
                 >
                   {`Edit ${row.displayName}`}
                 </Button>
+                {row.effectiveTo === null ? (
+                  <Button
+                    onClick={() => setPending({ kind: "expire", skill: row })}
+                    size="xs"
+                    variant="outline"
+                  >
+                    {`Expire ${row.displayName}`}
+                  </Button>
+                ) : null}
                 <Button
                   onClick={() => setPending({ kind: "delete", skill: row })}
                   size="xs"
@@ -224,6 +252,8 @@ export function SkillsManager({
         onDone={() => void load(employeeId)}
         pending={pending}
         people={people}
+        catalogue={catalogue}
+        scale={scale}
       />
     </div>
   );

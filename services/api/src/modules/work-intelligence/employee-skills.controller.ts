@@ -24,6 +24,7 @@ import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import {
   CreateEmployeeSkillDto,
+  ExpireEmployeeSkillDto,
   ListEmployeeSkillsDto,
   UpdateEmployeeSkillDto,
 } from './dto/employee-skills.dto';
@@ -96,6 +97,17 @@ export class EmployeeSkillsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     return this.service.verify(user, id, true);
+  }
+
+  @Post(':id/expire')
+  @Permissions('employees.update')
+  @RequirePermission(ENTITY_KEYS.EMPLOYEES, 'write')
+  expire(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ExpireEmployeeSkillDto,
+  ) {
+    return this.service.expire(user, id, dto);
   }
 
   @Delete(':id')

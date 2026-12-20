@@ -5,6 +5,8 @@ import { ProjectsModule } from '../projects/projects.module';
 import { TenantSettingsModule } from '../tenant-settings/tenant-settings.module';
 import { EmployeeSkillsController } from './employee-skills.controller';
 import { EmployeeSkillsService } from './employee-skills.service';
+import { SkillsController } from './skills.controller';
+import { SkillsService } from './skills.service';
 import {
   WorkRetainerSetupController,
   WorkRetainersController,
@@ -35,6 +37,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     WorkRetainersController,
     WorkRetainerSetupController,
     EmployeeSkillsController,
+    SkillsController,
   ],
   providers: [
     WorkUtilizationService,
@@ -43,6 +46,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     WorkPlanningService,
     WorkRetainersService,
     EmployeeSkillsService,
+    SkillsService,
     WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).
