@@ -44,9 +44,6 @@ export interface WorkflowEventDefinition {
   readonly pendingReason?: string;
 }
 
-const PENDING_NOT_IN_TX =
-  'Announced after commit through NotificationsService.emit; the producer has no stable transition id or its transaction is not yet the unit of work (inline-mode behaviour, no durability guarantee). Tracked for a later WP-03 slice.';
-
 export const WORKFLOW_EVENTS = {
   LEAVE_SUBMITTED_APPROVER: {
     eventKey: 'leave.request.submitted.approver',
@@ -131,37 +128,43 @@ export const WORKFLOW_EVENTS = {
     eventKey: 'TIMESHEET_APPROVAL_REQUEST',
     moduleKey: 'timesheet',
     entityType: 'timesheetWeek',
-    status: 'PENDING',
+    status: 'WIRED',
     producer:
       'services/api/src/modules/timesheets/timesheet-workflow.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   TIMESHEET_REJECTED: {
     eventKey: 'TIMESHEET_REJECTED',
     moduleKey: 'timesheet',
     entityType: 'timesheetWeek',
-    status: 'PENDING',
+    status: 'WIRED',
     producer:
       'services/api/src/modules/timesheets/timesheet-workflow.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
+  },
+  TIMESHEET_CORRECTION_REQUESTED: {
+    // Same catalog code as TIMESHEET_REJECTED: the whole timesheet is returned
+    // for correction, a different transition on a different record.
+    eventKey: 'TIMESHEET_REJECTED',
+    moduleKey: 'timesheet',
+    entityType: 'timesheet',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/timesheets/timesheet-workflow.service.ts',
   },
   TIMESHEET_REOPENED: {
     eventKey: 'TIMESHEET_REOPENED',
     moduleKey: 'timesheet',
     entityType: 'timesheetWeek',
-    status: 'PENDING',
+    status: 'WIRED',
     producer:
       'services/api/src/modules/timesheets/timesheet-workflow.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   TIMESHEET_PAYROLL_EXPORTED: {
     eventKey: 'TIMESHEET_PAYROLL_EXPORTED',
     moduleKey: 'timesheet',
     entityType: 'timesheetPayrollHandoff',
-    status: 'PENDING',
+    status: 'WIRED',
     producer:
       'services/api/src/modules/timesheets/timesheet-workflow.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   TIMESHEET_APPROVAL_ESCALATION: {
     eventKey: 'TIMESHEET_APPROVAL_ESCALATION',
@@ -170,7 +173,7 @@ export const WORKFLOW_EVENTS = {
     status: 'PENDING',
     producer: 'services/api/src/modules/timesheets/timesheet-jobs.service.ts',
     pendingReason:
-      'Raised by a scheduled job sweep, not by a transition inside a transaction; needs a per-week-per-run transition id.',
+      'A scheduled sweep (timesheet-jobs.service.ts) that reads state and announces; it makes no domain write, so there is no transaction for an event to be atomic with. Making it durable means a per-week-per-run dedup identity, not a transaction seam.',
   },
   TIMESHEET_SUBMISSION_REMINDER: {
     eventKey: 'TIMESHEET_SUBMISSION_REMINDER',
@@ -179,39 +182,35 @@ export const WORKFLOW_EVENTS = {
     status: 'PENDING',
     producer: 'services/api/src/modules/timesheets/timesheet-jobs.service.ts',
     pendingReason:
-      'Raised by a scheduled job sweep, not by a transition inside a transaction; needs a per-week-per-run transition id.',
+      'A scheduled sweep (timesheet-jobs.service.ts) that reads state and announces; it makes no domain write, so there is no transaction for an event to be atomic with. Making it durable means a per-week-per-run dedup identity, not a transaction seam.',
   },
   ATTENDANCE_CORRECTION_SUBMITTED_APPROVER: {
     eventKey: 'attendance.correction.submitted.approver',
     moduleKey: 'attendance',
     entityType: 'attendanceCorrectionRequest',
-    status: 'PENDING',
+    status: 'WIRED',
     producer: 'services/api/src/modules/attendance/attendance.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   ATTENDANCE_CORRECTION_APPROVED_EMPLOYEE: {
     eventKey: 'attendance.correction.approved.employee',
     moduleKey: 'attendance',
     entityType: 'attendanceCorrectionRequest',
-    status: 'PENDING',
+    status: 'WIRED',
     producer: 'services/api/src/modules/attendance/attendance.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   ATTENDANCE_CORRECTION_REJECTED_EMPLOYEE: {
     eventKey: 'attendance.correction.rejected.employee',
     moduleKey: 'attendance',
     entityType: 'attendanceCorrectionRequest',
-    status: 'PENDING',
+    status: 'WIRED',
     producer: 'services/api/src/modules/attendance/attendance.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   ATTENDANCE_CORRECTION_CANCELLED_APPROVER: {
     eventKey: 'attendance.correction.cancelled.approver',
     moduleKey: 'attendance',
     entityType: 'attendanceCorrectionRequest',
-    status: 'PENDING',
+    status: 'WIRED',
     producer: 'services/api/src/modules/attendance/attendance.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   ATTENDANCE_CORRECTION_UPDATED_EMPLOYEE: {
     eventKey: 'attendance.correction.updated.employee',
@@ -219,7 +218,8 @@ export const WORKFLOW_EVENTS = {
     entityType: 'attendanceCorrectionRequest',
     status: 'PENDING',
     producer: 'services/api/src/modules/attendance/attendance.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
+    pendingReason:
+      'Raised after a manual attendance entry edit made by a single non-transactional repository call (updateAttendanceEntry) on the hot check-in/out path. There is no transaction to join; wrapping the write would restructure that path and needs its own attendance slice and regression run.',
   },
   ATTENDANCE_EXCEPTION_DETECTED_MANAGER: {
     eventKey: 'attendance.exception.detected.manager',
@@ -227,15 +227,15 @@ export const WORKFLOW_EVENTS = {
     entityType: 'attendanceRecord',
     status: 'PENDING',
     producer: 'services/api/src/modules/attendance/attendance.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
+    pendingReason:
+      'Raised from check-in, manual create and manual update, all single non-transactional repository writes, and up to twice for one entry with no stable transition identity (the same late check-in can be announced again by a later edit). Needs a per-entry-per-exception identity and a transaction around the attendance write path first.',
   },
   EMPLOYEE_DOCUMENT_UPLOADED_HR: {
     eventKey: 'employee.document.uploaded.hr',
     moduleKey: 'employee',
     entityType: 'employeeDocument',
-    status: 'PENDING',
+    status: 'WIRED',
     producer: 'services/api/src/modules/employees/employee-profiles.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
   EMPLOYEE_DOCUMENT_EXPIRING_EMPLOYEE: {
     eventKey: 'employee.document.expiring.employee',
@@ -244,15 +244,14 @@ export const WORKFLOW_EVENTS = {
     status: 'PENDING',
     producer: 'services/api/src/modules/employees/employee-profiles.service.ts',
     pendingReason:
-      'Raised by an expiry sweep, not by a transition inside a transaction.',
+      'Raised by an expiry sweep that reads state and announces; it makes no domain write, so there is no transaction for an event to be atomic with.',
   },
   ONBOARDING_TASK_ASSIGNED: {
     eventKey: 'employee.onboarding.task.assigned',
     moduleKey: 'employee',
     entityType: 'onboardingTask',
-    status: 'PENDING',
+    status: 'WIRED',
     producer: 'services/api/src/modules/onboarding/onboarding.service.ts',
-    pendingReason: PENDING_NOT_IN_TX,
   },
 } as const satisfies Record<string, WorkflowEventDefinition>;
 

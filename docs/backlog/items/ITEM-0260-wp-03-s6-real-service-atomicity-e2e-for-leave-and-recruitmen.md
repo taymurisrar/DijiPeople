@@ -3,15 +3,15 @@ ID: ITEM-0260
 aliases: [ITEM-0260]
 Title: WP-03.S6: real-service atomicity e2e for leave and recruitment workflow producers
 Type: TEST_GAP
-Status: READY
+Status: DONE
 Priority: P2
 Severity: LOW
 AffectedModules: [leave, recruitment, workflows]
 Source: ARCHITECT
 OwnerAgent: architect
-ArchitectDisposition: FIX_NOW
+ArchitectDisposition: DONE
 CreatedAt: 2026-12-19
-UpdatedAt: 2026-12-19
+UpdatedAt: 2026-12-20
 RelatedBug: 
 RelatedQA: 
 RelatedADR: 

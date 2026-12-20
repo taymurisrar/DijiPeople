@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { WorkflowActionType } from '@prisma/client';
 
+import { WorkflowsService } from './workflows.service';
 import {
   WORKFLOW_ACTION_REGISTRY,
   WORKFLOW_EVENTS,
@@ -65,13 +66,21 @@ const definitions = Object.entries(WORKFLOW_EVENTS) as Array<
   [string, WorkflowEventDefinition]
 >;
 const registeredKeys = new Set(definitions.map(([, d]) => d.eventKey));
+const wiredKeys = new Set(
+  definitions
+    .filter(([, d]) => d.status === 'WIRED')
+    .map(([, d]) => d.eventKey),
+);
 const producersEnqueueing = sources.filter((s) =>
   s.text.includes('enqueueWorkflowEventInTransaction('),
 );
 
 describe('workflow event registry', () => {
-  it('has unique event keys', () => {
-    expect(registeredKeys.size).toBe(definitions.length);
+  it('has a unique (event code, entity type) per entry', () => {
+    const pairs = new Set(
+      definitions.map(([, d]) => `${d.eventKey}|${d.entityType}`),
+    );
+    expect(pairs.size).toBe(definitions.length);
   });
 
   it('knows every event code a producer announces; none is a stray string', () => {
@@ -113,8 +122,11 @@ describe('workflow event registry', () => {
       if (!producer.text.includes('buildWiredWorkflowEvent(')) {
         problems.push(`${producer.path} does not use buildWiredWorkflowEvent`);
       }
+      // A file may still announce PENDING events with a spelled-out code.
       for (const key of literalEventKeys(producer.text)) {
-        problems.push(`${producer.path} spells the event code ${key}`);
+        if (wiredKeys.has(key)) {
+          problems.push(`${producer.path} spells the event code ${key}`);
+        }
       }
     }
     expect(problems).toEqual([]);
@@ -210,5 +222,56 @@ describe('workflow action registry', () => {
         expect(definition.transactionSafe).toBe(false);
       }
     }
+  });
+});
+
+describe('workflow authoring refuses unregistered actions', () => {
+  it('rejects an action type that has no registry entry', () => {
+    const buildActions = (
+      WorkflowsService.prototype as unknown as {
+        buildActions: (actions: Array<{ type: string }>) => unknown;
+      }
+    ).buildActions;
+
+    expect(() => {
+      buildActions.call({}, [{ type: 'RUN_SCRIPT' }]);
+    }).toThrow(/not a registered workflow action/);
+  });
+});
+
+describe('workflow event codes are a public contract', () => {
+  // Workflows authored by tenants are keyed on these codes. Renaming one orphans
+  // every workflow built against it, so a change here must be deliberate.
+  it('pins the event codes of the WIRED events', () => {
+    const wired = Object.values(WORKFLOW_EVENTS)
+      .filter((definition) => definition.status === 'WIRED')
+      .map((definition) => definition.eventKey)
+      .sort();
+    expect(wired).toEqual(
+      [
+        'CLAIM_APPROVAL_REQUESTED',
+        'CLAIM_APPROVED',
+        'CLAIM_REJECTED',
+        'LOAN_APPROVAL_REQUESTED',
+        'LOAN_APPROVED',
+        'LOAN_REJECTED',
+        'LOAN_SETTLED',
+        'TIMESHEET_APPROVAL_REQUEST',
+        'TIMESHEET_PAYROLL_EXPORTED',
+        'TIMESHEET_REJECTED',
+        'TIMESHEET_REJECTED',
+        'TIMESHEET_REOPENED',
+        'attendance.correction.approved.employee',
+        'attendance.correction.cancelled.approver',
+        'attendance.correction.rejected.employee',
+        'attendance.correction.submitted.approver',
+        'employee.document.uploaded.hr',
+        'employee.onboarding.task.assigned',
+        'leave.request.approved.employee',
+        'leave.request.rejected.employee',
+        'leave.request.submitted.approver',
+        'recruitment.application.stage.changed',
+      ].sort(),
+    );
   });
 });

@@ -41,5 +41,4 @@ block the stage move).
 
 - A transient outbox failure now fails the user's request in durable mode instead of silently
   dropping the event; the retry is safe because the transition id is stable.
-- Remaining PENDING producers (timesheets, attendance corrections, employee documents,
-  onboarding) are listed in the registry with their reason.
+- Converted since: attendance corrections, timesheets (returned, submitted, rejected, reopened, payroll exported), onboarding task assignment and employee document upload. Five events stay PENDING in the registry, each with a concrete reason (sweeps with no domain write, or no stable transaction seam).
