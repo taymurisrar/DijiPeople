@@ -479,6 +479,7 @@ export function DataTable<T>({
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
                 className="w-full bg-transparent text-xs outline-none"
               />
             </div>
@@ -510,7 +511,7 @@ export function DataTable<T>({
           <thead className="bg-surface-strong text-left text-muted">
             <tr>
               {enableSelection ? (
-                <th className="w-10 px-3 py-2">
+                <th scope="col" className="w-10 px-3 py-2">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
@@ -534,6 +535,16 @@ export function DataTable<T>({
                 return (
                   <th
                     key={column.key}
+                    scope="col"
+                    aria-sort={
+                      sort?.columnKey === column.key
+                        ? sort.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : column.sortable
+                          ? "none"
+                          : undefined
+                    }
                     style={
                       columnWidths[column.key]
                         ? {

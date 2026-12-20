@@ -7628,7 +7628,31 @@
  {
   "route": "services/api/src/modules/inbox/inbox.controller.ts#GET inbox",
   "module": "inbox",
-  "line": 28,
+  "line": 36,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/inbox/inbox.controller.ts#GET inbox/work",
+  "module": "inbox",
+  "line": 54,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/inbox/inbox.controller.ts#POST inbox/bulk",
+  "module": "inbox",
+  "line": 65,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard"
@@ -7640,7 +7664,7 @@
  {
   "route": "services/api/src/modules/inbox/inbox.controller.ts#GET inbox/:id",
   "module": "inbox",
-  "line": 38,
+  "line": 75,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard"
@@ -7652,7 +7676,7 @@
  {
   "route": "services/api/src/modules/inbox/inbox.controller.ts#POST inbox/:id/open",
   "module": "inbox",
-  "line": 45,
+  "line": 82,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard"
@@ -7664,7 +7688,7 @@
  {
   "route": "services/api/src/modules/inbox/inbox.controller.ts#PATCH inbox/:id",
   "module": "inbox",
-  "line": 52,
+  "line": 89,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard"

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime, formatTime } from "@/lib/formatting-context";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -745,7 +746,7 @@ export function TimesheetMONTHLYEditor({
                     {week.enteredHours.toFixed(2)} /{" "}
                     {week.requiredHours.toFixed(2)} h · due{" "}
                     {week.submissionDeadline
-                      ? new Date(week.submissionDeadline).toLocaleString()
+                      ? formatDateTime(week.submissionDeadline)
                       : "not configured"}
                   </p>
                 </div>
@@ -1395,9 +1396,10 @@ function clientId() {
     : `${Date.now()}-${Math.random()}`;
 }
 function shortDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
+  return new Date(value).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 function attendanceTime(value?: string | null) {
@@ -1405,13 +1407,10 @@ function attendanceTime(value?: string | null) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Not recorded"
-    : date.toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+    : formatTime(date);
 }
 function monthLabel(month: number, year: number) {
-  return `${new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, { month: "long" })} ${year}`;
+  return `${new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })} ${year}`;
 }
 function friendly(value: string) {
   return value

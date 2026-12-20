@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/formatting-context";
 import { getSessionUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSION_KEYS } from "@/lib/security-keys";
@@ -26,7 +27,7 @@ export default async function BusinessTripDetailPage({ params }: PageProps) {
               {trip.employee?.firstName} {trip.employee?.lastName} / {trip.destinationCity}, {trip.destinationCountry}
             </p>
             <p className="mt-2 text-sm text-muted">
-              {new Date(trip.startDate).toLocaleDateString()} - {new Date(trip.endDate).toLocaleDateString()}
+              {formatDate(trip.startDate)} - {formatDate(trip.endDate)}
             </p>
           </div>
           <BusinessTripActions

@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/formatting-context";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loading, PageHeader } from "../partner-overview";
@@ -44,7 +45,7 @@ export function PartnerContracts() {
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {label(item.contractType)} · Updated{" "}
-                {new Date(item.updatedAt).toLocaleDateString()}
+                {formatDate(item.updatedAt)}
               </p>
             </div>
             <span className="w-fit rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">

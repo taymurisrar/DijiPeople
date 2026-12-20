@@ -1,6 +1,9 @@
 import { AccessDeniedState } from "../_components/access-denied-state";
+import Link from "next/link";
 import { InboxTable } from "@/app/components/inbox/inbox-table";
-import type { InboxResponse } from "@/app/components/inbox/inbox-types";
+import type { InboxResponse, InboxWorkResponse } from "@/app/components/inbox/inbox-types";
+import { firstValue, pickQuery } from "@/app/components/inbox/inbox-query";
+import { InboxWorkTable } from "@/app/components/inbox/inbox-work-table";
 import { requireSessionUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { apiRequestJson } from "@/lib/server-api";
@@ -17,11 +20,45 @@ export default async function InboxPage({ searchParams }: InboxPageProps) {
   }
 
   const resolvedSearchParams = searchParams ? await searchParams : {};
+  const activeView = firstValue(resolvedSearchParams.view) ?? "all";
+
+  if (activeView === "work") {
+    // Only the parameters the work endpoint declares: it rejects unknown ones.
+    const workQuery = pickQuery(resolvedSearchParams, ["page", "pageSize", "kind", "unread"]);
+    const work = await apiRequestJson<InboxWorkResponse>(
+      `/inbox/work${workQuery ? `?${workQuery}` : ""}`,
+    );
+    return (
+      <InboxShell activeView={activeView}>
+        <InboxWorkTable response={work} />
+      </InboxShell>
+    );
+  }
+
   const query = buildQuery(resolvedSearchParams);
   const response = await apiRequestJson<InboxResponse>(
     `/inbox${query ? `?${query}` : ""}`,
   );
+  const bulk = {
+    read: hasPermission(user.permissionKeys, PERMISSION_KEYS.INBOX_MARK_READ),
+    dismiss: hasPermission(user.permissionKeys, PERMISSION_KEYS.INBOX_DISMISS),
+    archive: hasPermission(user.permissionKeys, PERMISSION_KEYS.INBOX_ARCHIVE),
+  };
 
+  return (
+    <InboxShell activeView={activeView}>
+      <InboxTable response={response} bulk={bulk} />
+    </InboxShell>
+  );
+}
+
+function InboxShell({
+  activeView,
+  children,
+}: {
+  activeView: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-6">
       <section>
@@ -35,15 +72,16 @@ export default async function InboxPage({ searchParams }: InboxPageProps) {
           Notifications, action-required alerts, and retained work history.
         </p>
       </section>
-      <InboxViewTabs />
-      <InboxTable response={response} />
+      <InboxViewTabs activeView={activeView} />
+      {children}
     </div>
   );
 }
 
-function InboxViewTabs() {
+function InboxViewTabs({ activeView }: { activeView: string }) {
   const views = [
     ["all", "All"],
+    ["work", "My work"],
     ["unread", "Unread"],
     ["action-required", "Action Required"],
     ["approvals", "Approvals"],
@@ -54,17 +92,22 @@ function InboxViewTabs() {
   ];
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <nav aria-label="Inbox views" className="flex flex-wrap gap-2">
       {views.map(([view, label]) => (
-        <a
-          className="rounded-xl border border-border bg-white px-3 py-2 text-sm font-medium text-foreground transition hover:border-accent/30 hover:text-accent"
+        <Link
+          aria-current={view === activeView ? "page" : undefined}
+          className={`rounded-xl border px-3 py-2 text-sm font-medium transition hover:border-accent/30 hover:text-accent ${
+            view === activeView
+              ? "border-accent/40 bg-accent-soft text-accent-strong"
+              : "border-border bg-white text-foreground"
+          }`}
           href={view === "all" ? "/inbox" : `/inbox?view=${view}`}
           key={view}
         >
           {label}
-        </a>
+        </Link>
       ))}
-    </div>
+    </nav>
   );
 }
 

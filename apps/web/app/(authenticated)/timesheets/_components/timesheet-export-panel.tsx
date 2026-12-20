@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/formatting-context";
 import type { ViewMetadata } from "@/lib/runtime/metadata-runtime.types";
 import {
   Check,
@@ -472,7 +473,7 @@ export function TimesheetExportActions({
                     </p>
                     <p className="truncate text-xs text-muted">
                       {item.rowCount} rows ·{" "}
-                      {new Date(item.requestedAt).toLocaleString()}
+                      {formatDateTime(item.requestedAt)}
                     </p>
                     {item.failureReason ? (
                       <p className="mt-1 text-xs text-danger">

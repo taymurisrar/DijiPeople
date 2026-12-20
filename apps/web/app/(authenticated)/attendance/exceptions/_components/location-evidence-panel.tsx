@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/formatting-context";
 import { useState } from "react";
 
 import { SectionCard } from "@/app/components/ui/section-card";
@@ -122,7 +123,7 @@ export function LocationEvidencePanel({
                   {row.action === "CHECK_IN" ? "Check-in" : "Check-out"}
                 </span>
                 <span className="text-sm text-muted">
-                  {new Date(row.capturedAt).toLocaleString()}
+                  {formatDateTime(row.capturedAt)}
                 </span>
                 <span className="text-xs text-muted">{row.captureSource}</span>
               </div>

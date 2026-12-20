@@ -1,3 +1,4 @@
+import { formatDate as formatTenantDate } from "@/lib/formatting-context";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -412,11 +413,7 @@ function formatDate(value?: string | null) {
     return "Not set";
   }
 
-  return date.toLocaleDateString(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return formatTenantDate(date);
 }
 
 function formatChecklistGroup(value?: string | null) {

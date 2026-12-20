@@ -30,10 +30,10 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 262 |
-| No next action | 262 |
+| No acceptance criteria | 268 |
+| No next action | 268 |
 | Aging — 7d / 30d / 90d | 247 / 228 / 146 |
-| Architecture and technical debt | 12 |
+| Architecture and technical debt | 13 |
 | Security gaps | 39 |
 | Database gaps | 20 |
 
@@ -128,7 +128,7 @@ Questions where the engineering is understood and the **product answer is**
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing**
 - [[BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa|BUG-4786]] — **Route blocker dialog offers no teams to any role below global administrator**
 - [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers**
-- [[ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and|ITEM-0258]] — **Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy**
+- [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] — **Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model**
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events**
 - [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] — **Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint**
 - [[ITEM-0223-decide-which-lifecycle-events-the-platform-must-emit-to-the-|ITEM-0223]] — **Decide which lifecycle events the platform must emit to the Events stream**
@@ -337,7 +337,7 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 262 |
+| Open total | 268 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 18 |

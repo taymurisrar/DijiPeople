@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/formatting-context";
 import { useEffect, useState } from "react";
 import { Loading, PageHeader } from "../partner-overview";
 type Contract = {
@@ -84,7 +85,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 function date(value?: string) {
-  return value ? new Date(value).toLocaleDateString() : "Not set";
+  return value ? formatDate(value) : "Not set";
 }
 function label(v: string) {
   return v

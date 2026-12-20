@@ -191,6 +191,10 @@ Questions where the engineering is understood and the **product answer**
 | [[BUG-4019-partner-record-polish-empty-application-card-clipped-subgrid|BUG-4019]] | Partner record polish: empty application card, clipped subgrid row actions, unfiltered commission lookups, raw ids on commission record | UX | LOW | FIXED | partners, super-admin, apps/admin | FIX_NOW |
 | [[BUG-4034-runtime-lists-rendered-the-definition-s-default-columns-then|BUG-4034]] | Runtime lists rendered the definition's default columns, then swapped to the saved view's columns (column flash on load) | UX | LOW | FIXED | app:admin | FIX_NOW |
 | [[BUG-4439-admin-dashboard-cards-fail-wcag-color-contrast-serious-in-th|BUG-4439]] | Admin dashboard cards fail WCAG color-contrast (serious) in the browser accessibility sweep | UX | LOW | FIXED | apps/admin | FIX_NOW |
+| [[ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s|ITEM-0261]] | DLP review shows a raw employee id instead of the employee's name | UX | LOW | READY | apps/web | PLAN_REQUIRED |
+| [[ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-|ITEM-0262]] | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
+| [[ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-|ITEM-0263]] | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
+| [[ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s|ITEM-0264]] | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 
 ## How to read this
 
