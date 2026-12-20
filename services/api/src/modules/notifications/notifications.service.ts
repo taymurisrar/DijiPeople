@@ -58,6 +58,7 @@ import {
 import { SecretEncryptionService } from '../../common/security/secret-encryption.service';
 import { NotificationsRepository } from './notifications.repository';
 import { WorkflowDispatchService } from '../workflows/workflow-dispatch.service';
+import type { WiredWorkflowEvent } from '../workflows/workflow-registry';
 import type {
   EmailDeliveryLogCreateInput,
   EmailProviderLookupInput,
@@ -1041,10 +1042,12 @@ export class NotificationsService {
    * changes nothing and `emit` dispatches after commit exactly as before. A
    * failure to write the event while durable propagates and rolls the producer
    * back: the caller asked for a guarantee and must not be told it has one.
+   * Only events registered WIRED in workflows/workflow-registry.ts type-check
+   * here, and a failure AFTER commit never undoes the producer.
    */
   async enqueueWorkflowEventInTransaction(
     tx: Prisma.TransactionClient,
-    input: WorkflowEmitInput,
+    input: WiredWorkflowEvent,
   ): Promise<boolean> {
     if (
       this.workflowDispatch.mode() !== 'durable' ||

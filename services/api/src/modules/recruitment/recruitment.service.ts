@@ -20,6 +20,10 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { StorageService } from '../../common/storage/storage.service';
 import { normalizeEmail } from '../../common/utils/email.util';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
 import { TenantSettingsResolverService } from '../tenant-settings/tenant-settings-resolver.service';
 import { ApplicationQueryDto } from './dto/application-query.dto';
 import {
@@ -1345,25 +1349,23 @@ export class RecruitmentService {
 
     const eventAtUtc = new Date().toISOString();
     let workflowEnqueued = false;
-    const stageEvent = (stageHistoryId: string) => ({
-      tenantId: currentUser.tenantId,
-      eventKey: 'recruitment.application.stage.changed',
-      moduleKey: 'recruitment',
-      actorUserId: currentUser.userId,
-      relatedEntityType: 'application',
-      relatedEntityId: applicationId,
-      // One stage move is one history row, however often it is announced.
-      transitionId: `stage:${stageHistoryId}`,
-      metadata: {
-        applicationId,
-        candidateId: application.candidateId,
-        jobOpeningId: application.jobOpeningId ?? null,
-        fromStage: application.stage,
-        toStage: dto.stage,
-        eventAtUtc,
-        targetUrl: `/recruitment/applications/${applicationId}`,
-      },
-    });
+    const stageEvent = (stageHistoryId: string) =>
+      buildWiredWorkflowEvent('RECRUITMENT_STAGE_CHANGED', {
+        tenantId: currentUser.tenantId,
+        actorUserId: currentUser.userId,
+        relatedEntityId: applicationId,
+        // One stage move is one history row, however often it is announced.
+        transitionId: workflowTransitionId('stage', stageHistoryId),
+        metadata: {
+          applicationId,
+          candidateId: application.candidateId,
+          jobOpeningId: application.jobOpeningId ?? null,
+          fromStage: application.stage,
+          toStage: dto.stage,
+          eventAtUtc,
+          targetUrl: `/recruitment/applications/${applicationId}`,
+        },
+      });
     let stageHistoryId: string | null = null;
     await this.prisma.$transaction(async (tx) => {
       await this.createApplicationHistorySnapshot({

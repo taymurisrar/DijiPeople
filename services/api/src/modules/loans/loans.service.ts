@@ -26,6 +26,10 @@ import { ApprovalsService } from '../approvals/approvals.service';
 import { ApprovalMatrixResolverService } from '../approvals/approval-matrix-resolver.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
+import {
   ApproveLoanDto,
   CreateEmployeeBankAccountDto,
   CreateBankDto,
@@ -487,6 +491,7 @@ export class LoansService {
     );
     const monthly = schedule[0]?.amount ?? approved;
     const approval = await this.findApprovalRequest(user.tenantId, id);
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       const approvalResult = await this.approvalsService.action(
         { user, approvalRequestId: approval.id, action: 'APPROVED' },
@@ -514,7 +519,7 @@ export class LoansService {
           },
         });
       }
-      return tx.loanRequest.update({
+      const activated = await tx.loanRequest.update({
         where: { id },
         data: {
           status: LoanRequestStatus.ACTIVE,
@@ -527,6 +532,18 @@ export class LoansService {
         },
         include: loanInclude,
       });
+      // WP-03.S6: the workflow event commits with the approval, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildLoanOutcomeEvent(
+            'LOAN_APPROVED',
+            user,
+            activated,
+            workflowTransitionId('approved', approval.id),
+          ),
+        );
+      return activated;
     });
     await this.audit(
       user,
@@ -539,19 +556,13 @@ export class LoansService {
     );
     if (updated.status === LoanRequestStatus.ACTIVE) {
       await this.notificationsService.emit({
-        tenantId: user.tenantId,
-        eventKey: 'LOAN_APPROVED',
-        moduleKey: 'loan',
-        actorUserId: user.userId,
-        relatedEntityType: 'loanRequest',
-        relatedEntityId: updated.id,
-        relatedRecordNumber: updated.requestNumber,
-        metadata: {
-          recipientUserIds: updated.employee.userId
-            ? [updated.employee.userId]
-            : [],
-          targetUrl: `/loans/${updated.id}`,
-        },
+        ...buildLoanOutcomeEvent(
+          'LOAN_APPROVED',
+          user,
+          updated,
+          workflowTransitionId('approved', approval.id),
+        ),
+        workflowEnqueued,
       });
     }
     return mapLoan(updated);
@@ -563,6 +574,7 @@ export class LoansService {
     if (loan.status !== LoanRequestStatus.SUBMITTED)
       throw new ConflictException('Only submitted loans can be rejected.');
     const approval = await this.findApprovalRequest(user.tenantId, id);
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.approvalsService.action(
         {
@@ -573,7 +585,7 @@ export class LoansService {
         },
         tx,
       );
-      return tx.loanRequest.update({
+      const rejected = await tx.loanRequest.update({
         where: { id },
         data: {
           status: LoanRequestStatus.REJECTED,
@@ -581,22 +593,28 @@ export class LoansService {
         },
         include: loanInclude,
       });
+      // WP-03.S6: the workflow event commits with the rejection, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildLoanOutcomeEvent(
+            'LOAN_REJECTED',
+            user,
+            rejected,
+            workflowTransitionId('rejected', approval.id),
+          ),
+        );
+      return rejected;
     });
     await this.audit(user, 'LOAN_REQUEST_REJECTED', id, loan, updated);
     await this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'LOAN_REJECTED',
-      moduleKey: 'loan',
-      actorUserId: user.userId,
-      relatedEntityType: 'loanRequest',
-      relatedEntityId: updated.id,
-      relatedRecordNumber: updated.requestNumber,
-      metadata: {
-        recipientUserIds: updated.employee.userId
-          ? [updated.employee.userId]
-          : [],
-        targetUrl: `/loans/${updated.id}`,
-      },
+      ...buildLoanOutcomeEvent(
+        'LOAN_REJECTED',
+        user,
+        updated,
+        workflowTransitionId('rejected', approval.id),
+      ),
+      workflowEnqueued,
     });
     return mapLoan(updated);
   }
@@ -627,12 +645,13 @@ export class LoansService {
         'This loan is included in a mutable payroll run. Lock or recalculate that run before early settlement.',
       );
     }
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.loanInstallment.updateMany({
         where: { loanRequestId: id, status: LoanInstallmentStatus.SCHEDULED },
         data: { status: LoanInstallmentStatus.WAIVED },
       });
-      return tx.loanRequest.update({
+      const settled = await tx.loanRequest.update({
         where: { id },
         data: {
           status: LoanRequestStatus.SETTLED,
@@ -641,8 +660,29 @@ export class LoansService {
         },
         include: loanInclude,
       });
+      // WP-03.S6: the workflow event commits with the settlement, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildLoanOutcomeEvent(
+            'LOAN_SETTLED',
+            user,
+            settled,
+            workflowTransitionId('settled', id),
+          ),
+        );
+      return settled;
     });
     await this.audit(user, 'LOAN_EARLY_SETTLED', id, loan, updated);
+    await this.notificationsService.emit({
+      ...buildLoanOutcomeEvent(
+        'LOAN_SETTLED',
+        user,
+        updated,
+        workflowTransitionId('settled', id),
+      ),
+      workflowEnqueued,
+    });
     return mapLoan(updated);
   }
 
@@ -1515,20 +1555,47 @@ function buildLoanSubmittedEvent(
   loan: { id: string; requestNumber: string; updatedAt: Date },
   route: Array<{ candidateUserIds?: string[] }>,
 ) {
-  return {
+  return buildWiredWorkflowEvent('LOAN_APPROVAL_REQUESTED', {
     tenantId: user.tenantId,
-    eventKey: 'LOAN_APPROVAL_REQUESTED',
-    moduleKey: 'loan',
     actorUserId: user.userId,
-    relatedEntityType: 'loanRequest',
     relatedEntityId: loan.id,
-    transitionId: `submitted:${new Date(loan.updatedAt).getTime()}`,
+    transitionId: workflowTransitionId('submitted', loan.updatedAt),
     relatedRecordNumber: loan.requestNumber,
     metadata: {
       approvalAssigneeUserIds: route[0]?.candidateUserIds ?? [],
       targetUrl: `/loans/${loan.id}`,
     },
-  };
+  });
+}
+
+/**
+ * The outcome events (approved, rejected, settled) tell the employee. Built once
+ * so the event written inside the decision's transaction and the one announced
+ * after it are the same event. The transition id is the approval request (one
+ * final decision per loan) or the loan itself (one settlement per loan), so a
+ * retried request cannot raise the event twice.
+ */
+function buildLoanOutcomeEvent(
+  id: 'LOAN_APPROVED' | 'LOAN_REJECTED' | 'LOAN_SETTLED',
+  user: AuthenticatedUser,
+  loan: {
+    id: string;
+    requestNumber: string;
+    employee: { userId: string | null };
+  },
+  transitionId: string,
+) {
+  return buildWiredWorkflowEvent(id, {
+    tenantId: user.tenantId,
+    actorUserId: user.userId,
+    relatedEntityId: loan.id,
+    transitionId,
+    relatedRecordNumber: loan.requestNumber,
+    metadata: {
+      recipientUserIds: loan.employee.userId ? [loan.employee.userId] : [],
+      targetUrl: `/loans/${loan.id}`,
+    },
+  });
 }
 function mapLoan<
   T extends {

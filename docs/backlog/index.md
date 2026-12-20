@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**869 records** — 605 bugs under [`docs/bugs/`](../bugs/), 264 non-bug items under [`items/`](items/).
+**870 records** — 605 bugs under [`docs/bugs/`](../bugs/), 265 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -17,7 +17,7 @@ see [`README.md`](README.md) for why.
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 18 |
-| Completed / closed | 451 |
+| Completed / closed | 452 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **52** |
 | **Awaiting Architect triage** | **5** |
@@ -68,7 +68,7 @@ see [`README.md`](README.md) for why.
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 5 |
 | READY | 41 |
-| DONE | 129 |
+| DONE | 130 |
 
 ## All records
 
@@ -780,6 +780,7 @@ see [`README.md`](README.md) for why.
 | [ITEM-0237](../../docs/backlog/items/ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo.md) | Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers | PERFORMANCE | LOW | P2 | PRODUCT_DECISION | outbox, data-management | PRODUCT_DECISION |
 | [ITEM-0258](../../docs/backlog/items/ITEM-0258-retainer-setup-and-employee-skills-have-no-tenant-screen-and.md) | Retainer setup and employee skills have no tenant screen, and retainer setup has no web proxy | PRODUCT_DECISION | LOW | P2 | DONE | app:web | DONE |
 | [ITEM-0259](../../docs/backlog/items/ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont.md) | Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model | PRODUCT_DECISION | LOW | P2 | PRODUCT_DECISION | — | PRODUCT_DECISION |
+| [ITEM-0260](../../docs/backlog/items/ITEM-0260-wp-03-s6-real-service-atomicity-e2e-for-leave-and-recruitmen.md) | WP-03.S6: real-service atomicity e2e for leave and recruitment workflow producers | TEST_GAP | LOW | P2 | DONE | leave, recruitment, workflows | DONE |
 | [BUG-0018](../../docs/bugs/BUG-0018-bulk-lead-delete-is-unreachable-for-every-role.md) | Bulk lead delete is unreachable for every role, including SUPER_ADMIN | AUTHORIZATION | LOW | P3 | VERIFIED | api:platform-auth, api:super-admin | DONE |
 | [BUG-0023](../../docs/bugs/BUG-0023-testing-architecture-context-claims-two-e2e-specs-do-not-exist.md) | The testing-architecture context claims two e2e specs do not exist | DOCUMENTATION | LOW | P3 | VERIFIED | .agent/context | DONE |
 | [BUG-0024](../../docs/bugs/BUG-0024-start-onboarding-api-and-proxy-have-no-caller.md) | The start-onboarding API endpoint and its proxy have no caller | BUG | LOW | P3 | VERIFIED | apps/admin, api:super-admin | DONE |

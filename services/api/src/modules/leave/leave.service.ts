@@ -59,6 +59,10 @@ import { UpdateLeaveTypeDto } from './dto/update-leave-type.dto';
 import { LeaveRepository, LeaveRequestWithRelations } from './leave.repository';
 import { ApprovalMatrixResolverService } from '../approvals/approval-matrix-resolver.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
 
 const ApprovalModes = {
   ANY_ONE: 'ANY_ONE',
@@ -829,15 +833,12 @@ export class LeaveService {
       return null;
     }
 
-    return {
+    return buildWiredWorkflowEvent('LEAVE_SUBMITTED_APPROVER', {
       tenantId: currentUser.tenantId,
-      eventKey: 'leave.request.submitted.approver',
-      moduleKey: 'leave',
       actorUserId: currentUser.userId,
-      relatedEntityType: 'leaveRequest',
       relatedEntityId: leaveRequest.id,
       // One submission is one transition, however often it is announced.
-      transitionId: `submitted:${new Date(leaveRequest.updatedAt).getTime()}`,
+      transitionId: workflowTransitionId('submitted', leaveRequest.updatedAt),
       relatedRecordNumber: leaveRequest.id,
       metadata: {
         employeeName: `${leaveRequest.employee.firstName} ${leaveRequest.employee.lastName}`,
@@ -845,7 +846,7 @@ export class LeaveService {
         approvalAssigneeUserIds: recipientUserIds,
         targetUrl: `/leaves/${leaveRequest.id}`,
       },
-    };
+    });
   }
 
   async listMyLeaveRequests(
@@ -1991,25 +1992,24 @@ export class LeaveService {
     action: 'approve' | 'reject',
     decidedAt: Date,
   ) {
-    return {
-      tenantId: currentUser.tenantId,
-      eventKey:
-        action === 'approve'
-          ? 'leave.request.approved.employee'
-          : 'leave.request.rejected.employee',
-      moduleKey: 'leave',
-      actorUserId: currentUser.userId,
-      relatedEntityType: 'leaveRequest',
-      relatedEntityId: request.id,
-      relatedRecordNumber: request.id,
-      // The decision and the instant it was taken identify the transition.
-      transitionId: `${action}:${decidedAt.getTime()}`,
-      metadata: {
-        employeeName: `${request.employee.firstName} ${request.employee.lastName}`,
-        leaveTypeName: request.leaveType.name,
-        targetUrl: `/leaves/${request.id}`,
+    return buildWiredWorkflowEvent(
+      action === 'approve'
+        ? 'LEAVE_APPROVED_EMPLOYEE'
+        : 'LEAVE_REJECTED_EMPLOYEE',
+      {
+        tenantId: currentUser.tenantId,
+        actorUserId: currentUser.userId,
+        relatedEntityId: request.id,
+        relatedRecordNumber: request.id,
+        // The decision and the instant it was taken identify the transition.
+        transitionId: workflowTransitionId(action, decidedAt),
+        metadata: {
+          employeeName: `${request.employee.firstName} ${request.employee.lastName}`,
+          leaveTypeName: request.leaveType.name,
+          targetUrl: `/leaves/${request.id}`,
+        },
       },
-    };
+    );
   }
 
   private async syncGenericLeaveApproval(

@@ -15,6 +15,10 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { OrganizationRepository } from '../organization/organization.repository';
 import { RecruitmentRepository } from '../recruitment/recruitment.repository';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
 import { UsersRepository } from '../users/users.repository';
 import {
   EMPLOYEE_DRAFT_LIFECYCLE,
@@ -343,6 +347,8 @@ export class OnboardingService {
 
     const onboardingOwnerUserId = dto.ownerUserId ?? currentUser.userId;
 
+    let workflowEnqueued = false;
+    const assignedTransitions = new Map<string, string>();
     const onboardingId = await this.prisma.$transaction(async (tx) => {
       const onboarding = await this.onboardingRepository.createOnboarding(
         {
@@ -420,6 +426,40 @@ export class OnboardingService {
         );
       }
 
+      // WP-03.S6: one workflow event per assigned task, committed with the
+      // onboarding that created the tasks, or not at all.
+      const assignedTasks = await tx.onboardingTask.findMany({
+        where: {
+          tenantId: currentUser.tenantId,
+          employeeOnboardingId: onboarding.id,
+          assignedUserId: { not: null },
+        },
+        select: {
+          id: true,
+          title: true,
+          assignedUserId: true,
+          updatedAt: true,
+        },
+        orderBy: { sortOrder: 'asc' },
+      });
+      for (const task of assignedTasks) {
+        const transitionId = workflowTransitionId(
+          'assigned',
+          `${task.id}:${task.updatedAt.getTime()}`,
+        );
+        assignedTransitions.set(task.id, transitionId);
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            this.buildTaskAssignedEvent(
+              currentUser,
+              onboarding,
+              task,
+              transitionId,
+            ),
+          );
+      }
+
       return onboarding.id;
     });
 
@@ -427,7 +467,12 @@ export class OnboardingService {
       currentUser.tenantId,
       onboardingId,
     );
-    await this.emitAssignedTaskNotifications(currentUser, onboarding);
+    await this.emitAssignedTaskNotifications(
+      currentUser,
+      onboarding,
+      assignedTransitions,
+      workflowEnqueued,
+    );
     return onboarding;
   }
 
@@ -482,30 +527,69 @@ export class OnboardingService {
           : task.completedAt;
 
     const previousAssignedUserId = task.assignedUserId;
-
-    await this.onboardingRepository.updateTask(
-      currentUser.tenantId,
-      onboardingId,
-      taskId,
-      {
-        ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
-        ...(dto.description !== undefined
-          ? { description: dto.description?.trim() ?? null }
-          : {}),
-        ...(dto.assignedUserId !== undefined
-          ? { assignedUserId: dto.assignedUserId ?? null }
-          : {}),
-        ...(dto.dueDate !== undefined
-          ? { dueDate: dto.dueDate ? new Date(dto.dueDate) : null }
-          : {}),
-        ...(dto.status !== undefined ? { status: dto.status } : {}),
-        ...(dto.notes !== undefined
-          ? { notes: dto.notes?.trim() ?? null }
-          : {}),
-        completedAt,
-        updatedById: currentUser.userId,
-      },
+    const assignmentChanged = Boolean(
+      dto.assignedUserId && dto.assignedUserId !== previousAssignedUserId,
     );
+    let workflowEnqueued = false;
+    let assignedTransitionId: string | null = null;
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.onboardingRepository.updateTask(
+        currentUser.tenantId,
+        onboardingId,
+        taskId,
+        {
+          ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+          ...(dto.description !== undefined
+            ? { description: dto.description?.trim() ?? null }
+            : {}),
+          ...(dto.assignedUserId !== undefined
+            ? { assignedUserId: dto.assignedUserId ?? null }
+            : {}),
+          ...(dto.dueDate !== undefined
+            ? { dueDate: dto.dueDate ? new Date(dto.dueDate) : null }
+            : {}),
+          ...(dto.status !== undefined ? { status: dto.status } : {}),
+          ...(dto.notes !== undefined
+            ? { notes: dto.notes?.trim() ?? null }
+            : {}),
+          completedAt,
+          updatedById: currentUser.userId,
+        },
+        tx,
+      );
+
+      // WP-03.S6: the workflow event commits with the assignment, or not at all.
+      if (assignmentChanged) {
+        const assigned = await tx.onboardingTask.findFirstOrThrow({
+          where: {
+            id: taskId,
+            tenantId: currentUser.tenantId,
+            employeeOnboardingId: onboardingId,
+          },
+          select: {
+            id: true,
+            title: true,
+            assignedUserId: true,
+            updatedAt: true,
+          },
+        });
+        assignedTransitionId = workflowTransitionId(
+          'assigned',
+          `${assigned.id}:${assigned.updatedAt.getTime()}`,
+        );
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            this.buildTaskAssignedEvent(
+              currentUser,
+              existingOnboarding,
+              assigned,
+              assignedTransitionId,
+            ),
+          );
+      }
+    });
 
     const refreshed = await this.onboardingRepository.findOnboardingById(
       currentUser.tenantId,
@@ -529,13 +613,15 @@ export class OnboardingService {
       onboardingId,
     );
 
-    if (dto.assignedUserId && dto.assignedUserId !== previousAssignedUserId) {
+    if (assignmentChanged && assignedTransitionId) {
       const assignedTask = onboarding.tasks.find((item) => item.id === taskId);
       if (assignedTask) {
         await this.emitOnboardingTaskAssignedNotification(
           currentUser,
           onboarding,
           assignedTask,
+          assignedTransitionId,
+          workflowEnqueued,
         );
       }
     }
@@ -546,13 +632,18 @@ export class OnboardingService {
   private async emitAssignedTaskNotifications(
     currentUser: AuthenticatedUser,
     onboarding: ReturnType<OnboardingService['mapOnboarding']>,
+    transitions: Map<string, string>,
+    workflowEnqueued: boolean,
   ) {
     for (const task of onboarding.tasks) {
-      if (!task.assignedUserId) continue;
+      const transitionId = transitions.get(task.id);
+      if (!task.assignedUserId || !transitionId) continue;
       await this.emitOnboardingTaskAssignedNotification(
         currentUser,
         onboarding,
         task,
+        transitionId,
+        workflowEnqueued,
       );
     }
   }
@@ -561,16 +652,35 @@ export class OnboardingService {
     currentUser: AuthenticatedUser,
     onboarding: ReturnType<OnboardingService['mapOnboarding']>,
     task: ReturnType<OnboardingService['mapOnboarding']>['tasks'][number],
+    transitionId: string,
+    workflowEnqueued: boolean,
   ) {
     if (!task.assignedUserId) return null;
 
     return this.notificationsService.emit({
+      ...this.buildTaskAssignedEvent(
+        currentUser,
+        onboarding,
+        task,
+        transitionId,
+      ),
+      workflowEnqueued,
+    });
+  }
+
+  private buildTaskAssignedEvent(
+    currentUser: AuthenticatedUser,
+    onboarding: { id: string; title: string },
+    task: { id: string; title: string; assignedUserId: string | null },
+    transitionId: string,
+  ) {
+    return buildWiredWorkflowEvent('ONBOARDING_TASK_ASSIGNED', {
       tenantId: currentUser.tenantId,
-      eventKey: 'employee.onboarding.task.assigned',
-      moduleKey: 'employee',
       actorUserId: currentUser.userId,
-      relatedEntityType: 'onboardingTask',
       relatedEntityId: task.id,
+      // A task is assigned at an instant; the row's updatedAt after the write
+      // identifies that assignment, so re-assigning later is a new event.
+      transitionId,
       relatedRecordNumber: task.title,
       metadata: {
         recipientUserId: task.assignedUserId,

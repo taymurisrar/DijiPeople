@@ -13,7 +13,7 @@
 | Blocked | 4 |
 | Awaiting a product decision | 18 |
 | Deferred | 128 |
-| Completed | 451 |
+| Completed | 452 |
 | Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
@@ -940,6 +940,7 @@
 - [[ADR-0032-work-management-entitlement-tiers|ADR-0032 - Work management entitlement tiers]]
 - [[ADR-0033-project-costs-privilege|ADR-0033 - Project labor cost is its own privilege, separate from labor rates]]
 - [[ADR-0034-project-lifecycle-privilege|ADR-0034 - Project lifecycle is a narrow, project-scoped privilege]]
+- [[ADR-0035-durable-workflow-enqueue-is-atomic|ADR-0035 - Durable workflow enqueue is atomic with the domain transaction]]
 - [[decision-a-bug-record-is-its-own-backlog-item|Decision — A bug record **is** its own backlog item]]
 - [[decision-ci-verdict-gates-shared-merges|Decision — A shared-target merge requires a read CI verdict on the exact SHA]]
 - [[decision-platform-admin-is-a-separate-identity|Decision — Platform admin is a separate identity, not an elevated tenant user]]
@@ -950,14 +951,14 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 605 |
-| Backlog items | 264 |
+| Backlog items | 265 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |
 | Release records | 10 |
 | Module notes | 32 |
 | Architecture notes | 22 |
-| Decision notes (ADR + generated) | 38 |
+| Decision notes (ADR + generated) | 39 |
 | Implementation records | 7 |
 
 **Awaiting Architect triage: 5.** A record nobody has

@@ -32,6 +32,10 @@ import { AuditService } from '../audit/audit.service';
 import { DocumentsRepository } from '../documents/documents.repository';
 import { EmailService } from '../notifications/email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
 import { EMPLOYEE_DTO_COLUMN_ALIASES } from './employees.service';
 import { FieldAccessService } from '../tenant-settings/field-access.service';
 import { TenantSettingsResolverService } from '../tenant-settings/tenant-settings-resolver.service';
@@ -1262,6 +1266,31 @@ export class EmployeeProfilesService {
       segments: [employeeId, 'documents'],
     });
 
+    let workflowEnqueued = false;
+    // The stored file is written before the transaction and is not part of it:
+    // a rollback (including a failed enqueue) leaves that file orphaned, exactly
+    // as any other failure of this transaction already does.
+    const buildUploadedEvent = (document: {
+      id: string;
+      title: string | null;
+      originalFileName: string;
+    }) =>
+      buildWiredWorkflowEvent('EMPLOYEE_DOCUMENT_UPLOADED_HR', {
+        tenantId: currentUser.tenantId,
+        actorUserId: currentUser.userId,
+        relatedEntityId: document.id,
+        // A document row is uploaded once.
+        transitionId: workflowTransitionId('uploaded', document.id),
+        relatedRecordNumber: document.title ?? document.originalFileName,
+        metadata: {
+          employeeId,
+          employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+          documentId: document.id,
+          documentName: document.title ?? document.originalFileName,
+          eventAtUtc: new Date().toISOString(),
+          targetUrl: `/employees/${employeeId}?documentId=${encodeURIComponent(document.id)}`,
+        },
+      });
     const document = await this.prisma.$transaction(async (tx) => {
       const document = await this.documentsRepository.createDocument(
         {
@@ -1300,25 +1329,18 @@ export class EmployeeProfilesService {
         tx,
       );
 
+      // WP-03.S6: the workflow event commits with the document row, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildUploadedEvent(document),
+        );
       return document;
     });
 
     await this.notificationsService.emit({
-      tenantId: currentUser.tenantId,
-      eventKey: 'employee.document.uploaded.hr',
-      moduleKey: 'employee',
-      actorUserId: currentUser.userId,
-      relatedEntityType: 'employeeDocument',
-      relatedEntityId: document.id,
-      relatedRecordNumber: document.title ?? document.originalFileName,
-      metadata: {
-        employeeId,
-        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
-        documentId: document.id,
-        documentName: document.title ?? document.originalFileName,
-        eventAtUtc: new Date().toISOString(),
-        targetUrl: `/employees/${employeeId}?documentId=${encodeURIComponent(document.id)}`,
-      },
+      ...buildUploadedEvent(document),
+      workflowEnqueued,
     });
 
     return document;

@@ -5,10 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 import { EmailService } from '../src/modules/notifications/email/email.service';
+import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import {
-  NotificationsService,
-  type WorkflowEmitInput,
-} from '../src/modules/notifications/notifications.service';
+  buildWiredWorkflowEvent,
+  type WiredWorkflowEventId,
+} from '../src/modules/workflows/workflow-registry';
 import { DbFixtures, describeWithDatabase } from './helpers/db-fixtures';
 import { HttpActors } from './helpers/http-actors';
 
@@ -40,22 +41,28 @@ describeWithDatabase()(
     let organizationId: string;
     let originalName: string;
     const suffix = randomUUID().slice(0, 6);
-    const eventKey = 'LOAN_APPROVAL_REQUESTED';
+    const eventIds: Record<
+      'leave' | 'loan' | 'claim' | 'recruitment',
+      WiredWorkflowEventId
+    > = {
+      leave: 'LEAVE_SUBMITTED_APPROVER',
+      loan: 'LOAN_APPROVAL_REQUESTED',
+      claim: 'CLAIM_APPROVAL_REQUESTED',
+      recruitment: 'RECRUITMENT_STAGE_CHANGED',
+    };
 
     /** One event per producer shape, each with its own stable transition id. */
     const eventFor = (
       producer: 'leave' | 'loan' | 'claim' | 'recruitment',
       transitionId: string,
-    ): WorkflowEmitInput => ({
-      tenantId,
-      eventKey,
-      moduleKey: producer,
-      actorUserId: null,
-      relatedEntityType: `${producer}Record`,
-      relatedEntityId: `${producer}-${suffix}`,
-      transitionId,
-      metadata: {},
-    });
+    ) =>
+      buildWiredWorkflowEvent(eventIds[producer], {
+        tenantId,
+        actorUserId: null,
+        relatedEntityId: `${producer}-${suffix}`,
+        transitionId,
+        metadata: {},
+      });
 
     const eventCount = () =>
       prisma.outboxEvent.count({
@@ -197,10 +204,10 @@ describeWithDatabase()(
 
     it('a transition with no stable id is not enqueued (it runs inline, never under an invented identity)', async () => {
       const enqueued = await prisma.$transaction((tx) =>
-        notifications.enqueueWorkflowEventInTransaction(tx, {
-          ...eventFor('claim', ''),
-          transitionId: null,
-        }),
+        notifications.enqueueWorkflowEventInTransaction(
+          tx,
+          eventFor('claim', '  '),
+        ),
       );
       expect(enqueued).toBe(false);
       expect(await eventCount()).toBe(0);

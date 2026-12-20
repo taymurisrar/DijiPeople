@@ -529,6 +529,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'LOAN_SETTLED',
+    name: 'Loan settled early',
+    description:
+      'Sent when an active loan is settled early and its remaining installments are waived. Workflows can be authored against it.',
+    category: NotificationEventCategory.PAYROLL,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'REPORT_SCHEDULE_DELIVERY',
     name: 'Scheduled report delivery',
     description:

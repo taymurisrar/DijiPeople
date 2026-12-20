@@ -109,6 +109,7 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   LOAN_APPROVAL_REQUESTED: viaRule('loan'),
   LOAN_APPROVED: viaRule('loan'),
   LOAN_REJECTED: viaRule('loan'),
+  LOAN_SETTLED: viaRule('loan'),
 };
 
 /*
