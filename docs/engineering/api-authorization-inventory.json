@@ -5772,6 +5772,42 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/customization/industry-wizard/industry-wizard.controller.ts#GET industry-wizard/catalog",
+  "module": "customization",
+  "line": 31,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/customization/industry-wizard/industry-wizard.controller.ts#POST industry-wizard/preview",
+  "module": "customization",
+  "line": 38,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/customization/industry-wizard/industry-wizard.controller.ts#POST industry-wizard/apply",
+  "module": "customization",
+  "line": 48,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/customization/package-alm.controller.ts#GET customization/publishers",
   "module": "customization",
   "line": 56,

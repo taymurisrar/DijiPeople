@@ -158,18 +158,18 @@ describe("the Starter leaks BUG-1952 recorded", () => {
   });
 
   /*
-   * Apps & Modules holds exactly Recruitment and Desktop Agent, and Starter
-   * sells neither, so the whole group collapses while General Setup survives on
-   * its other groups.
+   * Apps & Modules holds Recruitment and Desktop Agent, and Starter sells
+   * neither, so the group collapses to the two core pages: Subscription and the
+   * Industry Setup wizard (WP-25.S1), which is for every plan.
    */
-  it("empties Apps & Modules down to Subscription, which survives", () => {
+  it("empties Apps & Modules down to the core pages, which survive", () => {
     const modules = starterCategories()
       .find((category) => category.key === "general-setup")
       ?.groups.find((group) => group.key === "modules");
 
     const keys = modules?.items.map((item) => item.key) ?? [];
 
-    expect(keys).toEqual(["subscription"]);
+    expect(keys).toEqual(["subscription", "industry-setup"]);
   });
 
   /*
@@ -347,13 +347,14 @@ describe("every shipped plan resolves to the right shape", () => {
     const enterprise = shapeOf(ENTERPRISE);
 
     /* Work Profiles and Daily Updates are work-management pages (ADR-0032), so -2 below Growth. */
-    expect(none.items).toBe(35);
+    /* +1: Industry Setup (WP-25.S1) is core on every plan. */
+    expect(none.items).toBe(36);
     /* +1 each from TASK-0036's Document Types page (Documents entitlement). */
     /* +1: Import & Export (data-import-export) is now on Starter. */
-    expect(starter.items).toBe(56);
+    expect(starter.items).toBe(57);
     /* Growth no longer sells the desktop agent: -2 (agent, app downloads). */
-    expect(growth.items).toBe(67);
-    expect(enterprise.items).toBe(90);
+    expect(growth.items).toBe(68);
+    expect(enterprise.items).toBe(91);
 
     expect(none.categories).toBe(7);
     expect(starter.categories).toBe(8);

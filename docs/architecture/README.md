@@ -22,6 +22,7 @@ so rather than guessing.
 | [`mfa.md`](mfa.md) | TOTP multi-factor authentication (ADR-0019): setup, login challenge, recovery codes, admin reset, platform lockout, audit, rate limits |
 | [`partners.md`](partners.md) | The partner program: `PartnerType` vs `PartnershipModel`, lifecycle, duplicate detection, audit, lead/customer attribution, deletion rules |
 | [`agreements.md`](agreements.md) | Agreement types and families, ADR-0020 contextual placeholders, template authoring, generation, signing evidence, source guards, the 30-scenario matrix |
+| [`industry-setup-wizard.md`](industry-setup-wizard.md) | The industry and work-profile setup wizard (WP-25.S1): packs, preview-then-apply, plan ceiling, idempotence and customisation rules |
 | [`monitoring.md`](monitoring.md) | Health overview, grouped/correlated errors, redaction, the platform audit trail, and the debugging workflow |
 
 ## Pre-existing design contracts

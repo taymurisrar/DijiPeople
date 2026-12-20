@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 569** · automated: 477 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 570** · automated: 478 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -491,6 +491,7 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-SETTINGS-036](../../../docs/qa/scenarios/QA-SETTINGS-036-a-lookup-to-business-units-payroll-calendars-or-payroll-peri.md) | A lookup to business units, payroll calendars or payroll periods lists and searches its records | settings | E2E | MEDIUM | AUTOMATED | `services/api/test/lookup-paging.e2e-spec.ts` | BUG-3800 | REG-641 |
 | [QA-SETTINGS-037](../../../docs/qa/scenarios/QA-SETTINGS-037-claims-is-reachable-from-the-sidebar-for-each-kind-of-user.md) | Claims is reachable from the sidebar for each kind of user | settings | UNIT | MEDIUM | AUTOMATED | `apps/web/app/(authenticated)/_components/navigation.spec.ts` | BUG-3830 | REG-643 |
 | [QA-SETTINGS-038](../../../docs/qa/scenarios/QA-SETTINGS-038-customization-tiles-follow-page-permissions-not-roles.md) | Customization tiles follow page permissions, not roles | settings | UNIT | HIGH | AUTOMATED | `apps/web/app/(authenticated)/settings/_lib/customization-navigation-access.spec.ts` | BUG-3843 | REG-644 |
+| [QA-SETTINGS-039](../../../docs/qa/scenarios/QA-SETTINGS-039-industry-setup-previews-a-diff-applies-within-the-plan-and-n.md) | Industry setup previews a diff, applies within the plan and never overwrites customisation | settings | E2E | HIGH | AUTOMATED | `e2e/tests/flow-wp25-industry-setup.spec.ts` | — | — |
 | [QA-TENANT-001](../../../docs/qa/scenarios/QA-TENANT-001-the-two-tenant-isolation-pattern-scoped-read-and-scoped-writ.md) | The two-tenant isolation pattern: scoped read and scoped write | tenant-isolation | SECURITY | CRITICAL | AUTOMATED | `services/api/test/tenant-isolation-pattern.e2e-spec.ts` | — | — |
 | [QA-TENANT-002](../../../docs/qa/scenarios/QA-TENANT-002-a-support-role-cannot-read-another-tenant-s-error-logs.md) | A support role cannot read another tenant's error logs | tenant-isolation | UNIT | CRITICAL | AUTOMATED | `services/api/src/modules/error-logs/error-logs.service.spec.ts` | BUG-0005 | REG-005 |
 | [QA-TENANT-003](../../../docs/qa/scenarios/QA-TENANT-003-attendance-integration-credentials-never-cross-a-tenant-boun.md) | Attendance-integration credentials never cross a tenant boundary | tenant-isolation | E2E | CRITICAL | AUTOMATED | `services/api/test/attendance-integrations-isolation.e2e-spec.ts` | — | — |

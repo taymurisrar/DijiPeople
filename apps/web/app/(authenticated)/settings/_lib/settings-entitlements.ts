@@ -90,6 +90,8 @@ export const SETTINGS_ITEM_ENTITLEMENTS: Record<string, SettingsEntitlement> = {
   "holiday-calendars": SETTINGS_CORE,
   shifts: SETTINGS_CORE,
   "work-schedules": SETTINGS_CORE,
+  /* The wizard is for every plan; it only ever enables modules the plan includes. */
+  "industry-setup": SETTINGS_CORE,
   "work-profiles": FEATURE_KEYS.WORK_MANAGEMENT,
   "daily-updates": FEATURE_KEYS.WORK_MANAGEMENT,
   attendance: FEATURE_KEYS.ATTENDANCE,

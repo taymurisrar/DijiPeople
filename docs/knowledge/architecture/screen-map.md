@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**398 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**399 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-290 screens, 36 runtime-driven.
+291 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -213,6 +213,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/desktop-agent` | `apps/web/app/(authenticated)/settings/desktop-agent/page.tsx` | _bespoke_ | — |
 | `/settings/features` | `apps/web/app/(authenticated)/settings/features/page.tsx` | _bespoke_ | — |
 | `/settings/holiday-calendars/manage` | `apps/web/app/(authenticated)/settings/holiday-calendars/manage/page.tsx` | _bespoke_ | — |
+| `/settings/industry-setup` | `apps/web/app/(authenticated)/settings/industry-setup/page.tsx` | _bespoke_ | — |
 | `/settings/integrations/attendance` | `apps/web/app/(authenticated)/settings/integrations/attendance/page.tsx` | _bespoke_ | — |
 | `/settings/integrations/attendance/devices` | `apps/web/app/(authenticated)/settings/integrations/attendance/devices/page.tsx` | _bespoke_ | — |
 | `/settings/integrations/attendance/devices/[id]` | `apps/web/app/(authenticated)/settings/integrations/attendance/devices/[id]/page.tsx` | _bespoke_ | — |

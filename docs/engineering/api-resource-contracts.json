@@ -1102,6 +1102,15 @@
       "classifiedBy": "init-heuristic (review me)"
     },
     {
+      "controller": "services/api/src/modules/customization/industry-wizard/industry-wizard.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "The wizard is a preview-then-apply action over existing configuration; it never removes tenant configuration, so there is nothing to delete."
+      },
+      "classifiedBy": "DP-MASTER WP-25.S1"
+    },
+    {
       "controller": "services/api/src/modules/work-profiles/work-profiles.controller.ts",
       "type": "action",
       "requires": [],

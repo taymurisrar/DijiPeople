@@ -1122,6 +1122,16 @@ export const settingsNavGroups = [
         ],
       },
       {
+        key: "industry-setup",
+        href: "/settings/industry-setup",
+        label: "Industry Setup",
+        description:
+          "Choose your industry and work profiles, and switch on the modules your plan includes.",
+        icon: "clipboard-list",
+        keywords: ["industry", "setup", "wizard", "work profiles", "modules"],
+        requiredAnyPermissions: [NAV_PERMISSION_KEYS.SETTINGS_READ],
+      },
+      {
         key: "desktop-agent",
         href: "/settings/desktop-agent",
         label: "Desktop Agent",

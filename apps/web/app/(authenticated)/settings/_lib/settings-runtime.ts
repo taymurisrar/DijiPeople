@@ -234,6 +234,7 @@ const itemPlacement: Record<
   packages: ["customization", "packages", "Packages"],
   "publish-center": ["customization", "publishing", "Publishing"],
   features: ["general-setup", "modules", "Apps & Modules"],
+  "industry-setup": ["general-setup", "modules", "Apps & Modules"],
   /*
    * Placed, where it used to fall through to `defaultPlacement` and land in
    * Payroll & Finance > Payroll Configuration.
@@ -335,6 +336,7 @@ const routeKeys: Record<string, string> = {
 
 const implementationRoutes: Record<string, string> = {
   "work-profiles": "/settings/work-profiles",
+  "industry-setup": "/settings/industry-setup",
   "daily-updates": "/settings/daily-updates",
   "payroll-settings": "/settings/payroll/configuration/payroll-settings",
   notifications: "/settings/notifications/rules",
@@ -649,6 +651,8 @@ export const DEDICATED_PAGE_KEYS = new Set<string>([
   "work-profiles",
   // The daily update policy is one record, not a list; it has its own page.
   "daily-updates",
+  // A guided preview-then-apply wizard, not record CRUD (DP-MASTER/WP-25.S1).
+  "industry-setup",
   /*
    * Attendance integrations. These are purpose-built pages: an integration is
    * set up through a connector-driven wizard and carries lifecycle actions and
