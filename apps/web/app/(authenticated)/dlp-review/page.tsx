@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- fetch-on-mount sets state after awaits; the one-shot loading cascade is intended */
 
+import { formatDateTime } from "@/lib/formatting-context";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -170,7 +171,7 @@ function DlpAlertRow({ alert }: { alert: DlpAlert }) {
             Employee {alert.employeeId}
           </p>
           <p className="text-xs text-muted">
-            {new Date(alert.occurredAt).toLocaleString()} · rule {alert.ruleId}{" "}
+            {formatDateTime(alert.occurredAt)} · rule {alert.ruleId}{" "}
             · {alert.status}
           </p>
         </div>
@@ -255,7 +256,7 @@ function ClipboardCaptureRow({ capture }: { capture: ClipboardCapture }) {
             ) : null}
           </p>
           <p className="truncate text-xs text-muted">
-            {new Date(capture.occurredAt).toLocaleString()} ·{" "}
+            {formatDateTime(capture.occurredAt)} ·{" "}
             {capture.sourceApp ?? "unknown"} →{" "}
             {capture.destinationApp ?? "unknown"} · {capture.contentBytes} bytes
           </p>

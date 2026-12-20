@@ -1,7 +1,7 @@
 # Component Index
 
-> **Last verified:** 2026-12-19
-> **Verified against commit:** fbbac2a7
+> **Last verified:** 2026-12-20
+> **Verified against commit:** f44000ab
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -16,8 +16,8 @@ question an agent can answer by retrieval rather than by reading a directory.
 comment beside it is the reasoning; this document is a route to both. Every row
 carries `file`:`line` for that reason — read the source before changing it.
 
-**An export missing from here is undocumented, not absent.** 935 of
-1328 exports across these kits carry no
+**An export missing from here is undocumented, not absent.** 938 of
+1335 exports across these kits carry no
 doc-comment and are omitted rather than listed as bare names. That ratio is
 itself worth knowing: it is where a UI/UX or Frontend agent is working without
 stated rationale, and where adding one is worth more than a new abstraction.
@@ -215,7 +215,7 @@ re-derived on each run.
 
 Metadata-driven UI is the default. New modules are declared through `lib/runtime/` and rendered by the standard runtime pages; a bespoke page needs a stated reason in the plan.
 
-232 documented export(s); 624 undocumented export(s) omitted.
+236 documented export(s); 627 undocumented export(s) omitted.
 
 | Export | Kind | Used by | Where | What it is |
 |---|---|---|---|---|
@@ -237,6 +237,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `AttendanceCorrectionPanel` | component | 1 | `apps/web/app/components/attendance-corrections/attendance-correction-panel.tsx`:29 | Raising a correction against the record the employee is already reading. |
 | `ChartLegend` | component | 1 | `apps/web/app/components/charts/chart-chrome.tsx`:301 | The legend. A list, not a row of divs, because it is a list — and because that is what lets a screen reader announce how many series there are before reading them. |
 | `GeofenceMap` | component | 1 | `apps/web/app/components/location/geofence-map.tsx`:37 | A minimal slippy map: raster tiles, one pin, one radius circle. |
+| `InboxWorkTable` | component | 1 | `apps/web/app/components/inbox/inbox-work-table.tsx`:25 | The unified work queue. |
 | `InheritedOptionChoices` | component | 1 | `apps/web/app/components/runtime/inherited-setting-control.tsx`:132 | The radio group an overridden value itself is chosen with. |
 | `InheritedSettingControl` | component | 1 | `apps/web/app/components/runtime/inherited-setting-control.tsx`:18 | "Use the inherited value" versus "Override here", made explicit. |
 | `LocationGeofencePicker` | component | 1 | `apps/web/app/components/location/location-geofence-picker.tsx`:51 | Pin, geofence circle and radius, as one control. |
@@ -245,7 +246,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `WorkspaceEnvironmentBanner` | component | 1 | `apps/web/app/components/workspace-environment-banner.tsx`:38 | A persistent marker on non-production workspaces. |
 | `CommandRequestError` | component | 0 | `apps/web/lib/runtime/command-failure-message.ts`:77 | An adapter's failed request, carrying the response it failed with. |
 | `WorkspaceContextLabel` | component | 0 | `apps/web/app/components/workspace-environment-banner.tsx`:66 | The workspace label for the app shell. |
-| `useFormattingContext` | function | 28 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
+| `useFormattingContext` | function | 30 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
 | `withRouteCustomFields` | function | 21 | `apps/web/lib/runtime/custom-fields-server.ts`:63 | A generic record page's runtime, with its tenant's custom fields merged in. |
 | `useDialogBehavior` | function | 16 | `apps/web/app/components/ui/dialog.tsx`:130 | The behaviour half of {@link Dialog}, on its own. |
 | `useSideToast` | function | 12 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |
@@ -319,6 +320,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `mapPublishedForm` | function | 1 | `apps/web/lib/runtime/modules/standard-module-route-helpers.ts`:131 | Exported so the custom-module runtime (BUG-3494) turns a published form layout into FormMetadata through this one mapping rather than a second copy that would drift from what system modules render. |
 | `omitPrimaryLocationFromEmployeeUpdate` | function | 1 | `apps/web/lib/runtime/modules/employee-work-sites.ts`:130 | ADR-0014 — the employee update request never carries `locationId`: the primary site changes only through Make primary. |
 | `otherBucketLabel` | function | 1 | `apps/web/app/components/charts/chart-tokens.ts`:166 | The bucket's label carries the count, because "Other" alone hides whether the reader is looking at two rolled-up rows or two hundred. |
+| `pickQuery` | function | 1 | `apps/web/app/components/inbox/inbox-query.ts`:12 | Only the named parameters, first value each. |
 | `postEmployeeAction` | function | 1 | `apps/web/lib/runtime/modules/employee-account-actions.ts`:79 | POSTs an employee account action and throws a failure that keeps the response's status and envelope (see `CommandRequestError`), so an expected refusal is classified as one. |
 | `resolveAnalyticsPeriod` | function | 1 | `apps/web/app/components/filters/analytics-search-params.ts`:236 | The single interpretation of a URL's period, used by both the filter bar and whatever loads the data. |
 | `resolveCommandFailureMessage` | function | 1 | `apps/web/lib/runtime/command-failure-message.ts`:116 | The one line a user reads when a runtime command fails. |
@@ -418,6 +420,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `AttendanceEntrySeed` | type | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:347 | The attendance record a correction can be seeded from. |
 | `ChartPoint` | type | 1 | `apps/web/app/components/charts/chart-types.ts`:27 | One measured value. `key` identifies the point for React keys, drill-down and stacking across series; it is a record id or a stable slug, never a display string. |
 | `CommandFailureContract` | type | 1 | `apps/web/lib/runtime/command-failure-message.ts`:22 | What a failed runtime command means, read out of whatever the adapter threw. |
+| `InboxWorkItem` | type | 1 | `apps/web/app/components/inbox/inbox-types.ts`:33 | One row of the unified work queue (`GET /inbox/work`), composed server-side. |
 | `ModuleViewType` | type | 1 | `apps/web/app/components/runtime/module-view-selector.tsx`:15 | The one view selector. |
 | `AnalyticsScopeFilter` | type | 0 | `apps/web/app/components/filters/analytics-filter-bar.tsx`:39 | The filter bar for every analytics screen. |
 | `AnalyticsSearchParamsInput` | type | 0 | `apps/web/app/components/filters/analytics-search-params.ts`:79 | Next's `searchParams` prop, or a real `URLSearchParams`, or a query string. |
@@ -443,6 +446,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `GovernedInputRequest` | type | 0 | `apps/web/app/components/feedback/use-governed-input.tsx`:37 | Collect a governed value through the design system, instead of `window.prompt`. |
 | `HierarchyCardState` | type | 0 | `apps/web/lib/runtime/modules/employee-hierarchy-tree.ts`:21 | BUG-3499 — the reporting hierarchy dialog's interaction rules, as pure functions so they can be tested without a DOM (`apps/web` jest has none). |
 | `HorizontalBarListProps` | type | 0 | `apps/web/app/components/charts/horizontal-bar-list.tsx`:43 | Ranked proportions: "how is this split up, and what is at the top". |
+| `InboxBulkPermissions` | type | 0 | `apps/web/app/components/inbox/inbox-table.tsx`:21 | Which bulk actions the caller may offer. |
 | `Point2D` | type | 0 | `apps/web/app/components/charts/chart-geometry.ts`:33 | Every calculation a chart in this directory performs, with no React in sight. |
 | `QuickCreateSubmission` | type | 0 | `apps/web/lib/runtime/quick-create-metadata.ts`:130 | Whether a quick-create dialog may submit, and what to say when it may not. |
 | `RuntimeErrorDisposition` | type | 0 | `apps/web/app/components/errors/runtime-error-classification.ts`:16 | How the global client error handler treats an error the browser raised on its own (a window `error` event or an unhandled rejection), as opposed to a failed API call. |

@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/formatting-context";
 import { useEffect, useState } from "react";
 import { Loading, PageHeader } from "../partner-overview";
 
@@ -66,7 +67,7 @@ export function PartnerLeads() {
                     <Status value={item.status} />
                   </td>
                   <td className="px-5 py-4 text-slate-500">
-                    {new Date(item.lead.updatedAt).toLocaleDateString()}
+                    {formatDate(item.lead.updatedAt)}
                   </td>
                 </tr>
               ))}

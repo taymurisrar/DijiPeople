@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**860 records** — 602 bugs under [`docs/bugs/`](../bugs/), 258 non-bug items under [`items/`](items/).
+**866 records** — 603 bugs under [`docs/bugs/`](../bugs/), 263 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,7 +13,7 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 260 |
+| Open (active work) | 266 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 18 |
@@ -28,8 +28,8 @@ see [`README.md`](README.md) for why.
 |---|---|
 | CRITICAL | 5 |
 | HIGH | 50 |
-| MEDIUM | 164 |
-| LOW | 35 |
+| MEDIUM | 165 |
+| LOW | 40 |
 
 ## Open by type
 
@@ -37,7 +37,7 @@ see [`README.md`](README.md) for why.
 |---|---|
 | ARCHITECTURE | 1 |
 | AUTHORIZATION | 14 |
-| BUG | 81 |
+| BUG | 82 |
 | DATABASE | 1 |
 | DATA_INTEGRITY | 19 |
 | DOCUMENTATION | 1 |
@@ -48,10 +48,10 @@ see [`README.md`](README.md) for why.
 | PRODUCT_DECISION | 3 |
 | SECURITY | 21 |
 | STATE_MACHINE | 4 |
-| TECH_DEBT | 11 |
+| TECH_DEBT | 12 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 12 |
-| UX | 63 |
+| UX | 67 |
 
 ## All records by status
 
@@ -62,12 +62,12 @@ see [`README.md`](README.md) for why.
 | BLOCKED | 4 |
 | DEFERRED | 128 |
 | PRODUCT_DECISION | 18 |
-| FIXED | 185 |
+| FIXED | 186 |
 | VERIFIED | 308 |
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 5 |
-| READY | 36 |
+| READY | 41 |
 | DONE | 128 |
 
 ## All records
@@ -649,6 +649,7 @@ see [`README.md`](README.md) for why.
 | [BUG-4786](../../docs/bugs/BUG-4786-route-blocker-dialog-offers-no-teams-to-any-role-below-globa.md) | Route blocker dialog offers no teams to any role below global administrator | BUG | MEDIUM | P2 | PRODUCT_DECISION | app:web | PRODUCT_DECISION |
 | [BUG-4787](../../docs/bugs/BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial.md) | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | P2 | FIXED | app:web, app:web | FIX_NOW |
 | [BUG-4788](../../docs/bugs/BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio.md) | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | P2 | FIXED | app:web | FIX_NOW |
+| [BUG-4792](../../docs/bugs/BUG-4792-the-employee-workspace-shows-sections-for-modules-the-plan-d.md) | The employee workspace shows sections for modules the plan does not sell and the user cannot read | BUG | MEDIUM | P2 | FIXED | api:dashboard | FIX_NOW |
 | [ITEM-0002](../../docs/backlog/items/ITEM-0002-no-live-api-session-test-harness.md) | Live API session and database proof for admin sign-out | TEST_GAP | MEDIUM | P2 | DONE | services/api, apps/admin | DONE |
 | [ITEM-0003](../../docs/backlog/items/ITEM-0003-tenant-erasure-never-exercised-against-a-database.md) | Tenant erasure has no cross-tenant survival assertion | TEST_GAP | MEDIUM | P2 | DONE | api:tenant-control-plane | DONE |
 | [ITEM-0005](../../docs/backlog/items/ITEM-0005-customeraccount-leadid-has-no-unique-constraint.md) | CustomerAccount.leadId has no unique constraint, so double conversion is unprevented | TECH_DEBT | MEDIUM | P2 | DONE | services/api/prisma, api:super-admin | DONE |
@@ -888,6 +889,11 @@ see [`README.md`](README.md) for why.
 | [ITEM-0214](../../docs/backlog/items/ITEM-0214-flipping-safepay-enabled-while-a-pkr-stripe-checkout-is-open.md) | Flipping SAFEPAY_ENABLED while a PKR Stripe checkout is open can let one order be paid twice | FOLLOW_UP | LOW | P3 | DEFERRED | api:billing | DEFER |
 | [ITEM-0215](../../docs/backlog/items/ITEM-0215-scripts-verify-database-mjs-cannot-run-on-windows-and-seed-d.md) | scripts/verify-database.mjs cannot run on Windows and seed:demo runs out of memory at the default heap | INFRA | LOW | P3 | DONE | scripts, services/api | DONE |
 | [ITEM-0255](../../docs/backlog/items/ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica.md) | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | P3 | READY | — | FIX_NOW |
+| [ITEM-0261](../../docs/backlog/items/ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s.md) | DLP review shows a raw employee id instead of the employee's name | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
+| [ITEM-0262](../../docs/backlog/items/ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-.md) | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
+| [ITEM-0263](../../docs/backlog/items/ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-.md) | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
+| [ITEM-0264](../../docs/backlog/items/ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s.md) | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
+| [ITEM-0265](../../docs/backlog/items/ITEM-0265-date-format-sweep-58-client-components-format-dates-without-.md) | Date-format sweep: 58 client components format dates without the tenant formatting context | TECH_DEBT | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
 | [ITEM-0126](../../docs/backlog/items/ITEM-0126-decide-which-of-the-41-always-visible-settings-pages-should-.md) | Decide which of the 41 always-visible settings pages should be sold | PRODUCT_DECISION | — | P1 | DONE | apps/web | DONE |
 | [ITEM-0129](../../docs/backlog/items/ITEM-0129-tenants-should-inherit-the-platform-email-provider-by-defaul.md) | Tenants should inherit the platform email provider by default, and may override it | ARCHITECTURE | — | P1 | DONE | services/api, apps/web | DONE |
 | [ITEM-0130](../../docs/backlog/items/ITEM-0130-review-process-missed-four-defects-on-screens-adjacent-to-th.md) | Review process missed four defects on screens adjacent to the change | TEST_GAP | — | P1 | DONE | apps/web, .agent | DONE |

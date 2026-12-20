@@ -32,6 +32,8 @@ describe('DashboardService manager scope', () => {
     const service = new DashboardService(
       prisma as never,
       attendanceServiceDouble() as never,
+      {} as never,
+      {} as never,
     );
     const managerView = { key: 'manager', order: 30 };
     const employeeView = { key: 'employee', order: 40 };
@@ -132,6 +134,8 @@ describe('DashboardService attendance operations', () => {
     const service = new DashboardService(
       prisma as never,
       attendanceService as never,
+      {} as never,
+      {} as never,
     );
 
     return {

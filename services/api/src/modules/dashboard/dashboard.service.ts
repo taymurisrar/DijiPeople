@@ -9,6 +9,8 @@ import {
   LeaveApprovalStepStatus,
   LeaveRequestStatus,
   LoanRequestStatus,
+  NotificationEventCategory,
+  NotificationStatus,
   OnboardingTaskStatus,
   PayrollExceptionSeverity,
   PayrollRunStatus,
@@ -22,7 +24,17 @@ import {
 import { ROLE_KEYS } from '../../common/constants/rbac-matrix';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import {
+  ENTITLEMENT_GATED_MODULES,
+  type TenantFeatureKey,
+} from '../../common/constants/tenant-features';
+import { TenantEntitlementService } from '../../common/security/tenant-entitlement.service';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { AttendanceService } from '../attendance/attendance.service';
+import {
+  approvalModulesNotOffered,
+  resolveEmployeeWorkspaceScope,
+} from './employee-workspace-scope';
 
 type DashboardWidgetType =
   | 'metric-card'
@@ -172,6 +184,12 @@ export class DashboardService {
      * from its own queries.
      */
     private readonly attendanceService: AttendanceService,
+    /*
+     * WP-13.S1: the employee workspace shows a section only when the tenant's
+     * plan offers its module as well as the caller holding the privilege.
+     */
+    private readonly entitlements: TenantEntitlementService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   async getSummary(currentUser: AuthenticatedUser) {
@@ -1139,6 +1157,19 @@ export class DashboardService {
     employee: CurrentEmployee | null,
   ): Promise<DashboardView> {
     const today = this.getTodayRange();
+    const isOffered = (feature: TenantFeatureKey) =>
+      this.entitlements.isOffered(currentUser.tenantId, [feature]);
+    /*
+     * WP-13.S1: decide first what this caller may be shown, then query only
+     * that. A section the plan does not sell, or a privilege the caller does
+     * not hold, costs no queries and leaves no link behind.
+     */
+    const scope = await resolveEmployeeWorkspaceScope(currentUser, {
+      privileged: this.hasPrivilegedRole(currentUser),
+      isOffered,
+    });
+    const needsSignals =
+      scope.claims || scope.loans || scope.benefits || scope.leave;
     const [
       attendance,
       leave,
@@ -1147,18 +1178,28 @@ export class DashboardService {
       tasks,
       latestPayslip,
       selfSignals,
-    ] = employee
-      ? await Promise.all([
-          this.getMyAttendance(currentUser, employee.id, today),
-          this.getMyLeave(currentUser, employee.id),
-          this.getMyTimesheets(currentUser, employee.id),
-          this.prisma.documentLink.count({
+      approvals,
+      notices,
+    ] = await Promise.all([
+      employee && scope.attendance
+        ? this.getMyAttendance(currentUser, employee.id, today)
+        : { todayStatus: 'No linked employee', recentRows: [] },
+      employee && scope.leave
+        ? this.getMyLeave(currentUser, employee.id)
+        : { balanceRows: [], pendingRequests: 0, upcomingRows: [] },
+      employee && scope.timesheets
+        ? this.getMyTimesheets(currentUser, employee.id)
+        : { currentStatus: 'No linked employee', recentRows: [] },
+      employee
+        ? this.prisma.documentLink.count({
             where: {
               tenantId: currentUser.tenantId,
               employeeId: employee.id,
             },
-          }),
-          this.prisma.onboardingTask.count({
+          })
+        : 0,
+      scope.onboarding
+        ? this.prisma.onboardingTask.count({
             where: {
               tenantId: currentUser.tenantId,
               assignedUserId: currentUser.userId,
@@ -1169,8 +1210,10 @@ export class DashboardService {
                 ],
               },
             },
-          }),
-          this.prisma.payslip.findFirst({
+          })
+        : 0,
+      employee && scope.payroll
+        ? this.prisma.payslip.findFirst({
             where: {
               tenantId: currentUser.tenantId,
               employeeId: employee.id,
@@ -1178,65 +1221,84 @@ export class DashboardService {
             },
             orderBy: { publishedAt: 'desc' },
             select: { id: true, payslipNumber: true, publishedAt: true },
-          }),
-          this.getWorkflowSignals(currentUser, { id: employee.id }),
-        ])
-      : [
-          { todayStatus: 'No linked employee', recentRows: [] },
-          { balanceRows: [], pendingRequests: 0, upcomingRows: [] },
-          { currentStatus: 'No linked employee', recentRows: [] },
-          0,
-          0,
-          null,
-          {
+          })
+        : null,
+      employee && needsSignals
+        ? this.getWorkflowSignals(currentUser, { id: employee.id })
+        : {
             claims: 0,
             loans: 0,
             benefits: 0,
             benefitApprovals: 0,
             upcomingHolidays: 0,
           },
-        ];
+      scope.approvals
+        ? this.getMyPendingApprovals(currentUser, isOffered)
+        : { total: 0, rows: [] },
+      scope.notices ? this.getMyNotices(currentUser) : { unread: 0, rows: [] },
+    ]);
 
     const profileGaps = employee
       ? this.getProfileGaps(employee)
       : ['employee link'];
-    const pendingRequests = employee ? leave.pendingRequests + tasks : tasks;
+    const pendingRequests =
+      (employee && scope.leave ? leave.pendingRequests : 0) + tasks;
 
-    return {
-      key: 'employee',
-      label: 'Employee',
-      description: 'Self-service snapshot, requests, documents, and tasks.',
-      icon: 'user',
-      visible: true,
-      order: 40,
-      badgeCount: profileGaps.length + pendingRequests,
-      sections: [
-        this.section('snapshot', 'My snapshot', 'grid', 10, [
-          this.metric(
-            'profile',
-            'Profile gaps',
-            profileGaps.length,
-            'Missing profile fields to complete.',
-            '/my-profile',
-            profileGaps.length ? 'warning' : 'good',
-          ),
-          this.metric(
-            'pendingRequests',
-            'Pending requests',
-            pendingRequests,
-            'Leave requests and tasks waiting.',
-            '/leaves',
-            pendingRequests ? 'warning' : 'good',
-          ),
-          this.metric(
-            'documents',
-            'Documents uploaded',
-            documents,
-            'Documents linked to your employee record.',
-            '/my-profile',
-          ),
-          this.profileWidget(employee, profileGaps),
+    const sections: DashboardSection[] = [
+      this.section('snapshot', 'My snapshot', 'grid', 10, [
+        this.metric(
+          'profile',
+          'Profile gaps',
+          profileGaps.length,
+          'Missing profile fields to complete.',
+          '/my-profile',
+          profileGaps.length ? 'warning' : 'good',
+        ),
+        ...(scope.leave || scope.onboarding
+          ? [
+              this.metric(
+                'pendingRequests',
+                'Pending requests',
+                pendingRequests,
+                'Leave requests and tasks waiting.',
+                scope.leave ? '/leaves' : '/onboarding',
+                pendingRequests ? 'warning' : 'good',
+              ),
+            ]
+          : []),
+        this.metric(
+          'documents',
+          'Documents uploaded',
+          documents,
+          'Documents linked to your employee record.',
+          '/my-profile',
+        ),
+        this.profileWidget(employee, profileGaps),
+      ]),
+    ];
+
+    if (scope.approvals) {
+      sections.push(
+        this.section('approvals', 'My approvals', 'list', 15, [
+          this.insightWidget('approvals', 'Waiting for your decision', [
+            ...approvals.rows,
+            ...(approvals.total > approvals.rows.length
+              ? [
+                  this.row(
+                    'approvals-more',
+                    'More approvals waiting',
+                    approvals.total - approvals.rows.length,
+                    '/approvals',
+                    'warning',
+                  ),
+                ]
+              : []),
+          ]),
         ]),
+      );
+    }
+    if (scope.attendance) {
+      sections.push(
         this.section('attendance', 'My attendance', 'grid', 20, [
           this.summaryWidget(
             'attendance',
@@ -1252,6 +1314,10 @@ export class DashboardService {
             '/attendance',
           ),
         ]),
+      );
+    }
+    if (scope.leave) {
+      sections.push(
         this.section('leave', 'My leaves', 'grid', 30, [
           this.summaryWidget(
             'leave',
@@ -1267,6 +1333,10 @@ export class DashboardService {
             '/leaves',
           ),
         ]),
+      );
+    }
+    if (scope.timesheets) {
+      sections.push(
         this.section('timesheets', 'My timesheets', 'grid', 40, [
           this.summaryWidget(
             'timesheets',
@@ -1282,6 +1352,10 @@ export class DashboardService {
             '/timesheets',
           ),
         ]),
+      );
+    }
+    if (scope.payroll) {
+      sections.push(
         this.section('payroll', 'My payroll', 'grid', 50, [
           this.summaryWidget(
             'payslip',
@@ -1295,94 +1369,233 @@ export class DashboardService {
             '/me/payslips',
           ),
         ]),
-        this.section('requests', 'My benefits and requests', 'grid', 55, [
-          this.metric(
+      );
+    }
+    const requestMetrics = [
+      scope.claims
+        ? this.metric(
             'claims',
             'Open claims',
             selfSignals.claims,
             'Claims still in progress.',
             '/claims',
-          ),
-          this.metric(
+          )
+        : null,
+      scope.loans
+        ? this.metric(
             'loans',
             'Active or pending loans',
             selfSignals.loans,
             'Loan requests and active loans.',
             '/loans',
-          ),
-          this.metric(
+          )
+        : null,
+      scope.benefits
+        ? this.metric(
             'benefits',
             'Active benefits',
             selfSignals.benefits,
             'Benefits currently assigned to you.',
             '/benefits',
-          ),
-          this.metric(
+          )
+        : null,
+      scope.leave
+        ? this.metric(
             'holidays',
             'Upcoming holidays',
             selfSignals.upcomingHolidays,
             'Active holidays in the next 90 days.',
-          ),
-        ]),
-        this.section('tasks', 'My tasks', 'list', 60, [
-          this.insightWidget('tasks', 'Action items', [
-            ...profileGaps.map((gap) =>
-              this.row(
-                `gap-${gap}`,
-                `Complete ${gap}`,
-                1,
-                '/my-profile',
-                'warning',
-              ),
-            ),
+          )
+        : null,
+    ].filter((widget): widget is DashboardWidget => widget !== null);
+    if (requestMetrics.length) {
+      sections.push(
+        this.section(
+          'requests',
+          'My benefits and requests',
+          'grid',
+          55,
+          requestMetrics,
+        ),
+      );
+    }
+    sections.push(
+      this.section('tasks', 'My tasks', 'list', 60, [
+        this.insightWidget('tasks', 'Action items', [
+          ...profileGaps.map((gap) =>
             this.row(
-              'tasks',
-              'Assigned onboarding tasks',
-              tasks,
-              '/onboarding',
-              tasks ? 'warning' : 'good',
+              `gap-${gap}`,
+              `Complete ${gap}`,
+              1,
+              '/my-profile',
+              'warning',
             ),
-          ]),
+          ),
+          ...(scope.onboarding
+            ? [
+                this.row(
+                  'tasks',
+                  'Assigned onboarding tasks',
+                  tasks,
+                  '/onboarding',
+                  tasks ? 'warning' : 'good',
+                ),
+              ]
+            : []),
         ]),
-        this.section('actions', 'Quick actions', 'grid', 70, [
-          this.quickActionsWidget(
-            'employeeActions',
-            this.actions(currentUser, [
-              this.action('profile', 'View profile', '/my-profile'),
-              this.action(
-                'attendance',
-                'View attendance',
-                '/attendance',
-                'attendance.read',
-              ),
-              this.action(
-                'requestLeave',
-                'Request leave',
-                '/leaves/new',
-                'leave-requests.create',
-              ),
-              this.action(
-                'timesheets',
-                'Submit timesheet',
-                '/timesheets',
-                'timesheets.write',
-              ),
-              this.action(
-                'documents',
-                'Upload documents',
-                '/my-profile',
-                'documents.upload',
-              ),
-              this.action(
-                'payslips',
-                'View payslips',
-                '/me/payslips',
-                'payslips.read-own',
-              ),
-            ]),
+      ]),
+    );
+    if (scope.notices) {
+      sections.push(
+        this.section('notices', 'Announcements and notices', 'list', 65, [
+          this.insightWidget(
+            'notices',
+            'Latest notices',
+            notices.rows.length ? notices.rows : [],
           ),
         ]),
-      ],
+      );
+    }
+    sections.push(
+      this.section('actions', 'Quick actions', 'grid', 70, [
+        this.quickActionsWidget(
+          'employeeActions',
+          this.actions(currentUser, [
+            this.action('profile', 'View profile', '/my-profile'),
+            ...(scope.attendance
+              ? [
+                  this.action(
+                    'attendance',
+                    'View attendance',
+                    '/attendance',
+                    'attendance.read',
+                  ),
+                ]
+              : []),
+            ...(scope.leave
+              ? [
+                  this.action(
+                    'requestLeave',
+                    'Request leave',
+                    '/leaves/new',
+                    'leave-requests.create',
+                  ),
+                ]
+              : []),
+            ...(scope.timesheets
+              ? [
+                  this.action(
+                    'timesheets',
+                    'Submit timesheet',
+                    '/timesheets',
+                    'timesheets.write',
+                  ),
+                ]
+              : []),
+            this.action(
+              'documents',
+              'Upload documents',
+              '/my-profile',
+              'documents.upload',
+            ),
+            ...(scope.payroll
+              ? [
+                  this.action(
+                    'payslips',
+                    'View payslips',
+                    '/me/payslips',
+                    'payslips.read-own',
+                  ),
+                ]
+              : []),
+          ]),
+        ),
+      ]),
+    );
+
+    return {
+      key: 'employee',
+      label: 'Employee',
+      description: 'Self-service snapshot, requests, documents, and tasks.',
+      icon: 'user',
+      visible: true,
+      order: 40,
+      badgeCount: profileGaps.length + pendingRequests + approvals.total,
+      sections,
+    };
+  }
+
+  /**
+   * Approval assignments waiting on this caller, newest first. Composed from
+   * the existing approval tables with the caller's own user id — the same
+   * predicate `ApprovalsService.list({ view: 'pending' })` uses — and without
+   * requests from a module the plan does not sell.
+   */
+  private async getMyPendingApprovals(
+    currentUser: AuthenticatedUser,
+    isOffered: (feature: TenantFeatureKey) => Promise<boolean>,
+  ) {
+    const hiddenModules = await approvalModulesNotOffered(
+      ENTITLEMENT_GATED_MODULES,
+      isOffered,
+    );
+    const pending = await this.approvals.listPendingForUser(currentUser, {
+      take: 5,
+      excludeModuleKeys: hiddenModules,
+    });
+    return {
+      total: pending.total,
+      rows: pending.items.map((item) =>
+        this.row(
+          item.assignmentId,
+          item.requestNumber
+            ? `${item.requestNumber} · ${item.title}`
+            : item.title,
+          'Review',
+          `/approvals/${item.approvalId}`,
+          'warning',
+        ),
+      ),
+    };
+  }
+
+  /**
+   * Announcements-equivalent notices. There is no announcement model yet (a
+   * dedicated one needs schema, a later WP-13 slice), so the workspace shows
+   * the caller's own SYSTEM-category inbox items — tenant-scoped and addressed
+   * to this user only.
+   */
+  private async getMyNotices(currentUser: AuthenticatedUser) {
+    const base: Prisma.NotificationWhereInput = {
+      tenantId: currentUser.tenantId,
+      recipientUserId: currentUser.userId,
+      category: NotificationEventCategory.SYSTEM,
+      status: {
+        notIn: [NotificationStatus.ARCHIVED, NotificationStatus.DISMISSED],
+      },
+    };
+    const [unread, rows] = await Promise.all([
+      this.prisma.notification.count({
+        where: { ...base, status: NotificationStatus.UNREAD },
+      }),
+      this.prisma.notification.findMany({
+        where: base,
+        orderBy: { createdAtUtc: 'desc' },
+        take: 5,
+        select: { id: true, title: true, status: true },
+      }),
+    ]);
+    return {
+      unread,
+      rows: rows.map((notice) =>
+        this.row(
+          notice.id,
+          notice.title,
+          notice.status === NotificationStatus.UNREAD ? 'New' : 'Read',
+          '/inbox',
+          notice.status === NotificationStatus.UNREAD ? 'warning' : 'neutral',
+        ),
+      ),
     };
   }
 

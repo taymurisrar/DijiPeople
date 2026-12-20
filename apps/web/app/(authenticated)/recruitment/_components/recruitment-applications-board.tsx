@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/formatting-context";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -537,7 +538,7 @@ function ApplicationCard({
   dragging?: boolean;
   listeners?: SortableListeners;
 }) {
-  const appliedDate = new Date(application.appliedAt).toLocaleDateString();
+  const appliedDate = formatDate(application.appliedAt);
 
   return (
     <article

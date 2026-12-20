@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate as formatTenantDate } from "@/lib/formatting-context";
 import Link from "next/link";
 import { Edit, FileText, Percent, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
@@ -508,5 +509,5 @@ function listValue(values?: readonly string[] | null) {
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString();
+  return formatTenantDate(value);
 }

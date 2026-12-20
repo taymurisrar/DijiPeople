@@ -8280,3 +8280,17 @@ Do not add a typo. Add engineering lessons that could plausibly recur.
 | **Fails without the fix** | Yes - run 5 failed on the hydration error with the diff 12/19/2026 against Dec 19, 2026. |
 | **Fixed** | 2026-12-19, branch `agent/dp-journeys` |
 | **Active** | yes |
+
+### REG-747 - The employee workspace showed sections for modules the plan does not sell and the user cannot read
+
+| | |
+|---|---|
+| **Bug class** | `ui-scope-ignores-entitlement-and-privilege` |
+| **Module** | `services/api/src/modules/dashboard` |
+| **Bug record** | BUG-4792 |
+| **Root cause** | The Employee view was composed once for every caller; entitlement and privilege filtered only the quick-action links, never the sections or the queries behind them. |
+| **Regression test** | `services/api/test/employee-workspace-inbox.e2e-spec.ts` (frontline and ENFORCE-plan cases) and `services/api/src/modules/dashboard/employee-workspace-scope.spec.ts` |
+| **Scenario** | QA-TENANT-070 |
+| **Fails without the fix** | Yes - mutation of the scope check fails both suites (WP-13.S1 evidence). |
+| **Fixed** | 2026-12-20, branch `agent/dp-wp13` |
+| **Active** | yes |

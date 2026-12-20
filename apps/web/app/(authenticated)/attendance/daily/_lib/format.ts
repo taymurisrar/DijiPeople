@@ -1,3 +1,4 @@
+import { formatTime as formatTenantTime } from "@/lib/formatting-context";
 /**
  * How a reconciled day is worded for a reader.
  *
@@ -96,17 +97,15 @@ export function formatClockTime(value: string | null): string {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : parsed.toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+    : formatTenantTime(parsed);
 }
 
 export function formatDayDate(dateKey: string): string {
   const parsed = new Date(`${dateKey}T00:00:00.000Z`);
   return Number.isNaN(parsed.getTime())
     ? dateKey
-    : parsed.toLocaleDateString(undefined, {
+    : // Pinned locale and zone: a day key is a calendar date, never a moment.
+      parsed.toLocaleDateString("en-US", {
         day: "2-digit",
         month: "short",
         timeZone: "UTC",

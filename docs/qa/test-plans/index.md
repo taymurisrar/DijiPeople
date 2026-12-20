@@ -6,7 +6,7 @@ One evergreen plan per product area: scope, risks, the cases that must always
 be covered, and the declared coverage per dimension. QA loads the plan for
 every area a change touches **before** designing anything new.
 
-**Plans: 34** · scenarios across them: 555
+**Plans: 34** · scenarios across them: 558
 
 | Plan | Area | Risk | Status | Scenarios | Related bugs | Verified against |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ every area a change touches **before** designing anything new.
 | [PLAN-020](../../../docs/qa/test-plans/PLAN-020-billing.md) | billing | CRITICAL | CURRENT | 37 | BUG-0531, BUG-0533, BUG-0534, BUG-0027, BUG-0030 | `99dc70a` |
 | [PLAN-004](../../../docs/qa/test-plans/PLAN-004-commercial-onboarding.md) | commercial-onboarding | HIGH | CURRENT | 14 | BUG-0011, BUG-0012, BUG-0024, BUG-0027, BUG-0028, BUG-0029, BUG-0030 | `287612d` |
 | [PLAN-012](../../../docs/qa/test-plans/PLAN-012-deployment-release.md) | deployment-release | HIGH | CURRENT | 30 | BUG-0023, BUG-0026, BUG-0037, BUG-0042, BUG-0047 | `287612d` |
-| [PLAN-040](../../../docs/qa/test-plans/PLAN-040-employees.md) | employees | MEDIUM | DRAFT | 15 | BUG-3450 | `c8d97a3d` |
+| [PLAN-040](../../../docs/qa/test-plans/PLAN-040-employees.md) | employees | MEDIUM | DRAFT | 16 | BUG-3450 | `c8d97a3d` |
 | [PLAN-039](../../../docs/qa/test-plans/PLAN-039-entitlement-enforcement.md) | entitlement-enforcement | CRITICAL | CURRENT | 1 | BUG-1952, BUG-3350 | `7e4d6cd1` |
 | [PLAN-029](../../../docs/qa/test-plans/PLAN-029-framework.md) | framework | MEDIUM | CURRENT | 1 | BUG-2413 | `39d8ddc4` |
 | [PLAN-057](../../../docs/qa/test-plans/PLAN-057-growth-demo.md) | growth-demo | HIGH | CURRENT | 9 | BUG-4427, BUG-4428, BUG-4429, BUG-4438, BUG-4446, BUG-4447 | `92eba463` |
@@ -27,7 +27,7 @@ every area a change touches **before** designing anything new.
 | [PLAN-023](../../../docs/qa/test-plans/PLAN-023-leave.md) | leave | HIGH | CURRENT | 3 | BUG-1967, BUG-1966, BUG-1962, BUG-1970 | `9def9971` |
 | [PLAN-015](../../../docs/qa/test-plans/PLAN-015-legal.md) | legal | HIGH | CURRENT | 18 | — | `bd0fb36` |
 | [PLAN-030](../../../docs/qa/test-plans/PLAN-030-monitoring.md) | monitoring | HIGH | CURRENT | 11 | BUG-2459, BUG-2460, BUG-2465, BUG-1754, BUG-1750, BUG-1420, BUG-1419 | `39d8ddc4` |
-| [PLAN-038](../../../docs/qa/test-plans/PLAN-038-notifications.md) | notifications | HIGH | DRAFT | 11 | BUG-3375, BUG-3379 | `f5f43805` |
+| [PLAN-038](../../../docs/qa/test-plans/PLAN-038-notifications.md) | notifications | HIGH | DRAFT | 12 | BUG-3375, BUG-3379 | `f5f43805` |
 | [PLAN-014](../../../docs/qa/test-plans/PLAN-014-outbox.md) | outbox | HIGH | CURRENT | 3 | BUG-0070 | `bd0fb36` |
 | [PLAN-006](../../../docs/qa/test-plans/PLAN-006-partner-lifecycle.md) | partner-lifecycle | HIGH | CURRENT | 15 | BUG-0016, BUG-0019, BUG-0025, BUG-0048 | `287612d` |
 | [PLAN-010](../../../docs/qa/test-plans/PLAN-010-payroll.md) | payroll | CRITICAL | CURRENT | 11 | BUG-0001, BUG-0039 | `287612d` |
@@ -36,7 +36,7 @@ every area a change touches **before** designing anything new.
 | [PLAN-031](../../../docs/qa/test-plans/PLAN-031-routing.md) | routing | MEDIUM | CURRENT | 1 | BUG-2461 | `39d8ddc4` |
 | [PLAN-011](../../../docs/qa/test-plans/PLAN-011-runtime-modules.md) | runtime-modules | HIGH | CURRENT | 47 | BUG-0019, BUG-0020, BUG-0044 | `287612d` |
 | [PLAN-016](../../../docs/qa/test-plans/PLAN-016-seat-billing.md) | seat-billing | CRITICAL | CURRENT | 5 | — | `39bd665` |
-| [PLAN-021](../../../docs/qa/test-plans/PLAN-021-settings.md) | settings | HIGH | CURRENT | 28 | BUG-0668, BUG-0669 | `d5d9ce7` |
+| [PLAN-021](../../../docs/qa/test-plans/PLAN-021-settings.md) | settings | HIGH | CURRENT | 29 | BUG-0668, BUG-0669 | `d5d9ce7` |
 | [PLAN-018](../../../docs/qa/test-plans/PLAN-018-subscription-changes.md) | subscription-changes | CRITICAL | CURRENT | 2 | — | `ce9bb56` |
 | [PLAN-017](../../../docs/qa/test-plans/PLAN-017-subscription-orders.md) | subscription-orders | CRITICAL | CURRENT | 6 | — | `2051133` |
 | [PLAN-003](../../../docs/qa/test-plans/PLAN-003-tenant-isolation.md) | tenant-isolation | CRITICAL | CURRENT | 17 | BUG-0005 | `0c61b7e` |

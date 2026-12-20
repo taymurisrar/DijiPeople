@@ -1,3 +1,4 @@
+import { formatDate as formatTenantDate, formatDateTime as formatTenantDateTime } from "@/lib/formatting-context";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -445,9 +446,9 @@ function listValue(values?: readonly string[] | null, empty = "None captured") {
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString();
+  return formatTenantDate(value);
 }
 
 function formatDateTime(value: string) {
-  return new Date(value).toLocaleString();
+  return formatTenantDateTime(value);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate as formatTenantDate, formatDateTime as formatTenantDateTime } from "@/lib/formatting-context";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -224,14 +225,10 @@ function formatDate(value: string): string {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : parsed.toLocaleDateString(undefined, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+    : formatTenantDate(parsed);
 }
 
 function formatDateTime(value: string): string {
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? "—" : formatTenantDateTime(parsed);
 }
