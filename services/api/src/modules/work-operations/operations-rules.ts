@@ -1,5 +1,9 @@
 import type { TileState } from '../work-dashboards/dashboard-tiles';
-import { shiftLabel, zoneDayKey, zonedMidnight } from '../work-intelligence/work-zone';
+import {
+  shiftLabel,
+  zoneDayKey,
+  zonedMidnight,
+} from '../work-intelligence/work-zone';
 
 /*
  * DP-MASTER WP-18.S2. The pure rules of the executive operations center: the named
@@ -146,10 +150,7 @@ export function resolveThresholds(
   ) => {
     const v = raw[key];
     const { min, max } = OPERATIONS_THRESHOLD_BOUNDS[key];
-    return typeof v === 'number' &&
-      Number.isInteger(v) &&
-      v >= min &&
-      v <= max
+    return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
       ? v
       : fallback;
   };
@@ -363,7 +364,8 @@ export function readingsFor(
   const under =
     hasCapacity &&
     (f.openItems === 0 ||
-      (f.loadPercent !== null && f.loadPercent < t.readings.underAllocatedBelowPercent));
+      (f.loadPercent !== null &&
+        f.loadPercent < t.readings.underAllocatedBelowPercent));
   if (under) out.push('UNDER_ALLOCATED');
   if (f.overdueWork > 0 && outside > 0) out.push('EXTERNALLY_BLOCKED');
   if (f.openBlockersOnWork.undetermined > 0) {
@@ -407,7 +409,9 @@ export type TimelineEvent = {
 };
 
 /** The timeline event a reviewed sample becomes; a waived or pending one is not an event. */
-export function reviewEventKind(outcome: string | null): TimelineEventKind | null {
+export function reviewEventKind(
+  outcome: string | null,
+): TimelineEventKind | null {
   switch (outcome) {
     case 'ACCEPTED':
       return 'REVIEW_ACCEPTED';

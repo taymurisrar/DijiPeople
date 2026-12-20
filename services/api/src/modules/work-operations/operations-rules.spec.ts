@@ -338,10 +338,14 @@ describe('configurable thresholds (WP-18.S2 residual)', () => {
     });
     expect(readingsFor(reading({}))).toEqual([]);
     expect(
-      readingsFor(reading({}), resolveThresholds({ underAllocationPercent: 50 })),
+      readingsFor(
+        reading({}),
+        resolveThresholds({ underAllocationPercent: 50 }),
+      ),
     ).toEqual(['UNDER_ALLOCATED']);
-    expect(readingsFor(reading({ loadPercent: 80, utilizationPercent: 55 })))
-      .toEqual([]);
+    expect(
+      readingsFor(reading({ loadPercent: 80, utilizationPercent: 55 })),
+    ).toEqual([]);
     expect(
       readingsFor(
         reading({ loadPercent: 80, utilizationPercent: 55 }),

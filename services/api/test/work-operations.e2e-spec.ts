@@ -1054,7 +1054,11 @@ describeWithDatabase()('Operations center (e2e)', () => {
 
     it('adds review outcomes to the timeline only for a caller who may read work quality', async () => {
       const rubric = await prisma.workQualityRubric.create({
-        data: { tenantId, key: `op-rubric-${suffix}`, name: 'Operations rubric' },
+        data: {
+          tenantId,
+          key: `op-rubric-${suffix}`,
+          name: 'Operations rubric',
+        },
         select: { id: true },
       });
       const version = await prisma.workQualityRubricVersion.create({
@@ -1130,7 +1134,9 @@ describeWithDatabase()('Operations center (e2e)', () => {
           'REVIEW_OUTCOMES_NEED_WORK_QUALITY_READ',
         );
         // A manager outside Ana's reach still cannot read her timeline at all.
-        expect((await timeline(quiet, `?employeeId=${emp.ana}`)).status).toBe(404);
+        expect((await timeline(quiet, `?employeeId=${emp.ana}`)).status).toBe(
+          404,
+        );
       } finally {
         await prisma.rolePermission.delete({ where: { id: link.id } });
       }
