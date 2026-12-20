@@ -8,8 +8,8 @@
 | | |
 |---|---|
 | Open CRITICAL | **5** |
-| Open HIGH | **52** |
-| Open total | 268 |
+| Open HIGH | **53** |
+| Open total | 275 |
 | Blocked | 4 |
 | Awaiting a product decision | 18 |
 | Deferred | 128 |
@@ -77,6 +77,7 @@
 | [[BUG-4775-workflow-run-history-page-crashes-as-soon-as-a-workflow-has-|BUG-4775]] | Workflow run history page crashes as soon as a workflow has one run | BUG | HIGH | FIXED | app:web | FIX_NOW |
 | [[BUG-4790-agent-refresh-token-rotation-never-invalidated-the-old-token|BUG-4790]] | Agent refresh-token rotation never invalidated the old token (bcrypt 72-byte truncation) and reuse was undetected | AUTHORIZATION | HIGH | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
 | [[BUG-4791-desktop-agent-kept-uploading-after-server-side-revocation-an|BUG-4791]] | Desktop agent kept uploading after server-side revocation and wiped its saved credential on an offline restart | AUTHORIZATION | HIGH | FIXED | api:agent, apps/agent-desktop | FIX_NOW |
+| [[BUG-4793-compensation-without-components-is-never-taxed-because-base-|BUG-4793]] | Compensation without components is never taxed because Base Compensation is a non-taxable line | BUG | HIGH | OPEN | api:payroll/payroll-run.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
 | [[ITEM-0241-no-restore-has-been-drilled-no-measured-rto-rpo-for-the-prod|ITEM-0241]] | No restore has been drilled; no measured RTO/RPO for the production database | INFRA | HIGH | TRIAGE_REQUIRED | services/api | TRIAGE_REQUIRED |
 | [[ITEM-0133-tenant-isolation-is-proven-for-one-module-60-modules-have-no|ITEM-0133]] | Tenant isolation is proven for one module; 60+ modules have no isolation test | TEST_GAP | HIGH | READY | services/api/test | PLAN_REQUIRED |
 | [[ITEM-0134-the-payroll-run-engine-has-no-tests|ITEM-0134]] | The payroll run engine has no tests | TEST_GAP | HIGH | READY | api:payroll | PLAN_REQUIRED |
@@ -836,6 +837,9 @@
 | [[BUG-4787-planning-page-scrolled-sideways-at-390px-and-the-shared-dial|BUG-4787]] | Planning page scrolled sideways at 390px, and the shared dialog scroll region was unreachable by keyboard | BUG | MEDIUM | FIXED | app:web, app:web | FIX_NOW |
 | [[BUG-4788-project-planning-raises-a-blocking-error-modal-for-the-optio|BUG-4788]] | Project planning raises a blocking error modal for the optional retainer value read that a manager is refused by design | UX | MEDIUM | FIXED | app:web | FIX_NOW |
 | [[BUG-4792-the-employee-workspace-shows-sections-for-modules-the-plan-d|BUG-4792]] | The employee workspace shows sections for modules the plan does not sell and the user cannot read | BUG | MEDIUM | FIXED | api:dashboard | FIX_NOW |
+| [[BUG-4794-reporting-currency-totals-on-the-run-employee-are-computed-b|BUG-4794]] | Reporting-currency totals on the run employee are computed before tax and never updated | DATA_INTEGRITY | MEDIUM | OPEN | api:payroll/payroll-run.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
+| [[BUG-4795-unpaid-leave-is-deducted-by-calendar-day-overlap-and-ignores|BUG-4795]] | Unpaid leave is deducted by calendar-day overlap and ignores LeaveRequest.totalDays and the proration basis | BUG | MEDIUM | OPEN | api:payroll/payroll-run.service.ts, api:leave | FIX_NOW |
+| [[BUG-4797-two-active-tax-rules-of-the-same-type-with-overlapping-effec|BUG-4797]] | Two active tax rules of the same type with overlapping effective dates are both applied and stack | DATA_INTEGRITY | MEDIUM | OPEN | api:tax-rules/tax-rule-resolver.service.ts, api:tax-rules/tax-rules.service.ts | FIX_NOW |
 | [[ITEM-0009-no-observability-platform-exists|ITEM-0009]] | No observability platform exists, so a release cannot be verified from outside | INFRA | MEDIUM | READY | services/api, apps/web, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0020-contract-phase-drop-legacy-plan-pricing-columns|ITEM-0020]] | Contract phase: drop legacy Plan pricing columns | TECH_DEBT | MEDIUM | READY | services/api/prisma, api:super-admin, apps/admin | PLAN_REQUIRED |
 | [[ITEM-0022-governed-publish-and-archive-actions-for-commercial-configur|ITEM-0022]] | Governed publish and archive actions for commercial configuration | FOLLOW_UP | MEDIUM | READY | api:super-admin, apps/admin | PLAN_REQUIRED |
@@ -890,6 +894,9 @@
 | [[BUG-4780-blocker-summary-counted-fewer-blockers-than-the-list-for-a-p|BUG-4780]] | Blocker summary counted fewer blockers than the list for a person a blocker waits on or routed to | AUTHORIZATION | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4782-a-downtime-event-could-name-a-deleted-employee-as-affected|BUG-4782]] | A downtime event could name a deleted employee as affected | BUG | LOW | FIXED | api:work-items | FIX_NOW |
 | [[BUG-4789-quality-review-list-and-asset-register-hydrate-with-a-server|BUG-4789]] | Quality review list and asset register hydrate with a server date format that differs from the tenant format | BUG | LOW | FIXED | app:web | FIX_NOW |
+| [[BUG-4796-cost-allocation-base-is-taken-before-the-tax-step-so-employe|BUG-4796]] | Cost allocation base is taken before the tax step so employer contributions from tax rules are excluded | DATA_INTEGRITY | LOW | OPEN | api:payroll/payroll-run.service.ts, api:payroll/payroll-cost-allocation.service.ts | PLAN_REQUIRED |
+| [[BUG-4798-tax-bracket-effective-dates-are-stored-and-accepted-but-neve|BUG-4798]] | Tax bracket effective dates are stored and accepted but never used by the calculation | BUG | LOW | OPEN | api:tax-rules/tax-rule-resolver.service.ts, api:tax-rules/tax-calculation.service.ts | FIX_NOW |
+| [[BUG-4799-payslip-document-rendering-converts-money-to-javascript-floa|BUG-4799]] | Payslip document rendering converts money to JavaScript floats | DATA_INTEGRITY | LOW | OPEN | api:payslips/payslips.service.ts | PLAN_REQUIRED |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
 | [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
 | [[ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s|ITEM-0261]] | DLP review shows a raw employee id instead of the employee's name | UX | LOW | READY | apps/web | PLAN_REQUIRED |
@@ -950,7 +957,7 @@
 
 | Knowledge | Count |
 |---|---|
-| Bug records | 605 |
+| Bug records | 612 |
 | Backlog items | 265 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
