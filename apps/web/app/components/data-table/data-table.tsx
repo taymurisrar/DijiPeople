@@ -498,10 +498,15 @@ export function DataTable<T>({
         </div>
       </div>
 
+      {/* The region scrolls sideways when the columns do not fit (a phone). A
+          scrollable region that cannot take focus is unreachable by keyboard
+          (axe: scrollable-region-focusable), so it is a tab stop. */}
       <div
         className={`w-full min-w-0 overflow-x-auto ${
           isResizing ? "select-none" : ""
         }`}
+         
+        tabIndex={0}
       >
         <table
           className={

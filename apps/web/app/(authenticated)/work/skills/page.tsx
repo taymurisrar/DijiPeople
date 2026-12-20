@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireSessionUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSION_KEYS } from "@/lib/security-keys";
@@ -31,6 +32,17 @@ export default async function SkillsPage() {
         <h2 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
           Skills
         </h2>
+        {hasPermission(user.permissionKeys, PERMISSION_KEYS.SKILLS_READ) ? (
+          <p className="mt-2 text-sm">
+            <Link className="text-accent underline" href="/work/skills/catalogue">
+              Skill catalogue
+            </Link>
+            {" | "}
+            <Link className="text-accent underline" href="/work/skills/matrix">
+              Skills matrix
+            </Link>
+          </p>
+        ) : null}
       </section>
       <SkillsManager canManage={canManage} people={people} />
     </div>

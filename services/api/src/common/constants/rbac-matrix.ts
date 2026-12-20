@@ -79,6 +79,8 @@ export const ENTITY_KEYS = {
   // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
   WORK_QUALITY: 'work-quality',
   WORK_INCIDENTS: 'work-incidents',
+  // DP-MASTER WP-12.S1: the skill catalogue; READ and MANAGE only.
+  SKILLS: 'skills',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -331,6 +333,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
     key: ENTITY_KEYS.WORK_INCIDENTS,
     label: 'Work Incidents',
     category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.SKILLS,
+    label: 'Skills',
+    category: 'People',
   },
   {
     key: ENTITY_KEYS.PROJECT_COSTS,
@@ -703,6 +710,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
   [ROLE_KEYS.SYSTEM_CUSTOMIZER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-12.S1: the catalogue is not sensitive; everyone may read what skills exist.
+    'skills:READ': SecurityAccessLevel.SELF,
     'user-preferences:READ': SecurityAccessLevel.SELF,
     'user-preferences:WRITE': SecurityAccessLevel.SELF,
     'tenant-settings-resolved:READ': SecurityAccessLevel.TENANT,
@@ -762,6 +771,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-37.S2: the CEO reads incident records across the tenant and reports like anyone.
     'work-incidents:READ': SecurityAccessLevel.TENANT,
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.TENANT,
     // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
     'project-costs:READ': SecurityAccessLevel.TENANT,
   }),
@@ -796,6 +806,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'work-incidents:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -964,10 +975,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:WRITE': SecurityAccessLevel.ORGANIZATION,
     'work-incidents:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-12.S1: HR owns the skill catalogue, the scale and the legacy mapping.
+    'skills:READ': SecurityAccessLevel.ORGANIZATION,
+    'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
   }),
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
     // still scoped by the data source’s own entity (candidates, employees,
     // attendance...), so this widens the surface, never the data.
@@ -995,6 +1010,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
   [ROLE_KEYS.PAYROLL_MANAGER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
     // tenant logo, which is served through the documents route (DP-QA-016); this
     // was the one role holding no documents access at all.
@@ -1120,6 +1136,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-downtime:CREATE': SecurityAccessLevel.SELF,
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
     // update-feed the installed agent checks (TASK-0025). The AGENT read
     // privilege pairs with the `appDownloads.read` legacy key granted below;

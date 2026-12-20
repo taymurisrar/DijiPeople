@@ -43,6 +43,8 @@ export async function workRequest<T>(
     | "work-retainers"
     | "work-retainer-setup"
     | "employee-skills"
+    | "skills"
+    | "skill-requirements"
     | "contributions"
     | "daily-updates",
   path: string,

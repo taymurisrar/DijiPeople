@@ -133,6 +133,9 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   // value, currency and contract reference are Enterprise and are refused in the service.
   WorkRetainerSetupController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   EmployeeSkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-12.S1: the skill catalogue and proficiency scale, sold with work management.
+  SkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  SkillRequirementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */

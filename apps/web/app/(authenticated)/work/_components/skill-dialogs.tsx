@@ -4,32 +4,26 @@ import { useState, type ReactNode } from "react";
 import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import { Button } from "@/app/components/ui/button";
 import { Dialog } from "@/app/components/ui/dialog";
-import {
-  DateField,
-  SelectField,
-  TextField,
-} from "@/app/components/ui/form-control";
+import { DateField, SelectField } from "@/app/components/ui/form-control";
 import { calendarDateLabel } from "../_lib/calendar-date";
 import { personSelectOptions, type PersonOption } from "../_lib/people";
 import {
-  SKILL_PROFICIENCIES,
-  SKILL_PROFICIENCY_LABELS,
   buildCreateSkillPayload,
   buildUpdateSkillPayload,
   type EmployeeSkill,
-  type SkillProficiency,
+  type ScaleLevel,
+  type SkillDefinition,
 } from "../_lib/skills";
 import { workRequest } from "../_lib/work-client";
 
 export type SkillPending =
   | { kind: "create" }
   | { kind: "edit"; skill: EmployeeSkill }
+  | { kind: "expire"; skill: EmployeeSkill }
   | { kind: "delete"; skill: EmployeeSkill };
 
-const PROFICIENCY_OPTIONS = SKILL_PROFICIENCIES.map((value) => ({
-  value,
-  label: SKILL_PROFICIENCY_LABELS[value],
-}));
+const levelOptions = (scale: readonly ScaleLevel[]) =>
+  scale.map((level) => ({ value: String(level.rank), label: level.label }));
 
 function ActionDialog({
   children,
@@ -97,12 +91,16 @@ export function SkillDialogs({
   onDone,
   pending,
   people,
+  catalogue,
+  scale,
 }: {
   defaultEmployeeId: string;
   onClose: () => void;
   onDone: () => void;
   pending: SkillPending | null;
   people: readonly PersonOption[];
+  catalogue: readonly SkillDefinition[];
+  scale: readonly ScaleLevel[];
 }) {
   if (!pending) return null;
   const done = () => {
@@ -116,11 +114,18 @@ export function SkillDialogs({
         onClose={onClose}
         onDone={done}
         people={people}
+        catalogue={catalogue}
+        scale={scale}
       />
     );
   }
   if (pending.kind === "edit") {
-    return <EditSkillDialog onClose={onClose} onDone={done} skill={pending.skill} />;
+    return (
+      <EditSkillDialog onClose={onClose} onDone={done} scale={scale} skill={pending.skill} />
+    );
+  }
+  if (pending.kind === "expire") {
+    return <ExpireSkillDialog onClose={onClose} onDone={done} skill={pending.skill} />;
   }
   return <DeleteSkillDialog onClose={onClose} onDone={done} skill={pending.skill} />;
 }
@@ -130,15 +135,19 @@ function CreateSkillDialog({
   onClose,
   onDone,
   people,
+  catalogue,
+  scale,
 }: {
   defaultEmployeeId: string;
   onClose: () => void;
   onDone: () => void;
   people: readonly PersonOption[];
+  catalogue: readonly SkillDefinition[];
+  scale: readonly ScaleLevel[];
 }) {
   const [employeeId, setEmployeeId] = useState(defaultEmployeeId);
-  const [skill, setSkill] = useState("");
-  const [proficiency, setProficiency] = useState<SkillProficiency>("INTERMEDIATE");
+  const [skillId, setSkillId] = useState("");
+  const [proficiencyRank, setProficiencyRank] = useState("");
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [effectiveTo, setEffectiveTo] = useState("");
 
@@ -149,8 +158,8 @@ function CreateSkillDialog({
       onSubmit={async () => {
         const built = buildCreateSkillPayload({
           employeeId,
-          skill,
-          proficiency,
+          skillId,
+          proficiencyRank,
           effectiveFrom,
           effectiveTo,
         });
@@ -172,13 +181,23 @@ function CreateSkillDialog({
         required
         value={employeeId}
       />
-      <TextField label="Skill" maxLength={60} onChange={setSkill} required value={skill} />
+      <SelectField
+        label="Skill"
+        onChange={setSkillId}
+        options={catalogue
+          .filter((definition) => !definition.isArchived)
+          .map((definition) => ({ value: definition.id, label: definition.name }))}
+        placeholder="Select a skill"
+        required
+        value={skillId}
+      />
       <SelectField
         label="Proficiency"
-        onChange={(value) => setProficiency(value as SkillProficiency)}
-        options={PROFICIENCY_OPTIONS}
+        onChange={setProficiencyRank}
+        options={levelOptions(scale)}
+        placeholder="Select a level"
         required
-        value={proficiency}
+        value={proficiencyRank}
       />
       <DateField label="Effective from" onChange={setEffectiveFrom} required value={effectiveFrom} />
       <DateField
@@ -194,13 +213,15 @@ function CreateSkillDialog({
 function EditSkillDialog({
   onClose,
   onDone,
+  scale,
   skill,
 }: {
   onClose: () => void;
   onDone: () => void;
+  scale: readonly ScaleLevel[];
   skill: EmployeeSkill;
 }) {
-  const [proficiency, setProficiency] = useState<SkillProficiency>(skill.proficiency);
+  const [proficiencyRank, setProficiencyRank] = useState(String(skill.proficiencyRank));
   const [effectiveTo, setEffectiveTo] = useState(skill.effectiveTo ?? "");
 
   return (
@@ -208,7 +229,11 @@ function EditSkillDialog({
       confirmLabel="Save changes"
       onClose={onClose}
       onSubmit={async () => {
-        const built = buildUpdateSkillPayload({ original: skill, proficiency, effectiveTo });
+        const built = buildUpdateSkillPayload({
+          original: skill,
+          proficiencyRank: Number(proficiencyRank),
+          effectiveTo,
+        });
         if (!built.ok) return built.message;
         await workRequest("employee-skills", `/${encodeURIComponent(skill.id)}`, {
           method: "PATCH",
@@ -221,13 +246,50 @@ function EditSkillDialog({
     >
       <SelectField
         label="Proficiency"
-        onChange={(value) => setProficiency(value as SkillProficiency)}
-        options={PROFICIENCY_OPTIONS}
+        onChange={setProficiencyRank}
+        options={levelOptions(scale)}
         required
-        value={proficiency}
+        value={proficiencyRank}
       />
       <DateField
         label="Effective to"
+        min={skill.effectiveFrom}
+        onChange={setEffectiveTo}
+        value={effectiveTo}
+      />
+    </ActionDialog>
+  );
+}
+
+function ExpireSkillDialog({
+  onClose,
+  onDone,
+  skill,
+}: {
+  onClose: () => void;
+  onDone: () => void;
+  skill: EmployeeSkill;
+}) {
+  const [effectiveTo, setEffectiveTo] = useState("");
+  return (
+    <ActionDialog
+      confirmLabel="Expire skill"
+      onClose={onClose}
+      onSubmit={async () => {
+        if (effectiveTo && effectiveTo < skill.effectiveFrom) {
+          return "The end date is before the start date.";
+        }
+        await workRequest("employee-skills", `/${encodeURIComponent(skill.id)}/expire`, {
+          method: "POST",
+          body: effectiveTo ? { effectiveTo } : {},
+        });
+        onDone();
+        return null;
+      }}
+      title={`Expire skill: ${skill.displayName}`}
+    >
+      <DateField
+        label="Last day"
         min={skill.effectiveFrom}
         onChange={setEffectiveTo}
         value={effectiveTo}

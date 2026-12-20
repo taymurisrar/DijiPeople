@@ -222,6 +222,11 @@ export const PERMISSION_KEYS = {
   WORK_INCIDENTS_READ: 'work-incidents.read',
   WORK_INCIDENTS_INVESTIGATE: 'work-incidents.investigate',
   WORK_INCIDENTS_MANAGE: 'work-incidents.manage',
+  // DP-MASTER WP-12.S1: the skill catalogue and proficiency scale. READ is the catalogue
+  // (what skills exist); MANAGE defines, archives and maps them. What a person holds is
+  // still employees.read/update under EMPLOYEES scope.
+  SKILLS_READ: 'skills.read',
+  SKILLS_MANAGE: 'skills.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2032,6 +2037,18 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage work quality',
     description:
       'Author quality rubrics, defect categories and sampling plans, and draw a sample.',
+  },
+  {
+    key: PERMISSION_KEYS.SKILLS_READ,
+    name: 'Read the skill catalogue',
+    description:
+      'See which skills the organisation recognises and the proficiency scale.',
+  },
+  {
+    key: PERMISSION_KEYS.SKILLS_MANAGE,
+    name: 'Manage the skill catalogue',
+    description:
+      'Define, edit and archive skills, set the proficiency scale and map legacy free-text skills.',
   },
   {
     key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
