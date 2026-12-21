@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call -- supertest response bodies are untyped JSON; assertions read them directly. */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access -- supertest response bodies are untyped JSON; assertions read them directly. */
 /*
  * These assertions reference mocked Prisma/audit methods by name
  * (`expect(prisma.x.create).not.toHaveBeenCalled()`), which the typed mocks make
@@ -44,7 +44,17 @@ describe('DlpService', () => {
   ) {
     const created: Array<Prisma.ClipboardCaptureEventCreateArgs['data']> = [];
     const prisma = {
-      employee: { findFirst: jest.fn().mockResolvedValue({ id: 'emp-1' }) },
+      employee: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'emp-1' }),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'emp-1',
+            firstName: 'Amina',
+            lastName: 'Khan',
+            employeeCode: 'E-001',
+          },
+        ]),
+      },
       agentTrackingSettings: {
         findUnique: jest.fn().mockResolvedValue({
           allowClipboardCapture: false,
@@ -72,6 +82,7 @@ describe('DlpService', () => {
             { id: 'cbe-1', employeeId: 'emp-1', occurredAt: new Date() },
           ]),
       },
+      dlpRule: { findMany: jest.fn().mockResolvedValue([]) },
       legalDocumentVersion: {
         findFirst: jest.fn().mockResolvedValue(
           opts?.noPolicy
@@ -262,5 +273,38 @@ describe('DlpService', () => {
     // Content is never selected by the list — reading it is the separate,
     // audited path.
     expect(args.select.encryptedContent).toBeUndefined();
+  });
+
+  it('names the employee on captures from inside the caller employee scope', async () => {
+    const { service, prisma } = build({ allowClipboardCapture: true });
+
+    const result = await service.listClipboardCaptures(user, {});
+
+    expect(result[0]).toMatchObject({
+      employeeName: 'Amina Khan',
+      employeeCode: 'E-001',
+    });
+    const lookup = (prisma as unknown as { employee: { findMany: jest.Mock } })
+      .employee.findMany.mock.calls[0][0] as {
+      where: { AND: Array<Record<string, unknown>> };
+    };
+    // Tenant-scoped, and scoped to the employees this caller may read.
+    expect(lookup.where.AND[0]).toMatchObject({ tenantId: 'tenant-1' });
+    expect(lookup.where.AND).toHaveLength(2);
+  });
+
+  it('leaves an employee the caller cannot read unnamed', async () => {
+    const { service, prisma } = build({ allowClipboardCapture: true });
+    (
+      prisma as unknown as { employee: { findMany: jest.Mock } }
+    ).employee.findMany.mockResolvedValue([]);
+
+    const result = await service.listClipboardCaptures(user, {});
+
+    expect(result[0]).toMatchObject({
+      employeeId: 'emp-1',
+      employeeName: null,
+      employeeCode: null,
+    });
   });
 });

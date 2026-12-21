@@ -494,6 +494,15 @@ export const settingsNavGroups = [
         requiredAnyPermissions: [PERMISSION_KEYS.DAILY_UPDATES_MANAGE],
       },
       {
+        key: "operations-alerts",
+        href: "/settings/operations-alerts",
+        label: "Operations Alerts",
+        description: "When the work operations center raises an alert.",
+        icon: "clipboard-list",
+        keywords: ["operations", "alerts", "overtime", "thresholds", "capacity"],
+        requiredAnyPermissions: [PERMISSION_KEYS.SETTINGS_READ],
+      },
+      {
         key: "attendance",
         href: "/settings/people/attendance/attendance",
         label: "Attendance Settings",

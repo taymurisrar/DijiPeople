@@ -30,9 +30,9 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 275 |
-| No next action | 275 |
-| Aging — 7d / 30d / 90d | 247 / 228 / 146 |
+| No acceptance criteria | 272 |
+| No next action | 272 |
+| Aging — 7d / 30d / 90d | 248 / 232 / 146 |
 | Architecture and technical debt | 12 |
 | Security gaps | 39 |
 | Database gaps | 24 |
@@ -343,7 +343,7 @@ gap into scope — or files a `TEST_GAP` item and says so.
 
 | | |
 |---|---|
-| Open total | 275 |
+| Open total | 272 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 17 |

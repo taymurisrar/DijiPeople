@@ -204,6 +204,13 @@ export class TenantSettingsController {
     return this.service.updateTenantFeatures(user, dto);
   }
 
+  @Get('work-operations-thresholds')
+  @Permissions(SETTINGS_READ_PERMISSION)
+  @RequirePermission(ENTITY_KEYS.SETTINGS, 'read')
+  async getWorkOperationsThresholds(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getWorkOperationsThresholds(user.tenantId);
+  }
+
   @Get(':category')
   @Permissions(SETTINGS_READ_PERMISSION)
   @RequirePermission(ENTITY_KEYS.SETTINGS, 'read')

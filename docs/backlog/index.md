@@ -13,11 +13,11 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 275 |
+| Open (active work) | 272 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 17 |
-| Completed / closed | 454 |
+| Completed / closed | 457 |
 | **Open CRITICAL** | **5** |
 | **Open HIGH** | **53** |
 | **Awaiting Architect triage** | **5** |
@@ -29,7 +29,7 @@ see [`README.md`](README.md) for why.
 | CRITICAL | 5 |
 | HIGH | 53 |
 | MEDIUM | 169 |
-| LOW | 42 |
+| LOW | 39 |
 
 ## Open by type
 
@@ -51,7 +51,7 @@ see [`README.md`](README.md) for why.
 | TECH_DEBT | 11 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 12 |
-| UX | 66 |
+| UX | 63 |
 
 ## All records by status
 
@@ -67,8 +67,8 @@ see [`README.md`](README.md) for why.
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 5 |
-| READY | 39 |
-| DONE | 132 |
+| READY | 36 |
+| DONE | 135 |
 
 ## All records
 
@@ -901,9 +901,9 @@ see [`README.md`](README.md) for why.
 | [ITEM-0214](../../docs/backlog/items/ITEM-0214-flipping-safepay-enabled-while-a-pkr-stripe-checkout-is-open.md) | Flipping SAFEPAY_ENABLED while a PKR Stripe checkout is open can let one order be paid twice | FOLLOW_UP | LOW | P3 | DEFERRED | api:billing | DEFER |
 | [ITEM-0215](../../docs/backlog/items/ITEM-0215-scripts-verify-database-mjs-cannot-run-on-windows-and-seed-d.md) | scripts/verify-database.mjs cannot run on Windows and seed:demo runs out of memory at the default heap | INFRA | LOW | P3 | DONE | scripts, services/api | DONE |
 | [ITEM-0255](../../docs/backlog/items/ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica.md) | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | P3 | READY | — | FIX_NOW |
-| [ITEM-0261](../../docs/backlog/items/ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s.md) | DLP review shows a raw employee id instead of the employee's name | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
-| [ITEM-0262](../../docs/backlog/items/ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-.md) | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
-| [ITEM-0263](../../docs/backlog/items/ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-.md) | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
+| [ITEM-0261](../../docs/backlog/items/ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s.md) | DLP review shows a raw employee id instead of the employee's name | UX | LOW | P3 | DONE | apps/web | DONE |
+| [ITEM-0262](../../docs/backlog/items/ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-.md) | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | P3 | DONE | apps/web | DONE |
+| [ITEM-0263](../../docs/backlog/items/ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-.md) | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | P3 | DONE | apps/web | DONE |
 | [ITEM-0264](../../docs/backlog/items/ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s.md) | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | P3 | DONE | apps/web | DONE |
 | [ITEM-0265](../../docs/backlog/items/ITEM-0265-date-format-sweep-58-client-components-format-dates-without-.md) | Date-format sweep: 58 client components format dates without the tenant formatting context | TECH_DEBT | LOW | P3 | DONE | apps/web | DONE |
 | [ITEM-0126](../../docs/backlog/items/ITEM-0126-decide-which-of-the-41-always-visible-settings-pages-should-.md) | Decide which of the 41 always-visible settings pages should be sold | PRODUCT_DECISION | — | P1 | DONE | apps/web | DONE |

@@ -557,6 +557,14 @@ raised on.
 | `workOpsUnderAllocationPercent` | 40 | 1 to 99 | Light plate reading |
 | `workOpsLowOutputPercent` | 50 | 1 to 99 | Low recognised output reading |
 
+The five alert thresholds (everything above except the two readings) have a settings screen at
+`/settings/operations-alerts`, in the Work Management group and behind the work-management
+entitlement. It reads `GET /tenant-settings/work-operations-thresholds` (value, default and range per key,
+with a stored value outside its range reported as the default, as the center reads it), and writes through
+the same `PATCH /tenant-settings/system` as every other setting: `settings.update` plus the matrix
+`settings:configure` privilege, bounds enforced, audited. A reset writes the default back through that
+update. A reader without `settings.update` sees the values and no write controls.
+
 The health window is thirty wall-clock days in the tenant's default work-schedule zone
 (else the tenant zone), cut at that zone's midnights; instants stay UTC and a day is 23,
 24 or 25 hours across a daylight-saving change.

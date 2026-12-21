@@ -239,6 +239,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/notifications/templates` | `apps/web/app/(authenticated)/settings/notifications/templates/page.tsx` | _bespoke_ | — |
 | `/settings/notifications/templates/[id]` | `apps/web/app/(authenticated)/settings/notifications/templates/[id]/page.tsx` | _bespoke_ | — |
 | `/settings/notifications/templates/new` | `apps/web/app/(authenticated)/settings/notifications/templates/new/page.tsx` | _bespoke_ | — |
+| `/settings/operations-alerts` | `apps/web/app/(authenticated)/settings/operations-alerts/page.tsx` | _bespoke_ | — |
 | `/settings/organization` | `apps/web/app/(authenticated)/settings/organization/page.tsx` | _bespoke_ | — |
 | `/settings/overtime-policies` | `apps/web/app/(authenticated)/settings/overtime-policies/page.tsx` | _bespoke_ | — |
 | `/settings/pay-components` | `apps/web/app/(authenticated)/settings/pay-components/page.tsx` | _bespoke_ | — |

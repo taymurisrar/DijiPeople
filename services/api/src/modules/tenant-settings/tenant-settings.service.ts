@@ -183,6 +183,35 @@ export class TenantSettingsService {
     };
   }
 
+  /**
+   * The five alert thresholds of the work operations center, each with its
+   * current value, its default and its permitted range, so the settings screen
+   * shows what a reset would restore and what a write will be refused for.
+   * A stored value outside its range is reported as the default - the same
+   * reading the center itself applies - so the screen never shows a number the
+   * alerts are not using.
+   */
+  async getWorkOperationsThresholds(tenantId: string) {
+    const settings = await this.getTenantSettings(tenantId);
+    const stored = settings.settings.system ?? {};
+    const defaults = DEFAULT_TENANT_SETTINGS.system as Record<string, unknown>;
+    return {
+      items: WORK_OPS_ALERT_THRESHOLD_KEYS.map((key) => {
+        const { min, max } = WORK_OPS_SETTING_BOUNDS[key];
+        const defaultValue = defaults[key] as number;
+        const raw = stored[key];
+        const value =
+          typeof raw === 'number' &&
+          Number.isInteger(raw) &&
+          raw >= min &&
+          raw <= max
+            ? raw
+            : defaultValue;
+        return { key, value, defaultValue, min, max };
+      }),
+    };
+  }
+
   async getTenantSettingsCategory(tenantId: string, category: string) {
     const normalizedCategory = this.normalizeCategory(category);
     const settings = await this.getTenantSettings(tenantId);
@@ -1021,6 +1050,15 @@ function normalizeNumberValue(
 
   return numeric;
 }
+
+/** The thresholds that raise a work-operations alert (the other two are readings). */
+export const WORK_OPS_ALERT_THRESHOLD_KEYS = [
+  'workOpsOvertimePercent',
+  'workOpsOvertimeMinDays',
+  'workOpsMissingTimePercent',
+  'workOpsMissingTimeMinCapacityMinutes',
+  'workOpsOverAllocationPercent',
+] as const;
 
 /** The permitted range of each work-operations threshold, by its settings key. */
 export const WORK_OPS_SETTING_BOUNDS: Record<

@@ -13621,7 +13621,7 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
-  "route": "services/api/src/modules/recruitment/applications.controller.ts#GET applications/:applicationId",
+  "route": "services/api/src/modules/recruitment/applications.controller.ts#GET applications/draft-employees/:employeeId/source-labels",
   "module": "recruitment",
   "line": 66,
   "guards": [
@@ -13634,9 +13634,22 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/recruitment/applications.controller.ts#GET applications/:applicationId",
+  "module": "recruitment",
+  "line": 82,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/recruitment/applications.controller.ts#PATCH applications/:applicationId/stage",
   "module": "recruitment",
-  "line": 83,
+  "line": 99,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -13649,7 +13662,7 @@
  {
   "route": "services/api/src/modules/recruitment/applications.controller.ts#POST applications/:applicationId/evaluations",
   "module": "recruitment",
-  "line": 98,
+  "line": 114,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -18279,7 +18292,7 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
-  "route": "services/api/src/modules/tenant-settings/tenant-settings.controller.ts#GET tenant-settings/:category",
+  "route": "services/api/src/modules/tenant-settings/tenant-settings.controller.ts#GET tenant-settings/work-operations-thresholds",
   "module": "tenant-settings",
   "line": 207,
   "guards": [
@@ -18291,9 +18304,21 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/tenant-settings/tenant-settings.controller.ts#GET tenant-settings/:category",
+  "module": "tenant-settings",
+  "line": 214,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/tenant-settings/tenant-settings.controller.ts#PATCH tenant-settings/:category",
   "module": "tenant-settings",
-  "line": 219,
+  "line": 226,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard"

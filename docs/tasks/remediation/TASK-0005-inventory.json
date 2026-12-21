@@ -38195,14 +38195,14 @@
       "title": "DLP review shows a raw employee id instead of the employee's name",
       "severity": "LOW",
       "priority": "P3",
-      "current_status": "READY",
-      "architect_disposition": "PLAN_REQUIRED",
+      "current_status": "DONE",
+      "architect_disposition": "DONE",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s.md",
         "provenance": "ARCHITECT",
         "detected_in_sha": "",
         "created_at": "2026-12-19",
-        "updated_at": "2026-12-19",
+        "updated_at": "2026-12-20",
         "resolved_at": ""
       },
       "affected_modules": [
@@ -38233,14 +38233,14 @@
       "title": "Payroll run page shows truncated journal, source and payslip employee ids instead of labels",
       "severity": "LOW",
       "priority": "P3",
-      "current_status": "READY",
-      "architect_disposition": "PLAN_REQUIRED",
+      "current_status": "DONE",
+      "architect_disposition": "DONE",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-.md",
         "provenance": "ARCHITECT",
         "detected_in_sha": "",
         "created_at": "2026-12-19",
-        "updated_at": "2026-12-19",
+        "updated_at": "2026-12-20",
         "resolved_at": ""
       },
       "affected_modules": [
@@ -38271,14 +38271,14 @@
       "title": "Employee-draft screen shows truncated application, candidate and job ids instead of labels",
       "severity": "LOW",
       "priority": "P3",
-      "current_status": "READY",
-      "architect_disposition": "PLAN_REQUIRED",
+      "current_status": "DONE",
+      "architect_disposition": "DONE",
       "source": {
         "record_path": "docs/backlog/items/ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-.md",
         "provenance": "ARCHITECT",
         "detected_in_sha": "",
         "created_at": "2026-12-19",
-        "updated_at": "2026-12-19",
+        "updated_at": "2026-12-20",
         "resolved_at": ""
       },
       "affected_modules": [

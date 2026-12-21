@@ -3,9 +3,8 @@
  *
  * A screen that shows `employeeId.slice(0, 8)` or `Employee {row.employeeId}`
  * tells a person nothing and invites them to read an identifier aloud. The audit
- * below found the sites listed in BASELINE; each is a backlog item
- * (ITEM-0261 to ITEM-0264), not a defect fixed here, because the fix needs a lookup
- * label from the owning API in every case.
+ * found four sites (ITEM-0261 to ITEM-0263); each now shows a server-resolved label
+ * and BASELINE is empty.
  *
  * This is a RATCHET: a file's count may fall as a lookup label replaces the id,
  * and a file that is not listed may not start showing one. Lower the number (or
@@ -23,12 +22,7 @@ const SLICED_ID = /\b[A-Za-z.?]*(Id|\.id)\.slice\(0, ?\d+\)/g;
 const LABELLED_ID =
   /\b(Employee|User|Manager|Owner|Approver|Department|Team|Project|Candidate|Application|Job)\s*:?\s*\{[\w.?]*(employeeId|userId|managerId|ownerId|projectId|candidateId|applicationId|jobOpeningId|departmentId|teamId)\}/g;
 
-const BASELINE: Record<string, number> = {
-  "(authenticated)/dlp-review/page.tsx": 2,
-  "(authenticated)/payroll/runs/[runId]/page.tsx": 3,
-  "(authenticated)/payroll/runs/[runId]/_components/payroll-payments-workspace.tsx": 1,
-  "(authenticated)/recruitment/employee-drafts/[employeeId]/page.tsx": 3,
-};
+const BASELINE: Record<string, number> = {};
 
 function walk(dir: string): string[] {
   const out: string[] = [];
