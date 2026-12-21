@@ -218,6 +218,14 @@ export const PERMISSION_KEYS = {
   WORK_ASSET_COSTS_WRITE: 'work-asset-costs.write',
   // WP-14.S2: the holder confirms receiving, and asks for the return of, what they hold.
   WORK_ASSETS_ACKNOWLEDGE: 'work-assets.acknowledge',
+  // WP-14.S3: access catalogue and requests. request = ask for access, approve = decide as the
+  // resource owner (HR when none is named), provision = confirm the change was made, manage =
+  // keep the catalogue and revoke.
+  ACCESS_REQUESTS_READ: 'access-requests.read',
+  ACCESS_REQUESTS_REQUEST: 'access-requests.request',
+  ACCESS_REQUESTS_APPROVE: 'access-requests.approve',
+  ACCESS_REQUESTS_PROVISION: 'access-requests.provision',
+  ACCESS_REQUESTS_MANAGE: 'access-requests.manage',
   // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
   // work, so it is not an ordinary work-items.write act; reading follows each
   // reader's employee access level.
@@ -2052,6 +2060,36 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Confirm and return held assets',
     description:
       'Confirm you received equipment issued to you and ask for it to be collected.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_READ,
+    name: 'Read access requests',
+    description:
+      'See access requests that concern you, and the catalogue of resources.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_REQUEST,
+    name: 'Request access',
+    description:
+      'Ask for access to a catalogue resource, for yourself or for someone in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_APPROVE,
+    name: 'Decide access requests',
+    description:
+      'Approve or reject requests for a resource you own; HR decides when a resource has no owner.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_PROVISION,
+    name: 'Provision and confirm access',
+    description:
+      'Carry out approved access in the external system and confirm it was done.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE,
+    name: 'Manage the access catalogue',
+    description:
+      'Add, edit and archive catalogue resources and revoke granted access.',
   },
   {
     key: PERMISSION_KEYS.WORK_ASSET_COSTS_READ,

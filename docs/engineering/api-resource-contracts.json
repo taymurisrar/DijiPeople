@@ -1147,6 +1147,15 @@
       "classifiedBy": "DP-MASTER WP-38.S3 asset register"
     },
     {
+      "controller": "services/api/src/modules/work-items/access-requests.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A catalogue resource is archived and an access request ends CANCELLED, REJECTED or REVOKED; none is deleted, because the append-only event history and the audit trail point at them (WP-14.S3 access requests)."
+      },
+      "classifiedBy": "DP-MASTER WP-14.S3 access requests"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-downtime.controller.ts",
       "type": "action",
       "requires": [],

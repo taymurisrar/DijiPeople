@@ -80,6 +80,7 @@ export const ENTITY_KEYS = {
   // separate financial privilege.
   WORK_ASSETS: 'work-assets',
   WORK_ASSET_COSTS: 'work-asset-costs',
+  ACCESS_REQUESTS: 'access-requests',
   // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
   WORK_QUALITY: 'work-quality',
   WORK_INCIDENTS: 'work-incidents',
@@ -339,6 +340,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
     key: ENTITY_KEYS.WORK_ASSET_COSTS,
     label: 'Work Asset Costs',
     category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.ACCESS_REQUESTS,
+    label: 'Access Requests',
+    category: 'Operations',
   },
   {
     key: ENTITY_KEYS.WORK_QUALITY,
@@ -734,6 +740,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-14.S1: an employee reads (only) the assets they hold.
     'work-assets:READ': SecurityAccessLevel.SELF,
     'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
     // WP-12.S1: the catalogue is not sensitive; everyone may read what skills exist.
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
@@ -794,6 +804,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-14.S1: the CEO reads the register and what it cost; keeping it stays below.
     'work-assets:READ': SecurityAccessLevel.TENANT,
     'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.TENANT,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
     'work-asset-costs:READ': SecurityAccessLevel.TENANT,
     // WP-37.S1: the CEO reads quality figures across the tenant; reviewing stays below.
     'work-quality:READ': SecurityAccessLevel.TENANT,
@@ -832,6 +846,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-assets:WRITE': SecurityAccessLevel.SELF,
     'work-assets:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'work-assets:ASSIGN': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
     // WP-37.S1: a manager reads and reviews samples of their reporting line; defining
     // rubrics and plans stays with HR and the administrators.
     'work-quality:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -1011,6 +1029,11 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-assets:WRITE': SecurityAccessLevel.SELF,
     'work-assets:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'work-assets:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:READ': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:ASSIGN': SecurityAccessLevel.ORGANIZATION,
     'work-asset-costs:READ': SecurityAccessLevel.ORGANIZATION,
     'work-asset-costs:WRITE': SecurityAccessLevel.ORGANIZATION,
     'work-quality:READ': SecurityAccessLevel.ORGANIZATION,
@@ -1033,6 +1056,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-14.S1: an employee reads (only) the assets they hold.
     'work-assets:READ': SecurityAccessLevel.SELF,
     'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
@@ -1065,6 +1092,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-14.S1: an employee reads (only) the assets they hold.
     'work-assets:READ': SecurityAccessLevel.SELF,
     'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
@@ -1195,6 +1226,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-14.S1: an employee reads (only) the assets they hold.
     'work-assets:READ': SecurityAccessLevel.SELF,
     'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
@@ -1614,6 +1649,9 @@ export function matrixPrivilegeToPermissionKey(
     'work-downtime:create': 'work-downtime.report',
     // WP-14.S2: named for the act, not the matrix action.
     'work-assets:write': 'work-assets.acknowledge',
+    // WP-14.S3: named for the act.
+    'access-requests:create': 'access-requests.request',
+    'access-requests:assign': 'access-requests.provision',
     'leave-requests:read': 'leave-requests.read',
     'leave-requests:create': 'leave-requests.create',
     'leave-requests:approve': 'leave-requests.approve',

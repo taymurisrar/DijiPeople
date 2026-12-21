@@ -7,6 +7,12 @@ import { ProjectLifecycleController } from './project-lifecycle.controller';
 import { ProjectTemplatesController } from './project-templates.controller';
 import { ProjectLifecycleService } from './project-lifecycle.service';
 import { ProjectTemplatesService } from './project-templates.service';
+import {
+  AccessRequestsController,
+  AccessResourcesController,
+} from './access-requests.controller';
+import { AccessRequestsService } from './access-requests.service';
+import { AccessResourcesService } from './access-resources.service';
 import { WorkBlockersController } from './work-blockers.controller';
 import { WorkBlockersService } from './work-blockers.service';
 import { WorkAssetHolderService } from './work-asset-holder.service';
@@ -46,6 +52,8 @@ import { WorkRosterService } from './work-roster.service';
     WorkBlockersController,
     WorkDowntimeController,
     WorkAssetsController,
+    AccessResourcesController,
+    AccessRequestsController,
     WorkQualityController,
     WorkIncidentsController,
     WorkDutiesController,
@@ -64,6 +72,8 @@ import { WorkRosterService } from './work-roster.service';
     WorkDowntimeService,
     WorkAssetsService,
     WorkAssetHolderService,
+    AccessResourcesService,
+    AccessRequestsService,
     WorkQualityService,
     WorkIncidentsService,
     WorkDutiesService,

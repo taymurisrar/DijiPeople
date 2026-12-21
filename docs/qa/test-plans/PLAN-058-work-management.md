@@ -69,6 +69,8 @@ The asset register (`/work/assets`) is browser-tested by Flow AB (register, assi
 
 From WP-14.S2 the holder side is browser-tested by Flow AI (`e2e/tests/flow-ai-asset-holder.spec.ts`): the employee opens My assets from the menu, confirms receipt, asks for the laptop back with a note; HR sees "Return requested" on the register and records the return, which empties the employee's screen; 390/768/1280 px sideways-scroll and axe checks twice in a row on My assets and the register.
 
+From WP-14.S3 access requests are browser-tested by Flow AJ (`e2e/tests/flow-aj-access-requests.spec.ts`): HR adds a resource owned by the manager and provisioned by HR; the employee asks for it on /work/access; HR sees the request but has no Approve button; the manager approves; HR starts provisioning, reports a failure, then confirms with a reference; the manager removes the access and HR confirms the removal; the history lists every step; HR edits the catalogue entry; 390/768/1280 px sideways-scroll and axe checks twice in a row on both screens.
+
 ## WP-14 decisions (adopted recommended defaults)
 
 - D-14.1 Dedicated work-assets keys: work-assets.read / manage / assign replace the borrowed work-downtime keys on the register routes; roles holding the downtime keys got the equivalent grants (HR and managers read, manage and assign; the CEO reads; every other role reads only what it holds). Existing tenants are backfilled by bootstrap (permission-propagation, existing-tenant case).
@@ -76,6 +78,7 @@ From WP-14.S2 the holder side is browser-tested by Flow AI (`e2e/tests/flow-ai-a
 - D-14.3 A serial number is unique per tenant (409), an asset still has one open assignment (partial unique index), and a return or transfer may quote the assignment the screen showed (409 WORK_ASSET_HOLDER_CHANGED when someone moved it first).
 - D-14.4 An employee whose read is SELF sees only the assets they hold now: list, detail and their own history rows; maintenance and every keeper route stay shut.
 - D-14.5 (S2) Acknowledging and asking for a return are the holder's own act: key work-assets.acknowledge, matrix work-assets:write at SELF for every role; the holder is looked up from the caller's own open assignment, so no id can reach someone else's. A return request is a durable notification to the asset owner, the holder's manager and the issuer (never the requester), not a separate task model. The unconfirmed period is a per-request parameter (default 7 days), not a tenant setting.
+- D-14.6 (S3, coordinator decision) Who decides an access request: the resource owner named on the catalogue entry; HR (access-requests.approve at organisation level or wider) only when no owner is named or the owner is the person the access is for; never the requester or the person it is for. Provisioning is by the named provisioner or, when none is named, a wide access-requests.provision holder, and never by the requester, the beneficiary, the decider, or (for a removal) the person who asked for it. Reversible default: the catalogue entry is where an owner or provisioner is changed. The generic approval-matrix engine is not used: a per-resource owner is not expressible in a matrix, so the module keeps its own guarded transitions, append-only events and audit rows.
 
 ## Regression Links
 
@@ -85,7 +88,7 @@ REG-740, QA-WORK-001, QA-WORK-002.
 
 ## Related
 
-- Scenarios — [[QA-PLANNING-004]], [[QA-RUNTIME-051]], [[QA-WORK-001]], [[QA-WORK-002]], [[QA-WORK-005]], [[QA-WORK-006]], [[QA-WORK-007]], [[QA-WORK-008]], [[QA-WORK-009]], [[QA-WORK-010]], [[QA-WORK-011]], [[QA-WORK-013]], [[QA-WORK-014]], [[QA-WORK-015]], [[QA-WORK-016]], [[QA-WORK-017]]
+- Scenarios — [[QA-PLANNING-004]], [[QA-RUNTIME-051]], [[QA-WORK-001]], [[QA-WORK-002]], [[QA-WORK-005]], [[QA-WORK-006]], [[QA-WORK-007]], [[QA-WORK-008]], [[QA-WORK-009]], [[QA-WORK-010]], [[QA-WORK-011]], [[QA-WORK-013]], [[QA-WORK-014]], [[QA-WORK-015]], [[QA-WORK-016]], [[QA-WORK-017]], [[QA-WORK-018]]
 - Bugs — [[BUG-4780]], [[BUG-4782]]
 - Regressions — REG-740 (see the regression register)
 

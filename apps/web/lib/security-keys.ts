@@ -194,6 +194,12 @@ export const PERMISSION_KEYS = {
   WORK_ASSET_COSTS_READ: "work-asset-costs.read",
   WORK_ASSET_COSTS_WRITE: "work-asset-costs.write",
   WORK_ASSETS_ACKNOWLEDGE: "work-assets.acknowledge",
+  /* WP-14.S3: access catalogue and requests. Mirror of the API keys. */
+  ACCESS_REQUESTS_READ: "access-requests.read",
+  ACCESS_REQUESTS_REQUEST: "access-requests.request",
+  ACCESS_REQUESTS_APPROVE: "access-requests.approve",
+  ACCESS_REQUESTS_PROVISION: "access-requests.provision",
+  ACCESS_REQUESTS_MANAGE: "access-requests.manage",
   /* WP-37.S1: quality contracts. Mirror of the API privileges. */
   WORK_QUALITY_READ: "work-quality.read",
   WORK_QUALITY_REVIEW: "work-quality.review",

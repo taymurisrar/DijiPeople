@@ -261,6 +261,41 @@ export const WORKFLOW_EVENTS = {
     producer:
       'services/api/src/modules/work-intelligence/training-sweep.service.ts',
   },
+  ACCESS_REQUEST_SUBMITTED: {
+    eventKey: 'access.request.submitted',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_APPROVED: {
+    eventKey: 'access.request.approved',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_REJECTED: {
+    eventKey: 'access.request.rejected',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_PROVISIONED: {
+    eventKey: 'access.request.provisioned',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_REVOKED: {
+    eventKey: 'access.request.revoked',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
   WORK_ASSET_RETURN_REQUESTED: {
     eventKey: 'work.asset.return.requested',
     moduleKey: 'work',

@@ -2135,6 +2135,9 @@ model Tenant {
   workAssets                             WorkAsset[]
   workAssetAssignments                   WorkAssetAssignment[]
   workAssetMaintenance                   WorkAssetMaintenance[]
+  accessResources                        AccessResource[]
+  accessRequests                         AccessRequest[]
+  accessRequestEvents                    AccessRequestEvent[]
   workBlockerReroutes                    WorkBlockerReroute[]
   workQualityRubrics                     WorkQualityRubric[]
   workQualityRubricVersions              WorkQualityRubricVersion[]
@@ -17642,4 +17645,113 @@ model ProjectRetainer {
   @@unique([tenantId, projectId, effectiveFrom])
   @@index([tenantId])
   @@index([tenantId, projectId])
+}
+
+/// WP-14.S3: what a person can be given access to (an application, a shared folder, a VPN
+/// profile). The owner approves requests for it, HR when none is named; the provisioner
+/// carries the change out in the external system by hand and CONFIRMS it. Archived, never
+/// deleted, so history keeps resolving.
+enum AccessResourceKind {
+  APPLICATION
+  SYSTEM
+  FOLDER
+  VPN
+  DEVICE_POLICY
+  OTHER
+}
+
+enum AccessRequestStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROVISION_PENDING
+  PROVISIONED
+  REVOKE_PENDING
+  REVOKED
+  CANCELLED
+}
+
+model AccessResource {
+  id                    String             @id @default(uuid())
+  tenantId              String
+  /// Stable per-tenant code, never reused.
+  key                   String
+  name                  String
+  kind                  AccessResourceKind @default(APPLICATION)
+  description           String?
+  /// Approves requests for this resource. Null: HR approves.
+  ownerEmployeeId       String?
+  /// Carries the change out and confirms it. Null: anyone holding access-requests.provision.
+  provisionerEmployeeId String?
+  archivedAt            DateTime?
+  archivedById          String?
+  version               Int                @default(0)
+  createdById           String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  tenant                Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requests              AccessRequest[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, kind])
+}
+
+/// One request for one resource on behalf of one employee. At most ONE open request per
+/// (tenant, resource, employee), enforced by a partial unique index in the migration; the
+/// service maps the violation to 409. Provisioned means a human CONFIRMED it, never that it
+/// was inferred.
+model AccessRequest {
+  id                    String               @id @default(uuid())
+  tenantId              String
+  resourceId            String
+  /// The person the access is for (an employee id, not a user id).
+  employeeId            String
+  requestedById         String
+  justification         String
+  status                AccessRequestStatus  @default(REQUESTED)
+  decidedById           String?
+  decidedAt             DateTime?
+  decisionNote          String?
+  provisionStartedAt    DateTime?
+  provisionStartedById  String?
+  provisionedAt         DateTime?
+  provisionedById       String?
+  /// Reference given at confirmation (ticket number, change id).
+  confirmationReference String?
+  failedAt              DateTime?
+  failureReason         String?
+  revokeRequestedAt     DateTime?
+  revokeRequestedById   String?
+  revokeReason          String?
+  revokedAt             DateTime?
+  revokedById           String?
+  version               Int                  @default(0)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  tenant                Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resource              AccessResource       @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  events                AccessRequestEvent[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, resourceId])
+}
+
+/// Append-only history of every transition. Nothing updates or deletes these rows.
+model AccessRequestEvent {
+  id          String               @id @default(uuid())
+  tenantId    String
+  requestId   String
+  fromStatus  AccessRequestStatus?
+  toStatus    AccessRequestStatus
+  actorUserId String
+  note        String?
+  createdAt   DateTime             @default(now())
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  request     AccessRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([requestId, createdAt])
 }

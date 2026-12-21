@@ -333,6 +333,51 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'access.request.submitted',
+    name: 'Access request submitted',
+    description:
+      'Sent to the people who may decide a new access request: the resource owner, or HR when the resource has none.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.approved',
+    name: 'Access request approved',
+    description:
+      'Sent to the provisioner (and HR when none is named) when an access request is approved and is waiting to be carried out.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.rejected',
+    name: 'Access request rejected',
+    description:
+      'Sent to the requester and the person the access was for when a request is rejected.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.provisioned',
+    name: 'Access provisioned',
+    description:
+      'Sent to the requester and the person the access was for once a provisioner has confirmed the access was granted.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.revoked',
+    name: 'Access revoked',
+    description:
+      'Sent to the person the access was for once the removal of their access is confirmed.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'recruitment.application.stage.changed',
     name: 'Recruitment application stage changed',
     description:

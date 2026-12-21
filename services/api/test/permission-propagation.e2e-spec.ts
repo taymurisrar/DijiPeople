@@ -1140,6 +1140,101 @@ describe('Permission propagation (e2e, DB-backed)', () => {
    * bootstrap gives HR and managers the register, HR (and the CEO, read only) the cost
    * view, and every other role only the right to see what it holds.
    */
+  describe('existing tenant: access-requests backfill', () => {
+    let tenantId: string;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            role: { tenantId, key: roleKey },
+            permission: { key: { startsWith: 'access-requests.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            role: { tenantId, key: roleKey },
+            entityKey: 'access-requests',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('access-requests');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before access requests existed: nothing of either kind.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'access-requests' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'access-requests.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'access-requests.' } },
+      });
+    });
+
+    it('starts with no access-request definitions for the tenant', async () => {
+      expect(
+        await prisma.permission.count({
+          where: { tenantId, key: { startsWith: 'access-requests.' } },
+        }),
+      ).toBe(0);
+    });
+
+    it('gives everyone the right to take part and HR the catalogue, once and idempotently', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      const participation = [
+        'access-requests.approve',
+        'access-requests.provision',
+        'access-requests.read',
+        'access-requests.request',
+      ];
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual(participation);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual(participation);
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual(participation);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual(
+        [
+          ...participation.slice(0, 3),
+          'access-requests.manage',
+          'access-requests.request',
+        ].sort(),
+      );
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([
+        'APPROVE:SELF',
+        'ASSIGN:SELF',
+        'CREATE:SELF',
+        'READ:SELF',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'APPROVE:ORGANIZATION',
+        'ASSIGN:ORGANIZATION',
+        'CREATE:ORGANIZATION',
+        'MANAGE:ORGANIZATION',
+        'READ:ORGANIZATION',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.CEO)).toContain('READ:TENANT');
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).toContain(
+        'READ:PARENT_CHILD_BUSINESS_UNIT',
+      );
+    });
+  });
+
   describe('existing tenant: work-assets backfill', () => {
     let tenantId: string;
     const entities = ['work-assets', 'work-asset-costs'];

@@ -96,6 +96,11 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   'recruitment.application.stage.changed': viaRule('recruitment'),
   'training.assignment.reminder': viaRule('training'),
   'work.asset.return.requested': viaRule('work'),
+  'access.request.submitted': viaRule('work'),
+  'access.request.approved': viaRule('work'),
+  'access.request.rejected': viaRule('work'),
+  'access.request.provisioned': viaRule('work'),
+  'access.request.revoked': viaRule('work'),
 
   TIMESHEET_APPROVAL_REQUEST: viaRule('timesheet'),
   TIMESHEET_SUBMISSION_REMINDER: viaRule('timesheet'),

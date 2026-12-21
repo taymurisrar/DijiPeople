@@ -162,6 +162,22 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
   },
+  /* WP-14.S3 - access requests and the catalogue behind them. Open to self-service: everyone may ask. */
+  {
+    href: "/work/access",
+    label: "Access requests",
+    description: "Ask for access to a system or folder, and decide or provision the requests that wait for you.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_READ],
+  },
+  {
+    href: "/work/access/catalogue",
+    label: "Access catalogue",
+    description: "The systems and folders people can request, who decides and who provisions each.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE],
+  },
   /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
   {
     href: "/work/quality",
