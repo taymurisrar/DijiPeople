@@ -185,7 +185,9 @@ export function resolveEventModuleKey(code: string): EventModuleKey | null {
   if (
     code.startsWith('work.') ||
     code.startsWith('training.') ||
-    code.startsWith('certification.')
+    code.startsWith('certification.') ||
+    code.startsWith('access.request.') ||
+    code.startsWith('clearance.')
   )
     return 'work';
   if (code.startsWith('REPORT_')) return 'reports';
