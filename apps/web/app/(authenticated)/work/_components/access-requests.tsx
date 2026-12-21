@@ -12,7 +12,11 @@ import { formatDate } from "@/lib/formatting-context";
 import {
   ACCESS_SCOPE_OPTIONS,
   ACCESS_STATUS_LABELS,
+  ATTEMPT_STATUS_LABELS,
   accessStatusTone,
+  attemptTone,
+  buildDispatchPayload,
+  canSendToProvider,
   buildNotePayload,
   buildReasonPayload,
   buildReferencePayload,
@@ -23,6 +27,7 @@ import {
   type AccessRequestPage,
   type AccessResource,
   type AccessScope,
+  type ProvisioningAttempt,
 } from "../_lib/access";
 import type { PersonOption } from "../_lib/people";
 import { personSelectOptions } from "../_lib/people";
@@ -32,6 +37,7 @@ import { ActionDialog, send } from "./blocker-dialogs";
 type Pending =
   | { kind: "create" }
   | { kind: "history"; request: AccessRequest }
+  | { kind: "provider"; request: AccessRequest }
   | {
       kind: "reject" | "cancel" | "confirm" | "failure" | "revoke" | "confirm-revoked";
       request: AccessRequest;
@@ -182,6 +188,17 @@ export function AccessRequests({
               Start provisioning
             </Button>
           ) : null}
+          {canSendToProvider(row) ? (
+            <Button
+              aria-label={`Send to provider: ${row.resource.name}`}
+              disabled={loading}
+              onClick={() => setPending({ kind: "provider", request: row })}
+              size="xs"
+              variant="primary"
+            >
+              Send to provider
+            </Button>
+          ) : null}
           {row.can.confirmProvisioned ? (
             <>
               <Button
@@ -304,6 +321,9 @@ export function AccessRequests({
       ) : null}
       {pending?.kind === "history" ? (
         <HistoryDialog onClose={close} request={pending.request} />
+      ) : null}
+      {pending?.kind === "provider" ? (
+        <ProviderDialog onClose={close} onDone={done} request={pending.request} />
       ) : null}
       {pending && (pending.kind === "reject" || pending.kind === "cancel") ? (
         <NoteDialog
@@ -497,6 +517,66 @@ function ReasonDialog({
       title={title}
     >
       <TextAreaField label="Reason" onChange={setReason} required rows={3} value={reason} />
+    </ActionDialog>
+  );
+}
+
+/** What was sent to the provider so far, and sending again. An unanswered try is never shown as success. */
+function ProviderDialog({
+  onClose,
+  onDone,
+  request,
+}: {
+  onClose: () => void;
+  onDone: () => Promise<void>;
+  request: AccessRequest;
+}) {
+  const formattingContext = useFormattingContext();
+  const [attempts, setAttempts] = useState<ProvisioningAttempt[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    workRequest<{ items: ProvisioningAttempt[] }>(
+      "access-provisioning",
+      `/attempts?requestId=${encodeURIComponent(request.id)}`,
+    )
+      .then((page) => live && setAttempts(page.items))
+      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : "The request failed."));
+    return () => {
+      live = false;
+    };
+  }, [request.id]);
+  return (
+    <ActionDialog
+      confirmLabel="Send to provider"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(buildDispatchPayload(request), (body) =>
+          workRequest("access-provisioning", "/attempts", { method: "POST", body }),
+        );
+        if (!problem) await onDone();
+        return problem;
+      }}
+      title={`Send to provider: ${request.resource.name}`}
+    >
+      {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+      {attempts ? (
+        <ol aria-label="Attempts" className="grid gap-3">
+          {attempts.map((attempt) => (
+            <li className="grid gap-0.5 text-sm" key={attempt.id}>
+              <span className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+                {`Attempt ${attempt.attemptNo}`}
+                <StatusPill tone={attemptTone(attempt.status)}>{ATTEMPT_STATUS_LABELS[attempt.status]}</StatusPill>
+              </span>
+              <span className="text-xs text-muted">{formatDate(attempt.createdAt, formattingContext)}</span>
+              {attempt.failureReason ? <span>{attempt.failureReason}</span> : null}
+              {attempt.externalReference ? <span>{attempt.externalReference}</span> : null}
+            </li>
+          ))}
+        </ol>
+      ) : error ? null : (
+        <p className="text-sm text-muted" role="status">Loading attempts</p>
+      )}
     </ActionDialog>
   );
 }

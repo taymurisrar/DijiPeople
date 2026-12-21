@@ -67,6 +67,8 @@ export type AccessResource = {
   ownerName: string | null;
   provisionerEmployeeId: string | null;
   provisionerName: string | null;
+  providerKey: string;
+  providerConfig: { script?: string[] } | null;
   archived: boolean;
   version: number;
 };
@@ -87,7 +89,15 @@ export type AccessRequest = {
   id: string;
   status: AccessStatus;
   version: number;
-  resource: { id: string; key: string; name: string; kind: AccessKind; archived: boolean; ownerName: string | null };
+  resource: {
+    id: string;
+    key: string;
+    name: string;
+    kind: AccessKind;
+    archived: boolean;
+    ownerName: string | null;
+    providerKey: string;
+  };
   employeeName: string | null;
   forMe: boolean;
   requestedByName: string | null;
@@ -112,6 +122,80 @@ export type AccessEvent = {
   note: string | null;
   createdAt: string;
 };
+export type ProvisioningProvider = { key: string; label: string };
+export type ProvisioningAttemptStatus = "PENDING" | "CONFIRMED" | "FAILED" | "UNCERTAIN";
+export type ProvisioningAttempt = {
+  id: string;
+  operation: "PROVISION" | "REVOKE";
+  attemptNo: number;
+  providerKey: string;
+  status: ProvisioningAttemptStatus;
+  externalReference: string | null;
+  failureReason: string | null;
+  createdAt: string;
+  settledAt: string | null;
+};
+
+export const ATTEMPT_STATUS_LABELS: Record<ProvisioningAttemptStatus, string> = {
+  PENDING: "Waiting for the provider",
+  CONFIRMED: "Confirmed",
+  FAILED: "Refused",
+  UNCERTAIN: "No answer",
+};
+
+export function attemptTone(status: ProvisioningAttemptStatus): Tone {
+  switch (status) {
+    case "CONFIRMED":
+      return "good";
+    case "FAILED":
+      return "danger";
+    default:
+      return "warning";
+  }
+}
+
+/** The label of a provider, falling back to its key for one this screen has not met. */
+export function providerLabel(providers: ProvisioningProvider[], key: string): string {
+  return providers.find((provider) => provider.key === key)?.label ?? key;
+}
+
+/** A request is sent to a provider only while it waits on one, and a manual provider has no one to send to. */
+export function canSendToProvider(request: AccessRequest): boolean {
+  return (
+    request.can.confirmProvisioned &&
+    request.resource.providerKey !== "manual" &&
+    (request.status === "PROVISION_PENDING" || request.status === "REVOKE_PENDING")
+  );
+}
+
+export function buildDispatchPayload(
+  request: Pick<AccessRequest, "id" | "status">,
+): Built<{ requestId: string; operation: "PROVISION" | "REVOKE" }> {
+  if (request.status === "PROVISION_PENDING") {
+    return { ok: true, body: { requestId: request.id, operation: "PROVISION" } };
+  }
+  if (request.status === "REVOKE_PENDING") {
+    return { ok: true, body: { requestId: request.id, operation: "REVOKE" } };
+  }
+  return { ok: false, message: "Nothing is waiting on a provider." };
+}
+
+export const MOCK_ANSWERS = ["CONFIRMED", "FAILED", "UNCERTAIN", "LOST_RESPONSE", "PENDING"] as const;
+
+/** The scripted answers of the testing provider, typed as a comma separated list. */
+export function parseScript(text: string): Built<string[]> {
+  const tokens = text
+    .split(/[\s,]+/)
+    .map((token) => token.trim().toUpperCase())
+    .filter(Boolean);
+  if (tokens.length === 0 || tokens.length > 10) {
+    return { ok: false, message: "Give between 1 and 10 answers." };
+  }
+  const bad = tokens.find((token) => !(MOCK_ANSWERS as readonly string[]).includes(token));
+  if (bad) return { ok: false, message: `Answers are ${MOCK_ANSWERS.join(", ")}.` };
+  return { ok: true, body: tokens };
+}
+
 export type AccessRequestDetail = AccessRequest & { events: AccessEvent[] };
 
 export type AccessScope = "" | "mine" | "approve" | "provision";
@@ -190,6 +274,8 @@ export function buildResourcePayload(input: {
   description: string;
   ownerEmployeeId: string;
   provisionerEmployeeId: string;
+  providerKey: string;
+  script: string;
 }): Built<Record<string, unknown>> {
   const key = input.key.trim();
   const name = input.name.trim();
@@ -197,9 +283,12 @@ export function buildResourcePayload(input: {
     return { ok: false, message: "The code uses letters, digits, dots, dashes and underscores." };
   }
   if (!name) return { ok: false, message: "Name the resource." };
+  const provider = providerFields(input.providerKey, input.script);
+  if (!provider.ok) return provider;
   return {
     ok: true,
     body: {
+      ...provider.body,
       key,
       name,
       kind: input.kind,
@@ -219,10 +308,14 @@ export function buildResourceEdit(
     description: string;
     ownerEmployeeId: string;
     provisionerEmployeeId: string;
+    providerKey: string;
+    script: string;
   },
 ): Built<Record<string, unknown>> {
   const name = input.name.trim();
   if (!name) return { ok: false, message: "Name the resource." };
+  const provider = providerFields(input.providerKey, input.script);
+  if (!provider.ok) return provider;
   const body: Record<string, unknown> = { expectedVersion: before.version };
   if (name !== before.name) body.name = name;
   if (input.kind !== before.kind) body.kind = input.kind;
@@ -233,6 +326,25 @@ export function buildResourceEdit(
   if (input.provisionerEmployeeId !== (before.provisionerEmployeeId ?? "")) {
     body.provisionerEmployeeId = input.provisionerEmployeeId || null;
   }
+  const beforeScript = (before.providerConfig?.script ?? []).join(",");
+  const afterScript = Array.isArray(provider.body.providerConfig?.script)
+    ? provider.body.providerConfig.script.join(",")
+    : "";
+  if (input.providerKey !== before.providerKey || afterScript !== beforeScript) {
+    body.providerKey = provider.body.providerKey;
+    if (provider.body.providerConfig) body.providerConfig = provider.body.providerConfig;
+  }
   if (Object.keys(body).length === 1) return { ok: false, message: "Nothing has changed." };
   return { ok: true, body };
+}
+
+/** The provider fields of a catalogue body: settings travel only with the testing provider. */
+function providerFields(
+  providerKey: string,
+  script: string,
+): Built<{ providerKey: string; providerConfig?: { script: string[] } }> {
+  if (providerKey !== "mock") return { ok: true, body: { providerKey } };
+  const parsed = parseScript(script);
+  if (!parsed.ok) return parsed;
+  return { ok: true, body: { providerKey, providerConfig: { script: parsed.body } } };
 }

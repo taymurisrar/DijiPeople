@@ -6,7 +6,12 @@ import {
   buildRequestPayload,
   buildResourceEdit,
   buildResourcePayload,
+  buildDispatchPayload,
+  canSendToProvider,
   nextStepLabel,
+  parseScript,
+  providerLabel,
+  type AccessRequest,
   type AccessResource,
 } from "./access";
 
@@ -20,6 +25,8 @@ const resource: AccessResource = {
   ownerName: "Ola",
   provisionerEmployeeId: null,
   provisionerName: null,
+  providerKey: "manual",
+  providerConfig: null,
   archived: false,
   version: 3,
 };
@@ -61,14 +68,14 @@ describe("notes, reasons and references", () => {
 describe("catalogue payloads", () => {
   it("validates the code and sends only what was filled", () => {
     expect(
-      buildResourcePayload({ key: "bad key", name: "x", kind: "VPN", description: "", ownerEmployeeId: "", provisionerEmployeeId: "" }).ok,
+      buildResourcePayload({ key: "bad key", name: "x", kind: "VPN", description: "", ownerEmployeeId: "", provisionerEmployeeId: "", providerKey: "manual", script: "" }).ok,
     ).toBe(false);
     expect(
-      buildResourcePayload({ key: "VPN-1", name: " Office VPN ", kind: "VPN", description: "", ownerEmployeeId: "e1", provisionerEmployeeId: "" }),
-    ).toEqual({ ok: true, body: { key: "VPN-1", name: "Office VPN", kind: "VPN", ownerEmployeeId: "e1" } });
+      buildResourcePayload({ key: "VPN-1", name: " Office VPN ", kind: "VPN", description: "", ownerEmployeeId: "e1", provisionerEmployeeId: "", providerKey: "manual", script: "" }),
+    ).toEqual({ ok: true, body: { providerKey: "manual", key: "VPN-1", name: "Office VPN", kind: "VPN", ownerEmployeeId: "e1" } });
   });
   it("an edit carries the shown version and only the changes, null for a cleared owner", () => {
-    const same = { name: "Payroll system", kind: "APPLICATION" as const, description: "", ownerEmployeeId: "e1", provisionerEmployeeId: "" };
+    const same = { name: "Payroll system", kind: "APPLICATION" as const, description: "", ownerEmployeeId: "e1", provisionerEmployeeId: "", providerKey: "manual", script: "" };
     expect(buildResourceEdit(resource, same).ok).toBe(false);
     expect(buildResourceEdit(resource, { ...same, ownerEmployeeId: "" })).toEqual({
       ok: true,
@@ -78,6 +85,75 @@ describe("catalogue payloads", () => {
       ok: true,
       body: { expectedVersion: 3, name: "Payroll" },
     });
+  });
+});
+
+describe("provider fields", () => {
+  const base = { key: "VPN-1", name: "VPN", kind: "VPN" as const, description: "", ownerEmployeeId: "", provisionerEmployeeId: "" };
+  it("settings travel only with the testing provider, as upper case answers", () => {
+    expect(buildResourcePayload({ ...base, providerKey: "manual", script: "CONFIRMED" })).toEqual({
+      ok: true,
+      body: { providerKey: "manual", key: "VPN-1", name: "VPN", kind: "VPN" },
+    });
+    expect(buildResourcePayload({ ...base, providerKey: "mock", script: "lost_response, confirmed" })).toEqual({
+      ok: true,
+      body: {
+        providerKey: "mock",
+        providerConfig: { script: ["LOST_RESPONSE", "CONFIRMED"] },
+        key: "VPN-1",
+        name: "VPN",
+        kind: "VPN",
+      },
+    });
+    expect(buildResourcePayload({ ...base, providerKey: "mock", script: "" }).ok).toBe(false);
+    expect(buildResourcePayload({ ...base, providerKey: "mock", script: "EXPLODE" }).ok).toBe(false);
+    expect(parseScript("A,".repeat(11)).ok).toBe(false);
+  });
+  it("an edit sends the provider only when it or its answers changed", () => {
+    const input = { name: "Payroll system", kind: "APPLICATION" as const, description: "", ownerEmployeeId: "e1", provisionerEmployeeId: "" };
+    expect(buildResourceEdit(resource, { ...input, providerKey: "mock", script: "CONFIRMED" })).toEqual({
+      ok: true,
+      body: { expectedVersion: 3, providerKey: "mock", providerConfig: { script: ["CONFIRMED"] } },
+    });
+    const mock = { ...resource, providerKey: "mock", providerConfig: { script: ["CONFIRMED"] } };
+    expect(buildResourceEdit(mock, { ...input, providerKey: "mock", script: "confirmed" }).ok).toBe(false);
+    expect(buildResourceEdit(mock, { ...input, providerKey: "manual", script: "CONFIRMED" })).toEqual({
+      ok: true,
+      body: { expectedVersion: 3, providerKey: "manual" },
+    });
+  });
+});
+
+describe("sending to a provider", () => {
+  const request = (over: Partial<AccessRequest>, providerKey = "mock", confirm = true) =>
+    ({
+      id: "q1",
+      status: "PROVISION_PENDING",
+      resource: { providerKey },
+      can: { confirmProvisioned: confirm },
+      ...over,
+    }) as unknown as AccessRequest;
+  it("is offered only to the provisioner, only for a real provider, only while waiting", () => {
+    expect(canSendToProvider(request({}))).toBe(true);
+    expect(canSendToProvider(request({ status: "REVOKE_PENDING" }))).toBe(true);
+    expect(canSendToProvider(request({}, "manual"))).toBe(false);
+    expect(canSendToProvider(request({}, "mock", false))).toBe(false);
+    expect(canSendToProvider(request({ status: "APPROVED" }))).toBe(false);
+  });
+  it("names the operation from the status", () => {
+    expect(buildDispatchPayload({ id: "q1", status: "PROVISION_PENDING" })).toEqual({
+      ok: true,
+      body: { requestId: "q1", operation: "PROVISION" },
+    });
+    expect(buildDispatchPayload({ id: "q1", status: "REVOKE_PENDING" })).toEqual({
+      ok: true,
+      body: { requestId: "q1", operation: "REVOKE" },
+    });
+    expect(buildDispatchPayload({ id: "q1", status: "APPROVED" }).ok).toBe(false);
+  });
+  it("labels a provider by its catalogue name, else its key", () => {
+    expect(providerLabel([{ key: "mock", label: "Mock (testing)" }], "mock")).toBe("Mock (testing)");
+    expect(providerLabel([], "okta")).toBe("okta");
   });
 });
 

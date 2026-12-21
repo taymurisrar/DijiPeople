@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DataTable } from "@/app/components/data-table/data-table";
 import type { DataTableColumn } from "@/app/components/data-table/types";
 import { Button } from "@/app/components/ui/button";
@@ -12,9 +12,11 @@ import {
   ACCESS_KIND_LABELS,
   buildResourceEdit,
   buildResourcePayload,
+  providerLabel,
   type AccessKind,
   type AccessResource,
   type AccessResourcePage,
+  type ProvisioningProvider,
 } from "../_lib/access";
 import type { PersonOption } from "../_lib/people";
 import { personSelectOptions } from "../_lib/people";
@@ -37,6 +39,17 @@ export function AccessCatalogue({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [providers, setProviders] = useState<ProvisioningProvider[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    workRequest<{ items: ProvisioningProvider[] }>("access-provisioning", "/providers")
+      .then((page) => live && setProviders(page.items))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -87,6 +100,11 @@ export function AccessCatalogue({
       key: "provisioner",
       header: "Provisions",
       render: (row) => row.provisionerName ?? <span className="text-muted">Any administrator</span>,
+    },
+    {
+      key: "provider",
+      header: "Provider",
+      render: (row) => providerLabel(providers, row.providerKey),
     },
     {
       key: "actions",
@@ -161,6 +179,7 @@ export function AccessCatalogue({
           onClose={() => setPending(null)}
           onDone={done}
           people={people}
+          providers={providers}
           resource={pending.kind === "edit" ? pending.resource : null}
         />
       ) : null}
@@ -172,11 +191,13 @@ function ResourceDialog({
   onClose,
   onDone,
   people,
+  providers,
   resource,
 }: {
   onClose: () => void;
   onDone: () => Promise<void>;
   people: PersonOption[];
+  providers: ProvisioningProvider[];
   resource: AccessResource | null;
 }) {
   const [key, setKey] = useState(resource?.key ?? "");
@@ -185,6 +206,12 @@ function ResourceDialog({
   const [description, setDescription] = useState(resource?.description ?? "");
   const [owner, setOwner] = useState(resource?.ownerEmployeeId ?? "");
   const [provisioner, setProvisioner] = useState(resource?.provisionerEmployeeId ?? "");
+  const [providerKey, setProviderKey] = useState(resource?.providerKey ?? "manual");
+  const [script, setScript] = useState((resource?.providerConfig?.script ?? ["CONFIRMED"]).join(", "));
+  const providerOptions = (providers.length ? providers : [{ key: "manual", label: "Manual" }]).map((provider) => ({
+    value: provider.key,
+    label: provider.label,
+  }));
   const options = [{ value: "", label: "Nobody named" }, ...personSelectOptions(people)];
   return (
     <ActionDialog
@@ -197,6 +224,8 @@ function ResourceDialog({
           description,
           ownerEmployeeId: owner,
           provisionerEmployeeId: provisioner,
+          providerKey,
+          script,
         };
         const problem = resource
           ? await send(buildResourceEdit(resource, input), (body) =>
@@ -216,6 +245,8 @@ function ResourceDialog({
       <TextAreaField label="Description" onChange={setDescription} rows={3} value={description} />
       <SelectField label="Decides requests" onChange={setOwner} options={options} value={owner} />
       <SelectField label="Provisions access" onChange={setProvisioner} options={options} value={provisioner} />
+      <SelectField label="Provider" onChange={setProviderKey} options={providerOptions} value={providerKey} />
+      {providerKey === "mock" ? <TextField label="Answers" onChange={setScript} value={script} /> : null}
     </ActionDialog>
   );
 }

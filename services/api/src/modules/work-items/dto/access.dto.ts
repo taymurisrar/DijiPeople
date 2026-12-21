@@ -4,6 +4,7 @@ import {
   IsEnum,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -73,6 +74,17 @@ export class CreateAccessResourceDto {
   @IsOptional()
   @IsUUID()
   provisionerEmployeeId?: string;
+
+  /** Which adapter carries the change out; checked against the available providers. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z][a-z0-9-]{0,31}$/)
+  providerKey?: string;
+
+  /** Adapter settings; only the mock provider reads any (a scripted list of outcomes). */
+  @IsOptional()
+  @IsObject()
+  providerConfig?: Record<string, unknown>;
 }
 
 export class UpdateAccessResourceDto {
@@ -108,6 +120,17 @@ export class UpdateAccessResourceDto {
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   provisionerEmployeeId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z][a-z0-9-]{0,31}$/)
+  providerKey?: string;
+
+  /** null clears the settings. */
+  @ValidateIf((_, value) => value !== undefined)
+  @ValidateIf((_, value) => value !== null)
+  @IsObject()
+  providerConfig?: Record<string, unknown> | null;
 }
 
 export class ListAccessResourcesDto {

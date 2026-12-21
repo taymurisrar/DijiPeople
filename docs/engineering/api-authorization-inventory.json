@@ -20386,6 +20386,96 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-items/access-provisioning-callback.controller.ts#POST public/access-provisioning/callback",
+  "module": "work-items",
+  "line": 22,
+  "guards": [
+   "PublicRateLimitGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PUBLIC_DECLARED",
+  "declared": true,
+  "why": "@Public()"
+ },
+ {
+  "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#GET access-provisioning/providers",
+  "module": "work-items",
+  "line": 46,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#GET access-provisioning/attempts",
+  "module": "work-items",
+  "line": 53,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#POST access-provisioning/attempts",
+  "module": "work-items",
+  "line": 63,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#GET access-provisioning/credentials",
+  "module": "work-items",
+  "line": 73,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#POST access-provisioning/credentials",
+  "module": "work-items",
+  "line": 80,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#POST access-provisioning/credentials/:id/revoke",
+  "module": "work-items",
+  "line": 90,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-items/access-requests.controller.ts#GET access-resources",
   "module": "work-items",
   "line": 47,

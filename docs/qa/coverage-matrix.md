@@ -12,7 +12,7 @@ only scenarios that cannot run here, fails `node scripts/rebuild-qa.mjs`.
 **part of that task's scope** — or, when that is too large, a `TEST_GAP` backlog
 item. See [`README.md`](README.md).
 
-**Areas: 36** · scenarios: 579 · automated: 487 · blocked by infrastructure: 0
+**Areas: 36** · scenarios: 580 · automated: 488 · blocked by infrastructure: 0
 
 **Open gaps: 203** · partial: 32
 

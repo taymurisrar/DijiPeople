@@ -13,6 +13,11 @@ import {
 } from './access-requests.controller';
 import { AccessRequestsService } from './access-requests.service';
 import { AccessResourcesService } from './access-resources.service';
+import { AccessProvisioningCallbackController } from './access-provisioning-callback.controller';
+import { AccessProvisioningController } from './access-provisioning.controller';
+import { AccessProvisioningRegistry } from './access-provisioning.providers';
+import { AccessProvisioningService } from './access-provisioning.service';
+import { SecretEncryptionService } from '../../common/security/secret-encryption.service';
 import { ClearanceController } from './clearance.controller';
 import {
   WorkAssetReportsController,
@@ -63,6 +68,8 @@ import { WorkRosterService } from './work-roster.service';
     AccessResourcesController,
     AccessRequestsController,
     ClearanceController,
+    AccessProvisioningController,
+    AccessProvisioningCallbackController,
     WorkAssetSchedulesController,
     WorkAssetReportsController,
     WorkQualityController,
@@ -86,6 +93,10 @@ import { WorkRosterService } from './work-roster.service';
     AccessResourcesService,
     AccessRequestsService,
     ClearanceService,
+    AccessProvisioningRegistry,
+    AccessProvisioningService,
+    // Not global; provided here as AgentModule does, so provider credentials are stored encrypted.
+    SecretEncryptionService,
     WorkAssetCareService,
     WorkAssetCareScheduler,
     WorkQualityService,

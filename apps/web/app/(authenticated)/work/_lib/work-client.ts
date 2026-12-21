@@ -26,6 +26,7 @@ export async function workRequest<T>(
     | "work-assets"
     | "access-requests"
     | "access-resources"
+    | "access-provisioning"
     | "clearance"
     | "work-asset-reports"
     | "work-asset-schedules"

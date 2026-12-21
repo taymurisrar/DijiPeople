@@ -107,6 +107,7 @@ const REQUEST_SELECT = {
       kind: true,
       ownerEmployeeId: true,
       provisionerEmployeeId: true,
+      providerKey: true,
       archivedAt: true,
     },
   },
@@ -383,6 +384,7 @@ export class AccessRequestsService {
           key: r.resource.key,
           name: r.resource.name,
           kind: r.resource.kind,
+          providerKey: r.resource.providerKey,
           archived: Boolean(r.resource.archivedAt),
           ownerName: r.resource.ownerEmployeeId
             ? (byEmployee.get(r.resource.ownerEmployeeId) ?? null)
@@ -490,14 +492,17 @@ export class AccessRequestsService {
     const { byUser } = await this.names(
       user.tenantId,
       [],
-      events.map((e) => e.actorUserId),
+      events.map((e) => e.actorUserId ?? ''),
     );
     return {
       ...item,
       events: events.map((e) => ({
         fromStatus: e.fromStatus,
         toStatus: e.toStatus,
-        actorName: byUser.get(e.actorUserId) ?? null,
+        // No actor: a provisioning adapter settled the step, not a person.
+        actorName: e.actorUserId
+          ? (byUser.get(e.actorUserId) ?? null)
+          : 'Provisioning provider',
         note: e.note,
         createdAt: e.createdAt,
       })),
@@ -978,6 +983,184 @@ export class AccessRequestsService {
       event: 'ACCESS_REQUEST_REVOKED',
       recipients: (row) => this.requesterAndBeneficiary(user, row),
     });
+  }
+
+  /**
+   * For the provisioning service: the request, if the caller may see it and may carry the
+   * change out. Same rules as confirming by hand (designated provisioner, or a wide
+   * provision holder; never the requester, the beneficiary, the decider, or for a removal the
+   * person who asked for it).
+   */
+  async assertMayProvision(user: AuthenticatedUser, id: string) {
+    const me = await this.me(user);
+    const row = await this.visibleRow(user, me, id);
+    if (!this.canProvision(user, me, row)) {
+      throw new ForbiddenException(
+        'You may not take this step on this request.',
+      );
+    }
+    return row;
+  }
+
+  /**
+   * A provisioning adapter settled a step: the provider confirmed it (or, for a failure, said
+   * it could not). The actor is the adapter, not a person, so the event and audit rows carry
+   * no user. Same guarantees as a person's step: one conditional update from the one state it
+   * may start in (a second settlement is a 409), the event and audit rows in the same
+   * transaction, and a durable notification.
+   */
+  async settleFromProvider(
+    tenantId: string,
+    id: string,
+    result:
+      | {
+          kind: 'CONFIRMED';
+          operation: 'PROVISION' | 'REVOKE';
+          reference: string;
+        }
+      | { kind: 'FAILED'; reason: string },
+    provider: string,
+  ) {
+    const row = await this.prisma.accessRequest.findFirst({
+      where: { id, tenantId },
+      select: REQUEST_SELECT,
+    });
+    if (!row) throw new NotFoundException('Access request not found.');
+    const beneficiary = await this.userIdsOf(tenantId, [row.employeeId]);
+    const recipientUserIds = [...new Set([row.requestedById, ...beneficiary])];
+    if (result.kind === 'FAILED') {
+      if (
+        row.status !== AccessRequestStatus.PROVISION_PENDING &&
+        row.status !== AccessRequestStatus.REVOKE_PENDING
+      ) {
+        this.stale(row.status);
+      }
+      await this.prisma.$transaction(async (tx) => {
+        const moved = await tx.accessRequest.updateMany({
+          where: { id, tenantId, status: row.status },
+          data: {
+            failedAt: new Date(),
+            failureReason: result.reason,
+            version: { increment: 1 },
+          },
+        });
+        if (moved.count !== 1) this.stale(row.status);
+        await this.recordSystem(
+          tx,
+          tenantId,
+          id,
+          row.status,
+          row.status,
+          AUDIT.PROVISION_FAILED,
+          result.reason,
+          { failureReason: result.reason, provider },
+        );
+      });
+      return;
+    }
+    const provisioning = result.operation === 'PROVISION';
+    const from = provisioning
+      ? AccessRequestStatus.PROVISION_PENDING
+      : AccessRequestStatus.REVOKE_PENDING;
+    const to = provisioning
+      ? AccessRequestStatus.PROVISIONED
+      : AccessRequestStatus.REVOKED;
+    if (row.status !== from) this.stale(row.status);
+    const reference = `${provider}:${result.reference}`.slice(0, 200);
+    const event = buildWiredWorkflowEvent(
+      provisioning ? 'ACCESS_REQUEST_PROVISIONED' : 'ACCESS_REQUEST_REVOKED',
+      {
+        tenantId,
+        actorUserId: null,
+        relatedEntityId: row.id,
+        relatedRecordNumber: row.resource.key,
+        transitionId: workflowTransitionId(
+          to.toLowerCase(),
+          `${row.id}:${row.version + 1}`,
+        ),
+        metadata: {
+          recipientUserIds,
+          message: `${row.resource.name}: ${to.replace(/_/g, ' ').toLowerCase()}.`,
+          targetUrl: '/work/access',
+        },
+      },
+    );
+    let enqueued = false;
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.accessRequest.updateMany({
+        where: { id, tenantId, status: from },
+        data: provisioning
+          ? {
+              status: to,
+              provisionedAt: new Date(),
+              provisionedById: null,
+              confirmationReference: reference,
+              failedAt: null,
+              failureReason: null,
+              version: { increment: 1 },
+            }
+          : {
+              status: to,
+              revokedAt: new Date(),
+              revokedById: null,
+              version: { increment: 1 },
+            },
+      });
+      if (moved.count !== 1) this.stale(row.status);
+      await this.recordSystem(
+        tx,
+        tenantId,
+        id,
+        from,
+        to,
+        provisioning ? AUDIT.PROVISIONED : AUDIT.REVOKED,
+        reference,
+        { confirmationReference: reference, provider },
+      );
+      if (recipientUserIds.length) {
+        enqueued = await this.notifications.enqueueWorkflowEventInTransaction(
+          tx,
+          event,
+        );
+      }
+    });
+    if (recipientUserIds.length) {
+      await this.notifications.emit({ ...event, workflowEnqueued: enqueued });
+    }
+  }
+
+  private async recordSystem(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    requestId: string,
+    from: AccessRequestStatus,
+    to: AccessRequestStatus,
+    action: string,
+    note: string | null,
+    snapshot: Record<string, unknown>,
+  ) {
+    await tx.accessRequestEvent.create({
+      data: {
+        tenantId,
+        requestId,
+        fromStatus: from,
+        toStatus: to,
+        actorUserId: null,
+        note,
+      },
+    });
+    await this.audit.log(
+      {
+        tenantId,
+        actorUserId: null,
+        action,
+        entityType: 'AccessRequest',
+        entityId: requestId,
+        beforeSnapshot: { status: from },
+        afterSnapshot: { status: to, ...snapshot },
+      },
+      tx,
+    );
   }
 
   private async requesterAndBeneficiary(

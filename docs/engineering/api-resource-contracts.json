@@ -1174,6 +1174,24 @@
       "classifiedBy": "DP-MASTER WP-14.S5 equipment care"
     },
     {
+      "controller": "services/api/src/modules/work-items/access-provisioning.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A provisioning attempt is the record of what was sent to a provider and what came back, and a signing credential is revoked rather than removed; neither is deleted, because the access request history and the audit trail point at them (WP-14.S6 provisioning adapters)."
+      },
+      "classifiedBy": "DP-MASTER WP-14.S6 provisioning adapters"
+    },
+    {
+      "controller": "services/api/src/modules/work-items/access-provisioning-callback.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "The provider callback only settles a provisioning attempt once; there is no record here to delete (WP-14.S6 provisioning adapters)."
+      },
+      "classifiedBy": "DP-MASTER WP-14.S6 provisioning adapters"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-downtime.controller.ts",
       "type": "action",
       "requires": [],

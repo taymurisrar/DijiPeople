@@ -8,6 +8,12 @@ import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import {
+  AccessProvisioningRegistry,
+  MANUAL_PROVIDER_KEY,
+  MOCK_PROVIDER_KEY,
+  MOCK_SCRIPT_STEPS,
+} from './access-provisioning.providers';
 import type {
   CreateAccessResourceDto,
   ListAccessResourcesDto,
@@ -34,6 +40,8 @@ const SELECT = {
   description: true,
   ownerEmployeeId: true,
   provisionerEmployeeId: true,
+  providerKey: true,
+  providerConfig: true,
   archivedAt: true,
   version: true,
   createdAt: true,
@@ -45,7 +53,43 @@ export class AccessResourcesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly providers: AccessProvisioningRegistry,
   ) {}
+
+  /**
+   * The provider must be one this deployment offers, and adapter settings are accepted only
+   * for the mock (a short list of scripted outcomes) so a catalogue entry can never carry
+   * anything an adapter could use as a credential.
+   */
+  private checkProvider(
+    key: string,
+    config: Record<string, unknown> | null | undefined,
+  ) {
+    if (!this.providers.get(key)) {
+      throw new BadRequestException({
+        code: 'ACCESS_PROVIDER_UNKNOWN',
+        message: 'That provisioning provider is not available.',
+      });
+    }
+    if (config === undefined || config === null) return;
+    const script = (config as { script?: unknown }).script;
+    const keys = Object.keys(config);
+    const valid =
+      key === MOCK_PROVIDER_KEY &&
+      keys.every((k) => k === 'script') &&
+      Array.isArray(script) &&
+      script.length >= 1 &&
+      script.length <= 10 &&
+      script.every((step) =>
+        (MOCK_SCRIPT_STEPS as readonly string[]).includes(step as string),
+      );
+    if (!valid) {
+      throw new BadRequestException({
+        code: 'ACCESS_PROVIDER_CONFIG_INVALID',
+        message: 'These provider settings are not accepted.',
+      });
+    }
+  }
 
   private async present(tenantId: string, rows: Row[]) {
     const ids = rows.flatMap((r) =>
@@ -74,6 +118,8 @@ export class AccessResourcesService {
       provisionerName: r.provisionerEmployeeId
         ? (name.get(r.provisionerEmployeeId) ?? null)
         : null,
+      providerKey: r.providerKey,
+      providerConfig: r.providerConfig,
       archived: Boolean(r.archivedAt),
       version: r.version,
       createdAt: r.createdAt,
@@ -147,6 +193,8 @@ export class AccessResourcesService {
       dto.ownerEmployeeId,
       dto.provisionerEmployeeId,
     ]);
+    const providerKey = dto.providerKey ?? MANUAL_PROVIDER_KEY;
+    this.checkProvider(providerKey, dto.providerConfig);
     try {
       const id = await this.prisma.$transaction(async (tx) => {
         const created = await tx.accessResource.create({
@@ -158,6 +206,10 @@ export class AccessResourcesService {
             description: dto.description ?? null,
             ownerEmployeeId: dto.ownerEmployeeId ?? null,
             provisionerEmployeeId: dto.provisionerEmployeeId ?? null,
+            providerKey,
+            providerConfig: (dto.providerConfig ?? undefined) as
+              | Prisma.InputJsonValue
+              | undefined,
             createdById: user.userId,
           },
           select: { id: true },
@@ -175,6 +227,7 @@ export class AccessResourcesService {
               name: dto.name,
               ownerEmployeeId: dto.ownerEmployeeId ?? null,
               provisionerEmployeeId: dto.provisionerEmployeeId ?? null,
+              providerKey,
             },
           },
           tx,
@@ -212,9 +265,32 @@ export class AccessResourcesService {
       dto.ownerEmployeeId,
       dto.provisionerEmployeeId,
     ]);
+    const nextProvider = dto.providerKey ?? before.providerKey;
+    // Moving away from the mock drops its settings with it, so they cannot linger unused.
+    const dropSettings =
+      dto.providerConfig === undefined &&
+      dto.providerKey !== undefined &&
+      nextProvider !== MOCK_PROVIDER_KEY &&
+      before.providerConfig !== null;
+    if (dto.providerKey !== undefined || dto.providerConfig !== undefined) {
+      this.checkProvider(
+        nextProvider,
+        dropSettings
+          ? null
+          : dto.providerConfig === undefined
+            ? (before.providerConfig as Record<string, unknown> | null)
+            : dto.providerConfig,
+      );
+    }
     const data: Prisma.AccessResourceUncheckedUpdateManyInput = {
       version: { increment: 1 },
     };
+    if (dto.providerKey !== undefined) data.providerKey = dto.providerKey;
+    if (dropSettings || dto.providerConfig === null) {
+      data.providerConfig = Prisma.DbNull;
+    } else if (dto.providerConfig !== undefined) {
+      data.providerConfig = dto.providerConfig as Prisma.InputJsonValue;
+    }
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.kind !== undefined) data.kind = dto.kind;
     if (dto.description !== undefined) data.description = dto.description;
@@ -251,8 +327,10 @@ export class AccessResourcesService {
             kind: before.kind,
             ownerEmployeeId: before.ownerEmployeeId,
             provisionerEmployeeId: before.provisionerEmployeeId,
+            providerKey: before.providerKey,
           },
           afterSnapshot: {
+            providerKey: nextProvider,
             name: dto.name ?? before.name,
             kind: dto.kind ?? before.kind,
             ownerEmployeeId:

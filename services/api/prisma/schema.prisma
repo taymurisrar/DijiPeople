@@ -2141,6 +2141,9 @@ model Tenant {
   clearanceCases                         ClearanceCase[]
   clearanceItems                         ClearanceItem[]
   clearanceExceptions                    ClearanceException[]
+  accessProvisioningAttempts             AccessProvisioningAttempt[]
+  accessProvisioningCredentials          AccessProvisioningCredential[]
+  accessProvisioningCallbacks            AccessProvisioningCallback[]
   workAssetSchedules                     WorkAssetMaintenanceSchedule[]
   workAssetReminders                     WorkAssetReminder[]
   workAssetReports                       WorkAssetReport[]
@@ -17794,6 +17797,10 @@ model AccessResource {
   ownerEmployeeId       String?
   /// Carries the change out and confirms it. Null: anyone holding access-requests.provision.
   provisionerEmployeeId String?
+  /// WP-14.S6: which provisioning adapter carries the change out. 'manual' means a person does it and confirms.
+  providerKey           String             @default("manual")
+  /// Adapter settings. Only the mock provider reads any (its scripted outcomes); never a secret.
+  providerConfig        Json?
   archivedAt            DateTime?
   archivedById          String?
   version               Int                @default(0)
@@ -17813,14 +17820,14 @@ model AccessResource {
 /// service maps the violation to 409. Provisioned means a human CONFIRMED it, never that it
 /// was inferred.
 model AccessRequest {
-  id                    String               @id @default(uuid())
+  id                    String                      @id @default(uuid())
   tenantId              String
   resourceId            String
   /// The person the access is for (an employee id, not a user id).
   employeeId            String
   requestedById         String
   justification         String
-  status                AccessRequestStatus  @default(REQUESTED)
+  status                AccessRequestStatus         @default(REQUESTED)
   decidedById           String?
   decidedAt             DateTime?
   decisionNote          String?
@@ -17837,12 +17844,13 @@ model AccessRequest {
   revokeReason          String?
   revokedAt             DateTime?
   revokedById           String?
-  version               Int                  @default(0)
-  createdAt             DateTime             @default(now())
-  updatedAt             DateTime             @updatedAt
-  tenant                Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  resource              AccessResource       @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  version               Int                         @default(0)
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
+  tenant                Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resource              AccessResource              @relation(fields: [resourceId], references: [id], onDelete: Restrict)
   events                AccessRequestEvent[]
+  provisioningAttempts  AccessProvisioningAttempt[]
 
   @@index([tenantId])
   @@index([tenantId, status])
@@ -17851,13 +17859,85 @@ model AccessRequest {
 }
 
 /// Append-only history of every transition. Nothing updates or deletes these rows.
+enum AccessProvisioningOperation {
+  PROVISION
+  REVOKE
+}
+
+enum AccessProvisioningAttemptStatus {
+  /// Sent (or handed to a person) and not yet answered.
+  PENDING
+  CONFIRMED
+  FAILED
+  /// The provider may or may not have applied it (timeout, lost response). Never read as success.
+  UNCERTAIN
+}
+
+/// One try at carrying out a provision or removal through an adapter (WP-14.S6). All tries for
+/// the same request and operation share one idempotency key, so a provider can recognise a retry.
+model AccessProvisioningAttempt {
+  id                String                          @id @default(uuid())
+  tenantId          String
+  requestId         String
+  operation         AccessProvisioningOperation
+  providerKey       String
+  idempotencyKey    String
+  attemptNo         Int
+  status            AccessProvisioningAttemptStatus @default(PENDING)
+  externalReference String?
+  failureReason     String?
+  requestedById     String?
+  startedAt         DateTime                        @default(now())
+  settledAt         DateTime?
+  tenant            Tenant                          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  request           AccessRequest                   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, requestId, operation, attemptNo])
+  @@index([tenantId])
+  @@index([requestId, startedAt])
+}
+
+/// A scoped credential a provider uses to sign its confirmation callback. The secret is shown
+/// once at creation and stored encrypted; the credential can confirm attempts of ITS provider
+/// in ITS tenant and nothing else.
+model AccessProvisioningCredential {
+  id              String    @id @default(uuid())
+  tenantId        String
+  providerKey     String
+  label           String
+  encryptedSecret String
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  revokedAt       DateTime?
+  revokedById     String?
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, providerKey])
+}
+
+/// A callback nonce already seen, so a captured callback cannot be played twice.
+model AccessProvisioningCallback {
+  id           String   @id @default(uuid())
+  tenantId     String
+  credentialId String
+  nonce        String
+  attemptId    String
+  receivedAt   DateTime @default(now())
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([credentialId, nonce])
+  @@index([tenantId])
+}
+
 model AccessRequestEvent {
   id          String               @id @default(uuid())
   tenantId    String
   requestId   String
   fromStatus  AccessRequestStatus?
   toStatus    AccessRequestStatus
-  actorUserId String
+  /// Null when a provisioning adapter settled the step (WP-14.S6), never when a person did.
+  actorUserId String?
   note        String?
   createdAt   DateTime             @default(now())
   tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
