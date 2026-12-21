@@ -57,10 +57,6 @@ const EXPIRES = new Map([
   // counting and the gate goes red until it is fixed or re-argued.
   ['tar', '2027-01-31'],
   ['unzipper', '2027-01-31'],
-  ['archiver', '2027-01-31'],
-  ['archiver-utils', '2027-01-31'],
-  ['zip-stream', '2027-01-31'],
-  ['rimraf', '2027-01-31'],
   // 2026-12-18 (ITEM-0252, docs/engineering/security-advisory-review-2026-12-18.md).
   ['semver', '2027-01-31'],
   ['electron-updater', '2027-01-31'],
@@ -129,22 +125,6 @@ const DISPOSITIONED = new Map([
   [
     "unzipper",
     "High, GHSA-2756-j7rr-9464 (Zip Slip, sibling-prefix bypass), <=0.12.4, patched 0.12.5. Production-graph node: node_modules/exceljs/node_modules/unzipper@0.10.14 (exceljs 4.4.0 pins ^0.10.11). The defect is in unzipper's lib/extract.js (unzipper.Extract) and lib/Open/directory.js, the write-to-disk extractors. NOT REACHABLE: ExcelJS never calls them. Its only use of unzipper is unzip.Parse({forceStream: true}) in lib/stream/xlsx/workbook-reader.js:82 (in-memory entry stream, no file writes), reached only through the streaming WorkbookReader, which nothing in this repository constructs (searched services/api/src, services/api/test and apps/*, 2026-12-13). Both upload paths, ExcelExportService.parseFirstWorksheet (common/excel/excel-export.service.ts:97) and import-analysis.service.ts:395, call workbook.xlsx.load(buffer), which in exceljs lib/xlsx/xlsx.js:279 parses the in-memory buffer with JSZip.loadAsync and writes nothing to disk. NO COMPATIBLE FIX: patched 0.12.5 is outside exceljs's ^0.10.11 range; exceljs 4.4.1-prerelease.0 asks for ^0.11.2 (still affected); a scoped override unzipper@0.12.5 resolves cleanly and xlsx.load (the only used path) is unaffected, but it makes ExcelJS's streaming WorkbookReader fail intermittently: 'Cannot read properties of undefined (reading sheets)' at workbook-reader.js:303 in 6 of ~125 identical runs, versus 0 of 85 with 0.10.14 (clean-room reproduction, review record section 3). A library override that introduces a nondeterministic failure in a documented ExcelJS feature is not applied without the owner accepting it. A code-level guard is feasible if the streaming reader is ever adopted (reject entries whose normalised name leaves the root before parsing) but is moot while it is unused; a source invariant spec modelled on xlsx-write-only.invariant.spec.ts would make 'no WorkbookReader' enforced rather than asserted (recommended follow-up). Re-review trigger: any use of stream.xlsx.WorkbookReader or unzipper in application code, an exceljs release depending on unzipper >=0.12.5, or 2027-01-31. " + REVIEW_1213,
-  ],
-  [
-    "archiver",
-    "Moderate, flagged only because it depends on dispositioned glob/minimatch via readdir-glob and archiver-utils (no advisory of its own). Installed 5.3.2 under exceljs 4.4.0 (^5.0.0). Used only by lib/stream/xlsx/workbook-writer.js:2 (the streaming WorkbookWriter, never constructed here) and, even there, to build a zip from server-generated workbook XML; nothing calls archiver.glob()/directory()/file() with a pattern. NO COMPATIBLE FIX: the only newer major, archiver@8.0.0, is ESM-only (CommonJS exceljs would require() an ES module) and a clean-room resolution with it still reports archiver moderate via readdir-glob, so upgrading removes nothing. Re-review trigger: exceljs replaced, an archiver release not depending on glob<=14.0.5, or 2027-01-31. " + REVIEW_1213,
-  ],
-  [
-    "archiver-utils",
-    "Moderate, flagged only because every released version (>=0.2.0) depends on glob, which is dispositioned. Installed 2.1.0 and 3.0.4 under archiver/zip-stream. Same reachability as archiver: loaded only by the never-constructed streaming WorkbookWriter, and no attacker-controlled pattern reaches it. No fixed version exists. Re-review trigger as archiver, or 2027-01-31. " + REVIEW_1213,
-  ],
-  [
-    "zip-stream",
-    "Moderate, flagged only through archiver-utils -> glob (no advisory of its own). Installed 4.1.1 under archiver 5.3.2. Same reachability as archiver. The patched line (7.x) is offered only through archiver@8, which is ESM-only and still advisory-flagged, so no compatible fix exists. Re-review trigger as archiver, or 2027-01-31. " + REVIEW_1213,
-  ],
-  [
-    "rimraf",
-    "Moderate, flagged only through glob (rimraf 2.7.1 -> glob 7.2.3); node_modules/fstream/node_modules/rimraf, pulled by exceljs -> unzipper@0.10.14 -> fstream. fstream calls rimraf only to clean up while unzipper writes extracted files to disk (Extract / Open directory), which ExcelJS never invokes (see the unzipper entry: Parse only, in memory); rimraf is never handed a pattern that came from a request. No compatible fix: fstream pins rimraf ^2 and the patched rimraf is a new major; the dev-only rimraf 2.6.3 under temp is omitted from this gate. It disappears together with unzipper if exceljs moves to unzipper >=0.12 (0.12.x no longer depends on fstream). Re-review trigger: as unzipper, or 2027-01-31. " + REVIEW_1213,
   ],
   /*
    * Removed 2026-11-03, because the gate reported them as matching no advisory any

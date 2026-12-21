@@ -8,19 +8,6 @@
         "effect"
       ]
     },
-    "archiver": {
-      "advisories": [],
-      "via": [
-        "archiver-utils",
-        "zip-stream"
-      ]
-    },
-    "archiver-utils": {
-      "advisories": [],
-      "via": [
-        "glob"
-      ]
-    },
     "cacache": {
       "advisories": [],
       "via": [
@@ -51,15 +38,13 @@
     "exceljs": {
       "advisories": [],
       "via": [
-        "archiver",
         "unzipper",
         "uuid"
       ]
     },
     "glob": {
       "advisories": [
-        "GHSA-3g3m-2fjr-6pw4|glob|>=9.0.0 <13.0.7",
-        "GHSA-c6wh-w8c3-cv3g|glob|<=14.0.5"
+        "GHSA-3g3m-2fjr-6pw4|glob|>=9.0.0 <13.0.7"
       ],
       "via": [
         "minimatch"
@@ -96,12 +81,6 @@
       "via": [
         "@prisma/config",
         "mysql2"
-      ]
-    },
-    "rimraf": {
-      "advisories": [],
-      "via": [
-        "glob"
       ]
     },
     "semver": {
@@ -156,12 +135,6 @@
         "GHSA-5pgg-2g8v-p4x9|xlsx|<0.20.2"
       ],
       "via": []
-    },
-    "zip-stream": {
-      "advisories": [],
-      "via": [
-        "archiver-utils"
-      ]
     }
   }
 }
