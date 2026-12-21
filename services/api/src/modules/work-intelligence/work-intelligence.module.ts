@@ -19,6 +19,8 @@ import { TrainingAssignmentsController } from './training-assignments.controller
 import { TrainingAssignmentsService } from './training-assignments.service';
 import { TrainingQuizzesController } from './training-quizzes.controller';
 import { TrainingQuizzesService } from './training-quizzes.service';
+import { QualificationsController } from './qualifications.controller';
+import { QualificationsService } from './qualifications.service';
 import { TrainingRulesController } from './training-rules.controller';
 import { TrainingRulesService } from './training-rules.service';
 import { TrainingSweepService } from './training-sweep.service';
@@ -65,6 +67,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     TrainingCoursesController,
     TrainingAssignmentsController,
     TrainingQuizzesController,
+    QualificationsController,
     TrainingRulesController,
     CertificationTypesController,
     CertificationsController,
@@ -81,6 +84,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     TrainingCoursesService,
     TrainingAssignmentsService,
     TrainingQuizzesService,
+    QualificationsService,
     TrainingRulesService,
     TrainingSweepService,
     CertificationsService,
@@ -89,6 +93,11 @@ import { WorkUtilizationService } from './work-utilization.service';
     WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).
-  exports: [WorkUtilizationService, WorkPlanningService, WorkZoneService],
+  exports: [
+    WorkUtilizationService,
+    WorkPlanningService,
+    WorkZoneService,
+    QualificationsService,
+  ],
 })
 export class WorkIntelligenceModule {}

@@ -2455,6 +2455,7 @@ model Tenant {
   trainingQuizQuestions                  TrainingQuizQuestion[]
   trainingQuizOptions                    TrainingQuizOption[]
   trainingQuizAttempts                   TrainingQuizAttempt[]
+  qualificationRequirements              QualificationRequirement[]
   certificationReminders                 CertificationReminder[]
 
   @@index([status])
@@ -15879,22 +15880,23 @@ enum ContributionState {
 /// needs no Project. The SLA minutes are defaults stamped onto each item when it
 /// is queued.
 model WorkQueue {
-  id                   String     @id @default(uuid())
-  tenantId             String
+  id                        String                     @id @default(uuid())
+  tenantId                  String
   /// Stable lowercase key; what packages and integrations name.
-  key                  String
-  name                 String
-  description          String?
-  teamId               String?
-  businessUnitId       String?
-  responseSlaMinutes   Int?
-  resolutionSlaMinutes Int?
-  isActive             Boolean    @default(true)
-  createdById          String?
-  createdAt            DateTime   @default(now())
-  updatedAt            DateTime   @updatedAt
-  tenant               Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  items                WorkItem[]
+  key                       String
+  name                      String
+  description               String?
+  teamId                    String?
+  businessUnitId            String?
+  responseSlaMinutes        Int?
+  resolutionSlaMinutes      Int?
+  isActive                  Boolean                    @default(true)
+  createdById               String?
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  tenant                    Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items                     WorkItem[]
+  qualificationRequirements QualificationRequirement[]
 
   @@unique([tenantId, key])
   @@index([tenantId, isActive])
@@ -18195,4 +18197,32 @@ model TrainingQuizAttempt {
   @@index([tenantId])
   @@index([tenantId, employeeId])
   @@index([quizId])
+}
+
+enum QualificationSubjectKind {
+  CERTIFICATION_TYPE
+  TRAINING_COURSE
+}
+
+/// WP-12.S7: a queue's eligibility gate. While active, a person may be given work in the queue
+/// only when they hold a verified, unexpired certificate of the type, or have completed the
+/// course. `subjectId` names a CertificationType or TrainingCourse of the same tenant (checked
+/// by the service, one column serves both kinds).
+model QualificationRequirement {
+  id          String                   @id @default(uuid())
+  tenantId    String
+  queueId     String
+  subjectKind QualificationSubjectKind
+  subjectId   String
+  isActive    Boolean                  @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  tenant      Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  queue       WorkQueue                @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@unique([queueId, subjectKind, subjectId])
+  @@index([tenantId])
+  @@index([tenantId, queueId, isActive])
 }

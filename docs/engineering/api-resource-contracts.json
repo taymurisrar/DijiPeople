@@ -1248,6 +1248,16 @@
       "classifiedBy": "DP-MASTER WP-12.S6"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/qualifications.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A requirement is archived and restored, never deleted: the refusals it caused stay explainable from the audit trail (WP-12.S7).",
+        "update": "A requirement is a fixed pairing of a queue and a qualification; to change it, archive it and add another."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S7"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts",
       "type": "action",
       "requires": [],

@@ -484,6 +484,7 @@ export const TENANT_ERASURE_DELETE_ORDER: string[] = [
   'skillRequirement',
   'certificationType',
   'trainingAssignmentRule',
+  'qualificationRequirement',
   'trainingQuizOption',
   'trainingQuizQuestion',
   'trainingQuiz',

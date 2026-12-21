@@ -18,6 +18,7 @@ import { employeeScopeWhere } from '../../common/security/employee-scope';
 import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { AuditService } from '../audit/audit.service';
+import { QualificationsService } from '../work-intelligence/qualifications.service';
 import {
   AddDependencyDto,
   CreateWorkItemDto,
@@ -148,6 +149,7 @@ export class WorkItemsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly qualifications: QualificationsService,
   ) {}
 
   async list(user: AuthenticatedUser, query: ListWorkItemsDto) {
@@ -735,6 +737,12 @@ export class WorkItemsService {
           message: 'That work item already has an owner.',
         });
       }
+      // WP-12.S7: a queue's qualification requirements apply to whoever takes its work.
+      await this.qualifications.assertEligible(
+        user.tenantId,
+        own,
+        before.queueId,
+      );
       const now = new Date();
       const updated = await tx.workItem.update({
         where: { id },
@@ -779,6 +787,14 @@ export class WorkItemsService {
       : null;
     return this.prisma.$transaction(async (tx) => {
       const before = await this.lock(tx, user.tenantId, id);
+      if (queue && before.ownerEmployeeId) {
+        // The current owner must qualify for the queue the item is moving into.
+        await this.qualifications.assertEligible(
+          user.tenantId,
+          before.ownerEmployeeId,
+          queue.id,
+        );
+      }
       const now = new Date();
       const updated = await tx.workItem.update({
         where: { id },
@@ -835,6 +851,13 @@ export class WorkItemsService {
     const queue = dto.queueId
       ? await this.activeQueue(tenantId, dto.queueId)
       : null;
+    if (ownerEmployeeId && queue) {
+      await this.qualifications.assertEligible(
+        tenantId,
+        ownerEmployeeId,
+        queue.id,
+      );
+    }
     let projectId = dto.projectId ?? null;
     if (dto.kind === 'MILESTONE') {
       if (!dto.projectId) {
@@ -1090,6 +1113,13 @@ export class WorkItemsService {
           code: 'WORK_ITEM_ARCHIVED',
           message: 'An archived work item cannot be reassigned.',
         });
+      }
+      if (dto.ownerEmployeeId) {
+        await this.qualifications.assertEligible(
+          user.tenantId,
+          dto.ownerEmployeeId,
+          before.queueId,
+        );
       }
       const updated = await tx.workItem.update({
         where: { id },

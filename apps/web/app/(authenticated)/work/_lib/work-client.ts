@@ -54,6 +54,7 @@ export async function workRequest<T>(
     | "training-courses"
     | "training-assignments"
     | "training-quizzes"
+    | "qualifications"
     | "training-rules"
     | "certifications"
     | "certification-types"
