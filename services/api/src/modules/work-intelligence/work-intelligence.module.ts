@@ -21,6 +21,8 @@ import { TrainingQuizzesController } from './training-quizzes.controller';
 import { TrainingQuizzesService } from './training-quizzes.service';
 import { QualificationsController } from './qualifications.controller';
 import { QualificationsService } from './qualifications.service';
+import { DevelopmentController } from './development.controller';
+import { DevelopmentService } from './development.service';
 import { TrainingRulesController } from './training-rules.controller';
 import { TrainingRulesService } from './training-rules.service';
 import { TrainingSweepService } from './training-sweep.service';
@@ -68,6 +70,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     TrainingAssignmentsController,
     TrainingQuizzesController,
     QualificationsController,
+    DevelopmentController,
     TrainingRulesController,
     CertificationTypesController,
     CertificationsController,
@@ -85,6 +88,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     TrainingAssignmentsService,
     TrainingQuizzesService,
     QualificationsService,
+    DevelopmentService,
     TrainingRulesService,
     TrainingSweepService,
     CertificationsService,
