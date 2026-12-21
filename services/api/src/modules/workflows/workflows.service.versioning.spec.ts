@@ -112,6 +112,24 @@ describe('workflow keys and versions', () => {
     expect(created.workflowKey).toBe('notify-hr');
   });
 
+  it('checks action selectability before saving, on create and on update', async () => {
+    const { service, tx, prisma } = build();
+    prisma.workflow.findFirst.mockResolvedValue({
+      id: 'w1',
+      scopeKey: 'TENANT:t1',
+    });
+    const assertSelectable = (
+      service as unknown as { assertActionsSelectable: jest.Mock }
+    ).assertActionsSelectable;
+    assertSelectable.mockRejectedValue(new Error('not selectable'));
+    await expect(service.create(USER, dto)).rejects.toThrow('not selectable');
+    await expect(
+      service.update(USER, 'w1', { actions: [] } as never),
+    ).rejects.toThrow('not selectable');
+    expect(tx.workflow.create).not.toHaveBeenCalled();
+    expect(tx.workflow.update).not.toHaveBeenCalled();
+  });
+
   it('suffixes the key when the tenant already has it', async () => {
     const { service, tx } = build({ existingKeys: ['notify-hr'] });
     await service.create(USER, dto);

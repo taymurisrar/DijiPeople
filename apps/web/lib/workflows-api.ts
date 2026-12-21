@@ -72,6 +72,13 @@ export type WorkflowBuilderOptions = {
     templateKey: string;
     scopeLevel: string;
   }[];
+  /** Only the actions this author may select; absent ones are not offered. */
+  actions: {
+    value: "SEND_EMAIL";
+    label: string;
+    executionIdentity: "TENANT_SYSTEM" | "TRIGGERING_ACTOR";
+    allowedStages: ("AFTER_COMMIT_DURABLE" | "IN_TRANSACTION")[];
+  }[];
   conditionOperators: { value: string; label: string }[];
   recipientModes: { value: WorkflowRecipientMode; label: string }[];
 };
