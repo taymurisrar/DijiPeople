@@ -6,6 +6,7 @@ import {
   buildRequestPayload,
   buildResourceEdit,
   buildResourcePayload,
+  buildCredentialPayload,
   buildDispatchPayload,
   canSendToProvider,
   nextStepLabel,
@@ -164,5 +165,17 @@ describe("status", () => {
     expect(accessStatusTone("APPROVED")).toBe("warning");
     expect(nextStepLabel("PROVISION_PENDING")).toMatch(/Confirm/);
     expect(nextStepLabel("REVOKED")).toBe("");
+  });
+});
+
+describe("buildCredentialPayload", () => {
+  it("needs a provider and a label of 3 to 80 characters, trimmed", () => {
+    expect(buildCredentialPayload({ providerKey: "", label: "Okta prod" }).ok).toBe(false);
+    expect(buildCredentialPayload({ providerKey: "mock", label: "ab" }).ok).toBe(false);
+    expect(buildCredentialPayload({ providerKey: "mock", label: "x".repeat(81) }).ok).toBe(false);
+    expect(buildCredentialPayload({ providerKey: "mock", label: "  Okta prod " })).toEqual({
+      ok: true,
+      body: { providerKey: "mock", label: "Okta prod" },
+    });
   });
 });
