@@ -200,6 +200,10 @@ export const PERMISSION_KEYS = {
   ACCESS_REQUESTS_APPROVE: "access-requests.approve",
   ACCESS_REQUESTS_PROVISION: "access-requests.provision",
   ACCESS_REQUESTS_MANAGE: "access-requests.manage",
+  /* WP-14.S4: clearance of equipment and access for a leaver or mover. */
+  CLEARANCE_READ: "clearance.read",
+  CLEARANCE_MANAGE: "clearance.manage",
+  CLEARANCE_WAIVE: "clearance.waive",
   /* WP-37.S1: quality contracts. Mirror of the API privileges. */
   WORK_QUALITY_READ: "work-quality.read",
   WORK_QUALITY_REVIEW: "work-quality.review",

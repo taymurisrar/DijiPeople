@@ -20594,6 +20594,97 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#GET clearance/pending",
+  "module": "work-items",
+  "line": 43,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#GET clearance/by-employee/:employeeId",
+  "module": "work-items",
+  "line": 51,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#GET clearance",
+  "module": "work-items",
+  "line": 61,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#GET clearance/:id",
+  "module": "work-items",
+  "line": 68,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#POST clearance/open",
+  "module": "work-items",
+  "line": 78,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#POST clearance/:id/items/:itemId/waive",
+  "module": "work-items",
+  "line": 85,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/clearance.controller.ts#POST clearance/:id/complete",
+  "module": "work-items",
+  "line": 97,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-items/project-lifecycle.controller.ts#POST projects/:projectId/apply-template",
   "module": "work-items",
   "line": 48,

@@ -1235,6 +1235,49 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  describe('existing tenant: clearance backfill', () => {
+    let tenantId: string;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            role: { tenantId, key: roleKey },
+            permission: { key: { startsWith: 'clearance.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('clearance');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'clearance' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: { tenantId, permission: { key: { startsWith: 'clearance.' } } },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'clearance.' } },
+      });
+    });
+
+    it('gives HR the whole of clearance and everyone else only the right to see it, idempotently', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'clearance.manage',
+        'clearance.read',
+        'clearance.waive',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual(['clearance.read']);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual(['clearance.read']);
+    });
+  });
+
   describe('existing tenant: work-assets backfill', () => {
     let tenantId: string;
     const entities = ['work-assets', 'work-asset-costs'];

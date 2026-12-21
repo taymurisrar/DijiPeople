@@ -226,6 +226,11 @@ export const PERMISSION_KEYS = {
   ACCESS_REQUESTS_APPROVE: 'access-requests.approve',
   ACCESS_REQUESTS_PROVISION: 'access-requests.provision',
   ACCESS_REQUESTS_MANAGE: 'access-requests.manage',
+  // WP-14.S4: clearance of assets and access when someone leaves or moves. waive = let
+  // clearance proceed without an item being returned or revoked (HR and administrators only).
+  CLEARANCE_READ: 'clearance.read',
+  CLEARANCE_MANAGE: 'clearance.manage',
+  CLEARANCE_WAIVE: 'clearance.waive',
   // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
   // work, so it is not an ordinary work-items.write act; reading follows each
   // reader's employee access level.
@@ -2090,6 +2095,24 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage the access catalogue',
     description:
       'Add, edit and archive catalogue resources and revoke granted access.',
+  },
+  {
+    key: PERMISSION_KEYS.CLEARANCE_READ,
+    name: 'Read clearance',
+    description:
+      'See the clearance checklist of equipment and access for a leaver or mover in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.CLEARANCE_MANAGE,
+    name: 'Manage clearance',
+    description:
+      'Open a clearance case and finish it once every item is cleared or waived.',
+  },
+  {
+    key: PERMISSION_KEYS.CLEARANCE_WAIVE,
+    name: 'Waive a clearance item',
+    description:
+      'Let clearance proceed without an item being returned or revoked, with a recorded reason.',
   },
   {
     key: PERMISSION_KEYS.WORK_ASSET_COSTS_READ,

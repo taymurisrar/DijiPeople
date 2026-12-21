@@ -1156,6 +1156,15 @@
       "classifiedBy": "DP-MASTER WP-14.S3 access requests"
     },
     {
+      "controller": "services/api/src/modules/work-items/clearance.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A clearance case is completed, never deleted, because the waiver reasons and the audit trail point at it (WP-14.S4 clearance)."
+      },
+      "classifiedBy": "DP-MASTER WP-14.S4 clearance"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-downtime.controller.ts",
       "type": "action",
       "requires": [],

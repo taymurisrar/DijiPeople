@@ -81,6 +81,7 @@ export const ENTITY_KEYS = {
   WORK_ASSETS: 'work-assets',
   WORK_ASSET_COSTS: 'work-asset-costs',
   ACCESS_REQUESTS: 'access-requests',
+  CLEARANCE: 'clearance',
   // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
   WORK_QUALITY: 'work-quality',
   WORK_INCIDENTS: 'work-incidents',
@@ -344,6 +345,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.ACCESS_REQUESTS,
     label: 'Access Requests',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.CLEARANCE,
+    label: 'Clearance',
     category: 'Operations',
   },
   {
@@ -744,6 +750,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:CREATE': SecurityAccessLevel.SELF,
     'access-requests:APPROVE': SecurityAccessLevel.SELF,
     'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     // WP-12.S1: the catalogue is not sensitive; everyone may read what skills exist.
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
@@ -808,6 +815,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:CREATE': SecurityAccessLevel.SELF,
     'access-requests:APPROVE': SecurityAccessLevel.SELF,
     'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.TENANT,
     'work-asset-costs:READ': SecurityAccessLevel.TENANT,
     // WP-37.S1: the CEO reads quality figures across the tenant; reviewing stays below.
     'work-quality:READ': SecurityAccessLevel.TENANT,
@@ -850,6 +858,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'access-requests:APPROVE': SecurityAccessLevel.SELF,
     'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // WP-37.S1: a manager reads and reviews samples of their reporting line; defining
     // rubrics and plans stays with HR and the administrators.
     'work-quality:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -1034,6 +1043,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'access-requests:APPROVE': SecurityAccessLevel.ORGANIZATION,
     'access-requests:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'clearance:READ': SecurityAccessLevel.ORGANIZATION,
+    'clearance:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'clearance:APPROVE': SecurityAccessLevel.ORGANIZATION,
     'work-asset-costs:READ': SecurityAccessLevel.ORGANIZATION,
     'work-asset-costs:WRITE': SecurityAccessLevel.ORGANIZATION,
     'work-quality:READ': SecurityAccessLevel.ORGANIZATION,
@@ -1060,6 +1072,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:CREATE': SecurityAccessLevel.SELF,
     'access-requests:APPROVE': SecurityAccessLevel.SELF,
     'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
@@ -1096,6 +1109,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:CREATE': SecurityAccessLevel.SELF,
     'access-requests:APPROVE': SecurityAccessLevel.SELF,
     'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
@@ -1230,6 +1244,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'access-requests:CREATE': SecurityAccessLevel.SELF,
     'access-requests:APPROVE': SecurityAccessLevel.SELF,
     'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
@@ -1652,6 +1667,8 @@ export function matrixPrivilegeToPermissionKey(
     // WP-14.S3: named for the act.
     'access-requests:create': 'access-requests.request',
     'access-requests:assign': 'access-requests.provision',
+    // WP-14.S4: named for the act.
+    'clearance:approve': 'clearance.waive',
     'leave-requests:read': 'leave-requests.read',
     'leave-requests:create': 'leave-requests.create',
     'leave-requests:approve': 'leave-requests.approve',

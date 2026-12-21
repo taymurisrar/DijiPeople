@@ -2138,6 +2138,9 @@ model Tenant {
   accessResources                        AccessResource[]
   accessRequests                         AccessRequest[]
   accessRequestEvents                    AccessRequestEvent[]
+  clearanceCases                         ClearanceCase[]
+  clearanceItems                         ClearanceItem[]
+  clearanceExceptions                    ClearanceException[]
   workBlockerReroutes                    WorkBlockerReroute[]
   workQualityRubrics                     WorkQualityRubric[]
   workQualityRubricVersions              WorkQualityRubricVersion[]
@@ -17754,4 +17757,81 @@ model AccessRequestEvent {
 
   @@index([tenantId])
   @@index([requestId, createdAt])
+}
+
+/// WP-14.S4: what a person still holds or can still reach when they leave or move. A case is
+/// opened once per separation event (employee + kind + effective date) and its items are the
+/// open equipment assignments and live access requests found at that time. Whether an item is
+/// cleared is read from its source (the assignment ended, the access revoked), never copied,
+/// so it cannot drift; the only thing stored against an item is a waiver.
+enum ClearanceSeparationKind {
+  TERMINATION
+  TRANSFER
+}
+
+enum ClearanceCaseStatus {
+  OPEN
+  COMPLETE
+}
+
+enum ClearanceItemKind {
+  ASSET
+  ACCESS
+}
+
+model ClearanceCase {
+  id            String                  @id @default(uuid())
+  tenantId      String
+  employeeId    String
+  kind          ClearanceSeparationKind
+  effectiveOn   DateTime                @db.Date
+  /// kind + effective date: the idempotency key of the separation event.
+  separationKey String
+  status        ClearanceCaseStatus     @default(OPEN)
+  openedById    String
+  completedAt   DateTime?
+  completedById String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  tenant        Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items         ClearanceItem[]
+
+  @@unique([tenantId, employeeId, separationKey])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, employeeId])
+}
+
+model ClearanceItem {
+  id        String              @id @default(uuid())
+  tenantId  String
+  caseId    String
+  kind      ClearanceItemKind
+  /// The WorkAssetAssignment or AccessRequest this item mirrors.
+  sourceId  String
+  /// Name of the asset or resource at the time the case was opened.
+  label     String
+  createdAt DateTime            @default(now())
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  case      ClearanceCase       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  exception ClearanceException?
+
+  @@unique([caseId, kind, sourceId])
+  @@index([tenantId])
+  @@index([caseId])
+}
+
+/// A waiver: clearance proceeds without the item being returned or revoked. HR or an
+/// administrator only, with a reason, and audited; never the person leaving.
+model ClearanceException {
+  id         String        @id @default(uuid())
+  tenantId   String
+  itemId     String        @unique
+  reason     String
+  waivedById String
+  createdAt  DateTime      @default(now())
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  item       ClearanceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }

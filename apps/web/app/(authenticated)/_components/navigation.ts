@@ -178,6 +178,15 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE],
   },
+  /* WP-14.S4 - clearance of equipment and access when someone leaves or moves. */
+  {
+    href: "/work/clearance",
+    label: "Clearance",
+    description: "What a leaver or mover still holds or can reach, and what is left to return or revoke.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.CLEARANCE_READ],
+  },
   /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
   {
     href: "/work/quality",

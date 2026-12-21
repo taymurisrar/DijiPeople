@@ -378,6 +378,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'clearance.completed',
+    name: 'Clearance completed',
+    description:
+      "Sent to the person who opened a clearance case and the leaver's manager when every item is cleared or waived and HR finishes the case.",
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'recruitment.application.stage.changed',
     name: 'Recruitment application stage changed',
     description:

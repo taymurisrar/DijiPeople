@@ -273,6 +273,7 @@ describe('workflow event codes are a public contract', () => {
         'recruitment.application.stage.changed',
         'training.assignment.reminder',
         'work.asset.return.requested',
+        'clearance.completed',
         'access.request.submitted',
         'access.request.approved',
         'access.request.rejected',

@@ -71,6 +71,8 @@ From WP-14.S2 the holder side is browser-tested by Flow AI (`e2e/tests/flow-ai-a
 
 From WP-14.S3 access requests are browser-tested by Flow AJ (`e2e/tests/flow-aj-access-requests.spec.ts`): HR adds a resource owned by the manager and provisioned by HR; the employee asks for it on /work/access; HR sees the request but has no Approve button; the manager approves; HR starts provisioning, reports a failure, then confirms with a reference; the manager removes the access and HR confirms the removal; the history lists every step; HR edits the catalogue entry; 390/768/1280 px sideways-scroll and axe checks twice in a row on both screens.
 
+From WP-14.S4 clearance is browser-tested by Flow AK (`e2e/tests/flow-ak-clearance.spec.ts`): HR opens a clearance for the employee on /work/clearance and the checklist lists the held equipment and the live access; finishing is refused while an item is open and for the employee and the manager; returning the asset clears its item by itself; a waiver without a reason is refused and with one it is recorded; HR finishes the case and it cannot be changed; 390/768/1280 px sideways-scroll and axe checks twice in a row for HR and for the employee.
+
 ## WP-14 decisions (adopted recommended defaults)
 
 - D-14.1 Dedicated work-assets keys: work-assets.read / manage / assign replace the borrowed work-downtime keys on the register routes; roles holding the downtime keys got the equivalent grants (HR and managers read, manage and assign; the CEO reads; every other role reads only what it holds). Existing tenants are backfilled by bootstrap (permission-propagation, existing-tenant case).
@@ -79,6 +81,7 @@ From WP-14.S3 access requests are browser-tested by Flow AJ (`e2e/tests/flow-aj-
 - D-14.4 An employee whose read is SELF sees only the assets they hold now: list, detail and their own history rows; maintenance and every keeper route stay shut.
 - D-14.5 (S2) Acknowledging and asking for a return are the holder's own act: key work-assets.acknowledge, matrix work-assets:write at SELF for every role; the holder is looked up from the caller's own open assignment, so no id can reach someone else's. A return request is a durable notification to the asset owner, the holder's manager and the issuer (never the requester), not a separate task model. The unconfirmed period is a per-request parameter (default 7 days), not a tenant setting.
 - D-14.6 (S3, coordinator decision) Who decides an access request: the resource owner named on the catalogue entry; HR (access-requests.approve at organisation level or wider) only when no owner is named or the owner is the person the access is for; never the requester or the person it is for. Provisioning is by the named provisioner or, when none is named, a wide access-requests.provision holder, and never by the requester, the beneficiary, the decider, or (for a removal) the person who asked for it. Reversible default: the catalogue entry is where an owner or provisioner is changed. The generic approval-matrix engine is not used: a per-resource owner is not expressible in a matrix, so the module keeps its own guarded transitions, append-only events and audit rows.
+- D-14.7 (S4, coordinator decision) Waiving a clearance item is for HR and the administrators only (clearance.waive with organisation reach or wider), needs a written reason of at least 10 characters, is audited with before and after, and is never available to the departing person or to their manager alone, nor for a person's own clearance. Reversible default: the grant is a role permission and can be moved in the role matrix. Opening a case is an explicit, idempotent act (POST /clearance/open, with GET /clearance/pending listing leavers who have none and GET /clearance/by-employee/:id as the read contract for the exit wizard) rather than a hook on terminate, because EmployeesModule and WorkItemsModule would otherwise import each other; completion emits clearance.completed for WP-08 to consume.
 
 ## Regression Links
 
@@ -88,7 +91,7 @@ REG-740, QA-WORK-001, QA-WORK-002.
 
 ## Related
 
-- Scenarios — [[QA-PLANNING-004]], [[QA-RUNTIME-051]], [[QA-WORK-001]], [[QA-WORK-002]], [[QA-WORK-005]], [[QA-WORK-006]], [[QA-WORK-007]], [[QA-WORK-008]], [[QA-WORK-009]], [[QA-WORK-010]], [[QA-WORK-011]], [[QA-WORK-013]], [[QA-WORK-014]], [[QA-WORK-015]], [[QA-WORK-016]], [[QA-WORK-017]], [[QA-WORK-018]]
+- Scenarios — [[QA-PLANNING-004]], [[QA-RUNTIME-051]], [[QA-WORK-001]], [[QA-WORK-002]], [[QA-WORK-005]], [[QA-WORK-006]], [[QA-WORK-007]], [[QA-WORK-008]], [[QA-WORK-009]], [[QA-WORK-010]], [[QA-WORK-011]], [[QA-WORK-013]], [[QA-WORK-014]], [[QA-WORK-015]], [[QA-WORK-016]], [[QA-WORK-017]], [[QA-WORK-018]], [[QA-WORK-019]]
 - Bugs — [[BUG-4780]], [[BUG-4782]]
 - Regressions — REG-740 (see the regression register)
 

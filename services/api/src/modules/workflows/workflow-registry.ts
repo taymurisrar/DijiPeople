@@ -296,6 +296,14 @@ export const WORKFLOW_EVENTS = {
     status: 'WIRED',
     producer: 'services/api/src/modules/work-items/access-requests.service.ts',
   },
+  CLEARANCE_COMPLETED: {
+    eventKey: 'clearance.completed',
+    moduleKey: 'work',
+    entityType: 'clearanceCase',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/work-items/clearance.service.ts',
+  },
   WORK_ASSET_RETURN_REQUESTED: {
     eventKey: 'work.asset.return.requested',
     moduleKey: 'work',

@@ -13,6 +13,8 @@ import {
 } from './access-requests.controller';
 import { AccessRequestsService } from './access-requests.service';
 import { AccessResourcesService } from './access-resources.service';
+import { ClearanceController } from './clearance.controller';
+import { ClearanceService } from './clearance.service';
 import { WorkBlockersController } from './work-blockers.controller';
 import { WorkBlockersService } from './work-blockers.service';
 import { WorkAssetHolderService } from './work-asset-holder.service';
@@ -54,6 +56,7 @@ import { WorkRosterService } from './work-roster.service';
     WorkAssetsController,
     AccessResourcesController,
     AccessRequestsController,
+    ClearanceController,
     WorkQualityController,
     WorkIncidentsController,
     WorkDutiesController,
@@ -74,6 +77,7 @@ import { WorkRosterService } from './work-roster.service';
     WorkAssetHolderService,
     AccessResourcesService,
     AccessRequestsService,
+    ClearanceService,
     WorkQualityService,
     WorkIncidentsService,
     WorkDutiesService,
