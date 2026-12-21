@@ -12,9 +12,9 @@ only scenarios that cannot run here, fails `node scripts/rebuild-qa.mjs`.
 **part of that task's scope** — or, when that is too large, a `TEST_GAP` backlog
 item. See [`README.md`](README.md).
 
-**Areas: 38** · scenarios: 583 · automated: 491 · blocked by infrastructure: 0
+**Areas: 39** · scenarios: 584 · automated: 492 · blocked by infrastructure: 0
 
-**Open gaps: 219** · partial: 32
+**Open gaps: 227** · partial: 32
 
 | Area | UNIT | API | DATABASE | INTEGRATION | E2E | BROWSER | SECURITY | PERFORMANCE |
 |---|---|---|---|---|---|---|---|---|
@@ -50,6 +50,7 @@ item. See [`README.md`](README.md).
 | [tenant-isolation](../../docs/qa/test-plans/PLAN-003-tenant-isolation.md) | PARTIAL | **GAP** | PARTIAL | **GAP** | PARTIAL | **GAP** | PARTIAL | n/a |
 | [tenant-provisioning](../../docs/qa/test-plans/PLAN-007-tenant-provisioning.md) | GOOD | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | **GAP** | n/a |
 | [work-certifications](../../docs/qa/test-plans/PLAN-063-work-certifications.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
+| [work-development](../../docs/qa/test-plans/PLAN-065-work-development.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [work-incidents](../../docs/qa/test-plans/PLAN-060-work-incidents.md) | **GAP** | **GAP** | **GAP** | **GAP** | GOOD | **GAP** | **GAP** | **GAP** |
 | [work-management](../../docs/qa/test-plans/PLAN-058-work-management.md) | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | **GAP** | **GAP** |
 | [work-qualifications](../../docs/qa/test-plans/PLAN-064-work-qualifications.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |

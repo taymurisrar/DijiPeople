@@ -369,6 +369,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.CERTIFICATIONS_READ],
   },
   {
+    href: "/work/development",
+    label: "Development",
+    description: "Your development plans and internal opportunities.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.DEVELOPMENT_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",

@@ -105,7 +105,7 @@ describeWithDatabase()('Development plans and opportunities (e2e)', () => {
         items: [{ title: 'Take the safety course', courseId }],
         ...extra,
       })
-    ).body;
+    ).body as { id: string; [key: string]: unknown };
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
@@ -248,6 +248,9 @@ describeWithDatabase()('Development plans and opportunities (e2e)', () => {
       await attempt('types', () =>
         prisma.certificationType.deleteMany({ where: { tenantId: tenants } }),
       );
+      await attempt('queues', () =>
+        prisma.workQueue.deleteMany({ where: { tenantId: tenants } }),
+      );
       await attempt('employees', () =>
         prisma.employee.deleteMany({ where: { tenantId: tenants } }),
       );
@@ -297,6 +300,16 @@ describeWithDatabase()('Development plans and opportunities (e2e)', () => {
           })
         ).status,
       ).toBe(400);
+
+      const notYours = await call(mia, 'put', `/development/plans/${plan.id}`, {
+        title: 'Not mine',
+      });
+      expect(notYours.status).toBe(403);
+      expect(code(notYours.body)).toBe('DEVELOPMENT_NOT_YOURS');
+      expect(
+        (await call(mia, 'post', `/development/plans/${plan.id}/submit`))
+          .status,
+      ).toBe(403);
 
       const empty = await newPlan(ana, { items: [] });
       const refused = await call(
@@ -446,6 +459,22 @@ describeWithDatabase()('Development plans and opportunities (e2e)', () => {
           await call(hana, 'post', '/development/opportunities', {
             ...body,
             queueId: randomUUID(),
+          })
+        ).status,
+      ).toBe(404);
+      const theirs = await prisma.workQueue.create({
+        data: {
+          tenantId: otherTenantId,
+          key: `theirs-${suffix}`,
+          name: 'Theirs',
+        },
+        select: { id: true },
+      });
+      expect(
+        (
+          await call(hana, 'post', '/development/opportunities', {
+            ...body,
+            queueId: theirs.id,
           })
         ).status,
       ).toBe(404);
