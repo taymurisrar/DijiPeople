@@ -4,7 +4,7 @@
 
 Every durable Bug and Backlog record in the repository, whatever its state.
 
-**878 records** — 613 bugs under [`docs/bugs/`](../bugs/), 265 non-bug items under [`items/`](items/).
+**879 records** — 613 bugs under [`docs/bugs/`](../bugs/), 266 non-bug items under [`items/`](items/).
 
 A bug record **is** its own backlog entry. There is no parallel item for it —
 see [`README.md`](README.md) for why.
@@ -13,7 +13,7 @@ see [`README.md`](README.md) for why.
 
 | | Count |
 |---|---|
-| Open (active work) | 272 |
+| Open (active work) | 273 |
 | Blocked | 4 |
 | Deferred | 128 |
 | Awaiting a product decision | 17 |
@@ -29,7 +29,7 @@ see [`README.md`](README.md) for why.
 | CRITICAL | 5 |
 | HIGH | 53 |
 | MEDIUM | 169 |
-| LOW | 39 |
+| LOW | 40 |
 
 ## Open by type
 
@@ -48,7 +48,7 @@ see [`README.md`](README.md) for why.
 | PRODUCT_DECISION | 3 |
 | SECURITY | 21 |
 | STATE_MACHINE | 4 |
-| TECH_DEBT | 11 |
+| TECH_DEBT | 12 |
 | TENANT_ISOLATION | 2 |
 | TEST_GAP | 12 |
 | UX | 63 |
@@ -67,7 +67,7 @@ see [`README.md`](README.md) for why.
 | DUPLICATE | 11 |
 | ACCEPTED_RISK | 3 |
 | TRIAGE_REQUIRED | 5 |
-| READY | 36 |
+| READY | 37 |
 | DONE | 135 |
 
 ## All records
@@ -906,6 +906,7 @@ see [`README.md`](README.md) for why.
 | [ITEM-0263](../../docs/backlog/items/ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-.md) | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | P3 | DONE | apps/web | DONE |
 | [ITEM-0264](../../docs/backlog/items/ITEM-0264-work-profile-assignments-work-items-queue-and-daily-update-s.md) | Work-profile assignments, work-items queue and daily-update scope screens fall back to an 8-character id | UX | LOW | P3 | DONE | apps/web | DONE |
 | [ITEM-0265](../../docs/backlog/items/ITEM-0265-date-format-sweep-58-client-components-format-dates-without-.md) | Date-format sweep: 58 client components format dates without the tenant formatting context | TECH_DEBT | LOW | P3 | DONE | apps/web | DONE |
+| [ITEM-0266](../../docs/backlog/items/ITEM-0266-server-components-format-dates-without-the-tenant-formatting.md) | Server components format dates without the tenant formatting context (47 call sites in 11 files) | TECH_DEBT | LOW | P3 | READY | apps/web | PLAN_REQUIRED |
 | [ITEM-0126](../../docs/backlog/items/ITEM-0126-decide-which-of-the-41-always-visible-settings-pages-should-.md) | Decide which of the 41 always-visible settings pages should be sold | PRODUCT_DECISION | — | P1 | DONE | apps/web | DONE |
 | [ITEM-0129](../../docs/backlog/items/ITEM-0129-tenants-should-inherit-the-platform-email-provider-by-defaul.md) | Tenants should inherit the platform email provider by default, and may override it | ARCHITECTURE | — | P1 | DONE | services/api, apps/web | DONE |
 | [ITEM-0130](../../docs/backlog/items/ITEM-0130-review-process-missed-four-defects-on-screens-adjacent-to-th.md) | Review process missed four defects on screens adjacent to the change | TEST_GAP | — | P1 | DONE | apps/web, .agent | DONE |

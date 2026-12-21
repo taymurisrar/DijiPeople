@@ -99,8 +99,8 @@ export default async function LeavePage({ searchParams }: LeavesPageProps) {
   const requests = await apiRequestJson<LeaveRequestRecord[]>(endpoint);
   const formatting = {
     dateFormat:
-      resolvedSettings?.system.dateFormat ||
       resolvedSettings?.organization.dateFormat ||
+      resolvedSettings?.system.dateFormat ||
       "MM/dd/yyyy",
     locale: resolvedSettings?.system.locale || "en-US",
     timezone:

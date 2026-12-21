@@ -19,6 +19,7 @@ import {
 import { formatEnumLabel } from "@/lib/common";
 import { formatDate } from "@/lib/formatting-context";
 import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { tenantToday } from "@/app/components/filters/period";
 
 type PolicyType = "LEAVE" | "CLAIM" | "TADA" | "PAYROLL" | "TAX";
 type PolicyStatus = "DRAFT" | "ACTIVE" | "RETIRED";
@@ -82,16 +83,16 @@ const scopeTypes: ScopeType[] = [
   "EMPLOYEE",
 ];
 
-const emptyPolicyForm: PolicyFormState = {
+const buildEmptyPolicyForm = (today: string): PolicyFormState => ({
   policyType: "PAYROLL",
   name: "",
   description: "",
   version: "1",
   status: "DRAFT",
-  effectiveFrom: new Date().toISOString().slice(0, 10),
+  effectiveFrom: today,
   effectiveTo: "",
   isActive: true,
-};
+});
 
 const emptyAssignmentForm: AssignmentFormState = {
   policyId: "",
@@ -113,7 +114,9 @@ export function PoliciesManager({
 
   const [editingPolicy, setEditingPolicy] = useState<PolicyRecord | null>(null);
   const [policyForm, setPolicyForm] =
-    useState<PolicyFormState>(emptyPolicyForm);
+    useState<PolicyFormState>(() =>
+      buildEmptyPolicyForm(tenantToday({ timezone: formattingContext?.timezone })),
+    );
   const [assignmentForm, setAssignmentForm] =
     useState<AssignmentFormState>(emptyAssignmentForm);
 
@@ -249,7 +252,9 @@ export function PoliciesManager({
   function resetPolicyForm() {
     setEditingPolicy(null);
     setError(null);
-    setPolicyForm(emptyPolicyForm);
+    setPolicyForm(
+      buildEmptyPolicyForm(tenantToday({ timezone: formattingContext?.timezone })),
+    );
     setPolicyCustomFields({});
     setPolicyFieldErrors({});
   }

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatDate as formatTenantDate, type ResolvedFormattingContext } from "@/lib/formatting-context";
+import { getServerFormattingContext } from "../../../_lib/tenant-formatting";
 import { Search } from "lucide-react";
 import { apiRequestJson } from "@/lib/server-api";
 import { SettingsShell } from "../../_components/settings-shell";
@@ -64,6 +66,7 @@ export default async function PayrollPoliciesPage({
 }) {
   await requireSettingsPermissions(["payroll.settings.read"]);
   const incoming = await searchParams;
+  const formattingContext = await getServerFormattingContext();
   const query = new URLSearchParams();
   for (const key of filterKeys) {
     const value = incoming[key];
@@ -113,7 +116,7 @@ export default async function PayrollPoliciesPage({
             <p className="mt-3 truncate text-xs text-muted">
               {category.owner ?? "No owner"} ·{" "}
               {category.lastModified
-                ? formatDate(category.lastModified)
+                ? formatDate(category.lastModified, formattingContext)
                 : "No records"}
             </p>
           </Link>
@@ -271,9 +274,9 @@ export default async function PayrollPoliciesPage({
                   <td className="px-4 py-3">{item.organization ?? "Tenant"}</td>
                   <td className="px-4 py-3">{item.scope}</td>
                   <td className="px-4 py-3">
-                    {formatDate(item.effectiveFrom)}
+                    {formatDate(item.effectiveFrom, formattingContext)}
                   </td>
-                  <td className="px-4 py-3">{formatDate(item.effectiveTo)}</td>
+                  <td className="px-4 py-3">{formatDate(item.effectiveTo, formattingContext)}</td>
                   <td className="px-4 py-3">
                     <Status status={item.status} />
                   </td>
@@ -313,12 +316,8 @@ function records(payload: unknown): LookupRecord[] {
 function single(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
 }
-function formatDate(value: string | null) {
-  return value
-    ? new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
-        new Date(value),
-      )
-    : "—";
+function formatDate(value: string | null, context: ResolvedFormattingContext) {
+  return formatTenantDate(value, context) || "—";
 }
 function titleCase(value: string) {
   return value

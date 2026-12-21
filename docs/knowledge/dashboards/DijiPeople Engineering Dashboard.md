@@ -9,7 +9,7 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **53** |
-| Open total | 272 |
+| Open total | 273 |
 | Blocked | 4 |
 | Awaiting a product decision | 17 |
 | Deferred | 128 |
@@ -906,6 +906,7 @@
 | [[BUG-4800-operations-center-alerts-use-fixed-thresholds-and-a-utc-day-|BUG-4800]] | Operations center alerts use fixed thresholds and a UTC day window | BUG | LOW | FIXED | api:work-operations | FIX_NOW |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
 | [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
+| [[ITEM-0266-server-components-format-dates-without-the-tenant-formatting|ITEM-0266]] | Server components format dates without the tenant formatting context (47 call sites in 11 files) | TECH_DEBT | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0225-re-verify-historical-frontend-dto-contract-drift-400s-agains|ITEM-0225]] | Re-verify historical frontend/DTO contract-drift 400s against current DTOs before resolving them | FOLLOW_UP | — | READY | error-logs | PLAN_REQUIRED |
 | [[ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr|ITEM-0230]] | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | IN_PROGRESS | contracts | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |
@@ -960,7 +961,7 @@
 | Knowledge | Count |
 |---|---|
 | Bug records | 613 |
-| Backlog items | 265 |
+| Backlog items | 266 |
 | Known bug patterns | 35 |
 | QA runs | 40 |
 | Engineering history records | 106 |

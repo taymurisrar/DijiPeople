@@ -90,7 +90,9 @@ export default async function EmployeeDetailPage({
       timezone:
         resolvedSettings?.organization.timezone ||
         resolvedSettings?.system.defaultTimezone,
-      dateFormat: resolvedSettings?.system.dateFormat,
+      dateFormat:
+        resolvedSettings?.organization.dateFormat ||
+        resolvedSettings?.system.dateFormat,
       timeFormat: resolvedSettings?.system.timeFormat,
       currencyCode:
         resolvedSettings?.organization.currency ||

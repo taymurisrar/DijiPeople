@@ -215,3 +215,66 @@ function formatConfiguredDate(
       }).format(date);
   }
 }
+
+/**
+ * How a calendar date is worded: `"short-day"` is "Mar 4", `"weekday-day"` is
+ * "Wed, 04 Mar" `"month-year"` is "March 2026" and `"month-short"` is "Mar".
+ */
+export type CalendarDateStyle =
+  | "short-day"
+  | "weekday-day"
+  | "month-year"
+  | "month-short";
+
+const CALENDAR_DATE_OPTIONS: Record<CalendarDateStyle, Intl.DateTimeFormatOptions> =
+  {
+    "short-day": { month: "short", day: "numeric" },
+    "weekday-day": { weekday: "short", day: "2-digit", month: "short" },
+    "month-year": { month: "long", year: "numeric" },
+    "month-short": { month: "short" },
+  };
+
+/**
+ * A calendar date (a `yyyy-MM-dd` key or an ISO string whose date part is the
+ * day) worded in the tenant's locale.
+ *
+ * The zone is pinned to UTC on purpose and the locale is not: a day key is a
+ * civil date, so converting it through the tenant zone would move it by a day
+ * for any zone west of UTC, but the words around it ("Mar" / "mars" / "مارس")
+ * still belong to the reader's locale. Hard-coding en-US here is what the
+ * screens this replaces did, and it is why a French tenant saw English months.
+ */
+export function formatCalendarDate(
+  value: string | Date | null | undefined,
+  style: CalendarDateStyle,
+  context?: ResolvedFormattingContext | null,
+) {
+  const date = toDate(value);
+  if (!date) return "";
+
+  return new Intl.DateTimeFormat(resolveLocale(context), {
+    ...CALENDAR_DATE_OPTIONS[style],
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/**
+ * A number with a fixed count of fraction digits, in the tenant's number
+ * format. For amounts shown beside a currency code that is not the tenant's
+ * (a payroll run's own currency), where `formatMoney` would be wrong.
+ */
+export function formatFixedNumber(
+  value: number | string | null | undefined,
+  fractionDigits: number,
+  context?: ResolvedFormattingContext | null,
+) {
+  const numericValue = Number(value);
+  if (!Number.isFinite(numericValue)) return "";
+
+  return new Intl.NumberFormat(
+    context?.numberFormat ||
+      runtimeDefaultContext.numberFormat ||
+      resolveLocale(context),
+    { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits },
+  ).format(numericValue);
+}

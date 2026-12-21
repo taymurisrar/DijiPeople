@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { formatDate as formatTenantDate } from "@/lib/formatting-context";
 import { useMemo, useState } from "react";
 import { Copy, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { DataTable } from "@/app/components/data-table/data-table";
@@ -106,6 +108,7 @@ export function RolesCatalog({
       .sort((left, right) => left.label.localeCompare(right.label));
   }, [initialPermissions, permissionQuery]);
 
+  const formattingContext = useFormattingContext();
   const columns: DataTableColumn<RoleRow>[] = [
       {
         key: "name",
@@ -179,7 +182,7 @@ export function RolesCatalog({
         key: "updatedAt",
         header: "Modified",
         sortable: true,
-        render: (row) => formatDate(row.updatedAt),
+        render: (row) => formatDate(row.updatedAt, formattingContext),
         sortAccessor: (row) => new Date(row.updatedAt),
       },
       {
@@ -564,14 +567,11 @@ function normalizeRoleKey(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not set";
-  return new Intl.DateTimeFormat(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+function formatDate(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatTenantDate(value, context) || "Not set";
 }
 
 function startCase(value: string) {

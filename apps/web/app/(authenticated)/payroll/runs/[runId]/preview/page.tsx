@@ -1,6 +1,8 @@
 import { DashboardSectionRenderer } from "@/app/components/dashboard/dashboard-section-renderer";
 import type { DashboardSection } from "@/app/components/dashboard/types";
 import { getSessionUser } from "@/lib/auth";
+import { formatFixedNumber } from "@/lib/formatting-context";
+import { getServerFormattingContext } from "../../../../_lib/tenant-formatting";
 import { hasPermission } from "@/lib/permissions";
 import { apiRequestJson } from "@/lib/server-api";
 import { AccessDeniedState } from "../../../../_components/access-denied-state";
@@ -21,13 +23,14 @@ type Preview = {
 export default async function PayrollPreviewPage({ params }: { params: Promise<{ runId: string }> }) {
   const [{ runId }, user] = await Promise.all([params, getSessionUser()]);
   if (!user || !hasPermission(user.permissionKeys, "payroll-runs.read")) return <AccessDeniedState title="Access denied" description="Payroll preview access is required." />;
+  const formattingContext = await getServerFormattingContext();
   const preview = await apiRequestJson<Preview>(`/payroll/operations/runs/${runId}/preview`);
   const totals: DashboardSection = {
     key: "totals",
     title: "Payroll totals",
     layout: "grid",
     order: 10,
-    widgets: Object.entries(preview.totals).map(([key, value], index) => ({ key, title: key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase()), type: "metric-card", order: index, value: `${preview.currencyCode} ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` })),
+    widgets: Object.entries(preview.totals).map(([key, value], index) => ({ key, title: key.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase()), type: "metric-card", order: index, value: `${preview.currencyCode} ${formatFixedNumber(value, 2, formattingContext)}` })),
   };
   const aggregation: DashboardSection = {
     key: "aggregation",

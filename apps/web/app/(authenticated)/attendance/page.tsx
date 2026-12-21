@@ -158,8 +158,8 @@ export default async function AttendancePage({
   }
   const formatting = {
     dateFormat:
-      resolvedSettings?.system.dateFormat ||
       resolvedSettings?.organization.dateFormat ||
+      resolvedSettings?.system.dateFormat ||
       "MM/dd/yyyy",
     locale: resolvedSettings?.system.locale || "en-US",
     timeFormat: resolvedSettings?.system.timeFormat,

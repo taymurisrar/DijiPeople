@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCalendarDate } from "@/lib/formatting-context";
 import { formatDateTime } from "@/lib/formatting-context";
 import type { ViewMetadata } from "@/lib/runtime/metadata-runtime.types";
 import {
@@ -365,7 +366,7 @@ export function TimesheetExportActions({
                 onChange={(month) =>
                   setAdvanced((current) => ({ ...current, month }))
                 }
-                options={monthOptions()}
+                options={monthOptions(formattingContext)}
                 value={advanced.month}
               />
               <CompactSelect
@@ -754,12 +755,10 @@ function resolveCurrentViewFilters({
   return resolved;
 }
 
-function monthOptions() {
+function monthOptions(context: ReturnType<typeof useFormattingContext>) {
   return Array.from({ length: 12 }, (_, index) => ({
     id: String(index + 1),
-    label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(
-      new Date(2024, index, 1),
-    ),
+    label: formatCalendarDate(new Date(Date.UTC(2024, index, 1)), "month-short", context),
   }));
 }
 

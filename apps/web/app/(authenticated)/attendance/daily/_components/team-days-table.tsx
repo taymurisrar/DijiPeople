@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import type { ResolvedFormattingContext } from "@/lib/formatting-context";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import {
   dayStatusLabel,
@@ -29,7 +30,9 @@ export function TeamDaysTable({
   page,
   pageSize,
   total,
+  formattingContext,
 }: {
+  formattingContext?: ResolvedFormattingContext | null;
   items: TeamDayRow[];
   page: number;
   pageSize: number;
@@ -89,10 +92,10 @@ export function TeamDaysTable({
                       className="font-medium text-accent hover:underline"
                       href={`/attendance/${row.attendanceEntryId}`}
                     >
-                      {formatDayDate(row.attendanceDate)}
+                      {formatDayDate(row.attendanceDate, formattingContext)}
                     </Link>
                   ) : (
-                    formatDayDate(row.attendanceDate)
+                    formatDayDate(row.attendanceDate, formattingContext)
                   )}
                 </Td>
                 <Td>{row.shift?.name ?? "—"}</Td>
@@ -105,8 +108,8 @@ export function TeamDaysTable({
                     </StatusPill>
                   )}
                 </Td>
-                <Td>{formatClockTime(row.firstCheckInAt)}</Td>
-                <Td>{formatClockTime(row.lastCheckOutAt)}</Td>
+                <Td>{formatClockTime(row.firstCheckInAt, formattingContext)}</Td>
+                <Td>{formatClockTime(row.lastCheckOutAt, formattingContext)}</Td>
                 <Td>
                   {formatWorkedMinutes(
                     row.workedMinutes,

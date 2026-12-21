@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { tenantToday } from "@/app/components/filters/period";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PermissionGate } from "../../_components/permission-gate";
 
@@ -50,14 +52,14 @@ const scopePaths: Record<Exclude<PolicyScope, "TENANT">, string> = {
   EMPLOYEE: "/api/employees?page=1&pageSize=100",
 };
 
-const initialDraft = () => ({
+const initialDraft = (today: string) => ({
   name: "",
   code: "",
   description: "",
   scopeType: "TENANT" as PolicyScope,
   scopeId: "",
   priority: "0",
-  effectiveFrom: new Date().toISOString().slice(0, 10),
+  effectiveFrom: today,
   effectiveTo: "",
   enabled: true,
   inheritUnspecified: true,
@@ -70,7 +72,10 @@ export function TimesheetPolicyManager() {
   );
   const [employees, setEmployees] = useState<LookupOption[]>([]);
   const [scopeOptions, setScopeOptions] = useState<LookupOption[]>([]);
-  const [draft, setDraft] = useState(initialDraft);
+  const formattingContext = useFormattingContext();
+  const [draft, setDraft] = useState(() =>
+    initialDraft(tenantToday({ timezone: formattingContext?.timezone })),
+  );
   const [overrides, setOverrides] = useState<OverrideRow[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedSetting, setSelectedSetting] = useState("");
@@ -199,7 +204,7 @@ export function TimesheetPolicyManager() {
       setBusy(false);
       return;
     }
-    setDraft(initialDraft());
+    setDraft(initialDraft(tenantToday({ timezone: formattingContext?.timezone })));
     setOverrides([]);
     setEditingId(null);
     setNotice(
@@ -472,7 +477,7 @@ export function TimesheetPolicyManager() {
               className="rounded-lg border border-border px-4 py-2"
               onClick={() => {
                 setEditingId(null);
-                setDraft(initialDraft());
+                setDraft(initialDraft(tenantToday({ timezone: formattingContext?.timezone })));
                 setOverrides([]);
               }}
               type="button"

@@ -9,6 +9,7 @@ import { AccessDeniedState } from "../../_components/access-denied-state";
 import { TeamDayViewTabs } from "./_components/team-day-view-tabs";
 import { TeamDaysTable } from "./_components/team-days-table";
 import { shiftDateKey } from "./_lib/format";
+import { getServerTenantToday } from "../../_lib/tenant-formatting";
 import {
   isTeamDayView,
   teamDayViewDescription,
@@ -63,7 +64,8 @@ export default async function AttendanceDailyReviewPage({
 
   // A fortnight by default: enough to cover last week's outstanding days on a
   // Monday morning without turning the page into a report.
-  const to = single("to") ?? todayKey();
+  const { today, context: formattingContext } = await getServerTenantToday();
+  const to = single("to") ?? today;
   const from = single("from") ?? shiftDateKey(to, -13);
 
   const requestedView = single("view");
@@ -122,12 +124,9 @@ export default async function AttendanceDailyReviewPage({
           page={data.page}
           pageSize={data.pageSize}
           total={data.total}
+          formattingContext={formattingContext}
         />
       </SectionCard>
     </div>
   );
-}
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
 }
