@@ -19697,6 +19697,201 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#GET development/plans",
+  "module": "work-intelligence",
+  "line": 48,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#GET development/plans/:id",
+  "module": "work-intelligence",
+  "line": 55,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/plans",
+  "module": "work-intelligence",
+  "line": 65,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#PUT development/plans/:id",
+  "module": "work-intelligence",
+  "line": 75,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/plans/:id/submit",
+  "module": "work-intelligence",
+  "line": 86,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/plans/:id/review",
+  "module": "work-intelligence",
+  "line": 96,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/plans/:id/archive",
+  "module": "work-intelligence",
+  "line": 107,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#GET development/opportunities",
+  "module": "work-intelligence",
+  "line": 117,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/opportunities",
+  "module": "work-intelligence",
+  "line": 127,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/opportunities/:id/close",
+  "module": "work-intelligence",
+  "line": 137,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/opportunities/:id/reopen",
+  "module": "work-intelligence",
+  "line": 147,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/opportunities/:id/apply",
+  "module": "work-intelligence",
+  "line": 157,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#GET development/applications",
+  "module": "work-intelligence",
+  "line": 168,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/applications/:id/withdraw",
+  "module": "work-intelligence",
+  "line": 178,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/development.controller.ts#POST development/applications/:id/review",
+  "module": "work-intelligence",
+  "line": 188,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-intelligence/employee-skills.controller.ts#GET employee-skills",
   "module": "work-intelligence",
   "line": 44,

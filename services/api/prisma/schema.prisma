@@ -2456,6 +2456,10 @@ model Tenant {
   trainingQuizOptions                    TrainingQuizOption[]
   trainingQuizAttempts                   TrainingQuizAttempt[]
   qualificationRequirements              QualificationRequirement[]
+  developmentPlans                       DevelopmentPlan[]
+  developmentPlanItems                   DevelopmentPlanItem[]
+  internalOpportunities                  InternalOpportunity[]
+  opportunityApplications                OpportunityApplication[]
   certificationReminders                 CertificationReminder[]
 
   @@index([status])
@@ -5349,6 +5353,8 @@ model Employee {
   dailyUpdates                   DailyUpdate[]
   trainingAssignments            TrainingAssignment[]
   certifications                 EmployeeCertification[]
+  developmentPlans               DevelopmentPlan[]
+  opportunityApplications        OpportunityApplication[]
   trainingQuizAttempts           TrainingQuizAttempt[]
 
   @@unique([id, tenantId])
@@ -15897,6 +15903,7 @@ model WorkQueue {
   tenant                    Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   items                     WorkItem[]
   qualificationRequirements QualificationRequirement[]
+  opportunities             InternalOpportunity[]
 
   @@unique([tenantId, key])
   @@index([tenantId, isActive])
@@ -17517,6 +17524,7 @@ model TrainingCourse {
   versions           TrainingCourseVersion[]  @relation("TrainingCourseVersions")
   publishedVersion   TrainingCourseVersion?   @relation("TrainingCoursePublished", fields: [publishedVersionId], references: [id], onDelete: SetNull)
   assignments        TrainingAssignment[]
+  planItems          DevelopmentPlanItem[]
   assignmentRules    TrainingAssignmentRule[]
   quiz               TrainingQuiz?
 
@@ -17754,6 +17762,7 @@ model CertificationType {
   updatedAt           DateTime                @updatedAt
   tenant              Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   certifications      EmployeeCertification[]
+  planItems           DevelopmentPlanItem[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -18225,4 +18234,110 @@ model QualificationRequirement {
   @@unique([queueId, subjectKind, subjectId])
   @@index([tenantId])
   @@index([tenantId, queueId, isActive])
+}
+
+enum DevelopmentPlanStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum InternalOpportunityStatus {
+  OPEN
+  CLOSED
+}
+
+enum OpportunityApplicationStatus {
+  APPLIED
+  APPROVED
+  DECLINED
+  WITHDRAWN
+}
+
+/// WP-12.S8: an employee's own development plan. A person drafts and submits it; a human other than
+/// the owner (their manager, or HR) approves or sends it back. Nothing is approved automatically.
+model DevelopmentPlan {
+  id           String                @id @default(uuid())
+  tenantId     String
+  employeeId   String
+  title        String
+  goal         String?
+  status       DevelopmentPlanStatus @default(DRAFT)
+  submittedAt  DateTime?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdById  String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee     Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  items        DevelopmentPlanItem[]
+
+  @@index([tenantId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, status])
+}
+
+/// WP-12.S8: one step of a plan; optionally tied to a catalogue course or a certificate type.
+model DevelopmentPlanItem {
+  id                  String             @id @default(uuid())
+  tenantId            String
+  planId              String
+  position            Int
+  title               String
+  courseId            String?
+  certificationTypeId String?
+  targetDate          DateTime?          @db.Date
+  tenant              Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan                DevelopmentPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  course              TrainingCourse?    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  certificationType   CertificationType? @relation(fields: [certificationTypeId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([planId])
+}
+
+/// WP-12.S8: a role or assignment open to internal applicants; HR publishes, closes and reopens it.
+model InternalOpportunity {
+  id           String                    @id @default(uuid())
+  tenantId     String
+  title        String
+  description  String?
+  queueId      String?
+  closesOn     DateTime?                 @db.Date
+  status       InternalOpportunityStatus @default(OPEN)
+  createdById  String?
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+  tenant       Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  queue        WorkQueue?                @relation(fields: [queueId], references: [id], onDelete: SetNull)
+  applications OpportunityApplication[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+/// WP-12.S8: an employee putting themselves forward. Decided by a human who is not the applicant.
+model OpportunityApplication {
+  id            String                       @id @default(uuid())
+  tenantId      String
+  opportunityId String
+  employeeId    String
+  status        OpportunityApplicationStatus @default(APPLIED)
+  note          String?
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNote    String?
+  createdAt     DateTime                     @default(now())
+  updatedAt     DateTime                     @updatedAt
+  tenant        Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  opportunity   InternalOpportunity          @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  employee      Employee                     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([opportunityId, employeeId])
+  @@index([tenantId])
+  @@index([tenantId, employeeId])
 }

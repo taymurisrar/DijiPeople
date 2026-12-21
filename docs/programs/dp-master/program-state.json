@@ -2346,7 +2346,7 @@
         "WP-12.S4"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2371,7 +2371,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "fb1be619",
+      "evidence": "2026-12-21: development plans and internal opportunities with human review; migration 20261223120000; development.read/submit/manage; manager decides, HR/admin override, no self-review (D-12.11 default); e2e 10, 14 mutations killed, Flow AP 4 tests twice with axe; applying/approving does not yet assign queue work."
     },
     {
       "id": "WP-14.S1",

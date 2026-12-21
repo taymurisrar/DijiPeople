@@ -1248,6 +1248,16 @@
       "classifiedBy": "DP-MASTER WP-12.S6"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/development.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A plan is archived and an opportunity is closed, never deleted: decisions already made about them stay explainable from the audit trail (WP-12.S8).",
+        "update": "Plans are edited through the draft endpoint; opportunities are fixed once published and are closed and reopened instead."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S8"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/qualifications.controller.ts",
       "type": "action",
       "requires": [],

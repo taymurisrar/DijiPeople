@@ -148,6 +148,7 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   TrainingAssignmentsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   TrainingQuizzesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   QualificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  DevelopmentController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   TrainingRulesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   CertificationTypesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   CertificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,

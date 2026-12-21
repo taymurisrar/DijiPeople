@@ -220,6 +220,9 @@ export const PERMISSION_KEYS = {
   CERTIFICATIONS_READ: "certifications.read",
   CERTIFICATIONS_SUBMIT: "certifications.submit",
   CERTIFICATIONS_MANAGE: "certifications.manage",
+  DEVELOPMENT_READ: "development.read",
+  DEVELOPMENT_SUBMIT: "development.submit",
+  DEVELOPMENT_MANAGE: "development.manage",
   /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
   PROJECT_COSTS_READ: "project-costs.read",
   PROJECT_COSTS_MANAGE: "project-costs.manage",
