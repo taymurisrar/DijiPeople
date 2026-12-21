@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -230,6 +231,14 @@ export class ListWorkAssetsDto {
   @IsOptional()
   @IsIn(ASSET_KINDS as unknown as string[])
   kind?: (typeof ASSET_KINDS)[number];
+
+  /** Only what the caller holds now, whatever their read level (the my-assets screen). */
+  @IsOptional()
+  @Transform(
+    ({ value }: { value: unknown }) => value === 'true' || value === true,
+  )
+  @IsBoolean()
+  mine?: boolean;
 
   /** Matches the key, the name or the serial number. */
   @IsOptional()

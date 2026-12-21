@@ -67,12 +67,15 @@ Concurrent reroutes land once each (compare-and-set on routeVersion).
 
 The asset register (`/work/assets`) is browser-tested by Flow AB (register, assign, maintenance, release, retire) and, from WP-14.S1, Flow AH (`e2e/tests/flow-ah-workforce-equipment.spec.ts`): HR registers a laptop with serial, condition and cost, the manager sees no cost anywhere, HR issues, transfers and takes it back damaged with the history dialog listing each step, and an employee reads only what they hold; 390/768/1280 px sideways-scroll and axe checks twice in a row. The rest of the area (downtime, blockers) was not executed on the isolated stack for WP-38.S3.
 
+From WP-14.S2 the holder side is browser-tested by Flow AI (`e2e/tests/flow-ai-asset-holder.spec.ts`): the employee opens My assets from the menu, confirms receipt, asks for the laptop back with a note; HR sees "Return requested" on the register and records the return, which empties the employee's screen; 390/768/1280 px sideways-scroll and axe checks twice in a row on My assets and the register.
+
 ## WP-14 decisions (adopted recommended defaults)
 
 - D-14.1 Dedicated work-assets keys: work-assets.read / manage / assign replace the borrowed work-downtime keys on the register routes; roles holding the downtime keys got the equivalent grants (HR and managers read, manage and assign; the CEO reads; every other role reads only what it holds). Existing tenants are backfilled by bootstrap (permission-propagation, existing-tenant case).
 - D-14.2 Cost is its own financial privilege: entity work-asset-costs (read, write). HR reads and writes, the CEO reads; managers never. A caller without it gets the cost keys absent (not null) and is refused (403) when writing them; the audit trail records a costChanged flag, never the figure.
 - D-14.3 A serial number is unique per tenant (409), an asset still has one open assignment (partial unique index), and a return or transfer may quote the assignment the screen showed (409 WORK_ASSET_HOLDER_CHANGED when someone moved it first).
 - D-14.4 An employee whose read is SELF sees only the assets they hold now: list, detail and their own history rows; maintenance and every keeper route stay shut.
+- D-14.5 (S2) Acknowledging and asking for a return are the holder's own act: key work-assets.acknowledge, matrix work-assets:write at SELF for every role; the holder is looked up from the caller's own open assignment, so no id can reach someone else's. A return request is a durable notification to the asset owner, the holder's manager and the issuer (never the requester), not a separate task model. The unconfirmed period is a per-request parameter (default 7 days), not a tenant setting.
 
 ## Regression Links
 
@@ -82,7 +85,7 @@ REG-740, QA-WORK-001, QA-WORK-002.
 
 ## Related
 
-- Scenarios — [[QA-PLANNING-004]], [[QA-RUNTIME-051]], [[QA-WORK-001]], [[QA-WORK-002]], [[QA-WORK-005]], [[QA-WORK-006]], [[QA-WORK-007]], [[QA-WORK-008]], [[QA-WORK-009]], [[QA-WORK-010]], [[QA-WORK-011]], [[QA-WORK-013]], [[QA-WORK-014]], [[QA-WORK-015]], [[QA-WORK-016]]
+- Scenarios — [[QA-PLANNING-004]], [[QA-RUNTIME-051]], [[QA-WORK-001]], [[QA-WORK-002]], [[QA-WORK-005]], [[QA-WORK-006]], [[QA-WORK-007]], [[QA-WORK-008]], [[QA-WORK-009]], [[QA-WORK-010]], [[QA-WORK-011]], [[QA-WORK-013]], [[QA-WORK-014]], [[QA-WORK-015]], [[QA-WORK-016]], [[QA-WORK-017]]
 - Bugs — [[BUG-4780]], [[BUG-4782]]
 - Regressions — REG-740 (see the regression register)
 

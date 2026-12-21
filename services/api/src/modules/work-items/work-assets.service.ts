@@ -194,7 +194,7 @@ export class WorkAssetsService {
    * An account whose READ on the register is SELF is an employee looking at their own
    * kit: they see only assets they hold now. Anything wider reads the whole register.
    */
-  private async viewer(user: AuthenticatedUser) {
+  private async viewer(user: AuthenticatedUser, forceMine = false) {
     const level = resolveEffectiveAccessLevel(
       user,
       ENTITY_KEYS.WORK_ASSETS,
@@ -203,14 +203,17 @@ export class WorkAssetsService {
     if (level === SecurityAccessLevel.NONE) {
       throw new ForbiddenException('You cannot read the asset register.');
     }
-    if (level !== SecurityAccessLevel.SELF) {
+    if (level !== SecurityAccessLevel.SELF && !forceMine) {
       return { selfOnly: false as const, employeeId: null };
     }
     const me = await this.prisma.employee.findFirst({
       where: { tenantId: user.tenantId, userId: user.userId, isDeleted: false },
       select: { id: true },
     });
-    return { selfOnly: true as const, employeeId: me?.id ?? null };
+    return {
+      selfOnly: level === SecurityAccessLevel.SELF,
+      employeeId: me?.id ?? null,
+    };
   }
 
   private heldBy(user: AuthenticatedUser, employeeId: string | null) {
@@ -500,10 +503,12 @@ export class WorkAssetsService {
   }
 
   async list(user: AuthenticatedUser, query: ListWorkAssetsDto) {
-    const viewer = await this.viewer(user);
+    const viewer = await this.viewer(user, query.mine === true);
     const where: Prisma.WorkAssetWhereInput = {
       tenantId: user.tenantId,
-      ...(viewer.selfOnly ? this.heldBy(user, viewer.employeeId) : {}),
+      ...(viewer.selfOnly || query.mine === true
+        ? this.heldBy(user, viewer.employeeId)
+        : {}),
       ...(query.kind ? { kind: query.kind as WorkAssetKind } : {}),
       ...(query.status ? { status: query.status as WorkAssetStatus } : {}),
       ...(query.category ? { category: query.category } : {}),

@@ -272,6 +272,7 @@ describe('workflow event codes are a public contract', () => {
         'leave.request.submitted.approver',
         'recruitment.application.stage.changed',
         'training.assignment.reminder',
+        'work.asset.return.requested',
       ].sort(),
     );
   });

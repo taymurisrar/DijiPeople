@@ -20516,9 +20516,22 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-items/work-assets.controller.ts#GET work-assets/unacknowledged",
+  "module": "work-items",
+  "line": 63,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#GET work-assets",
   "module": "work-items",
-  "line": 54,
+  "line": 73,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20531,7 +20544,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets",
   "module": "work-items",
-  "line": 61,
+  "line": 80,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20544,7 +20557,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#GET work-assets/:id",
   "module": "work-items",
-  "line": 71,
+  "line": 90,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20557,7 +20570,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#PATCH work-assets/:id",
   "module": "work-items",
-  "line": 81,
+  "line": 100,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20570,7 +20583,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/retire",
   "module": "work-items",
-  "line": 92,
+  "line": 111,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20583,7 +20596,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#GET work-assets/:id/assignments",
   "module": "work-items",
-  "line": 103,
+  "line": 122,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20596,7 +20609,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/assignments",
   "module": "work-items",
-  "line": 113,
+  "line": 132,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20609,7 +20622,33 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/assignments/:assignmentId/end",
   "module": "work-items",
-  "line": 124,
+  "line": 143,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/acknowledge",
+  "module": "work-items",
+  "line": 155,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/return-request",
+  "module": "work-items",
+  "line": 165,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20622,7 +20661,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/return",
   "module": "work-items",
-  "line": 136,
+  "line": 176,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20635,7 +20674,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/transfer",
   "module": "work-items",
-  "line": 147,
+  "line": 187,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20648,7 +20687,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#GET work-assets/:id/maintenance",
   "module": "work-items",
-  "line": 158,
+  "line": 198,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20661,7 +20700,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/maintenance",
   "module": "work-items",
-  "line": 169,
+  "line": 209,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20674,7 +20713,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#PATCH work-assets/:id/maintenance/:maintenanceId",
   "module": "work-items",
-  "line": 180,
+  "line": 220,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20687,7 +20726,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/maintenance/:maintenanceId/complete",
   "module": "work-items",
-  "line": 192,
+  "line": 232,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20700,7 +20739,7 @@
  {
   "route": "services/api/src/modules/work-items/work-assets.controller.ts#POST work-assets/:id/maintenance/:maintenanceId/void",
   "module": "work-items",
-  "line": 204,
+  "line": 244,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",

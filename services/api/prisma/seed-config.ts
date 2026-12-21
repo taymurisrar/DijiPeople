@@ -200,6 +200,13 @@ const DEFAULT_NOTIFICATION_TEMPLATES = [
     '{{message}}',
     'Open your training assignments to continue.',
   ],
+  [
+    'work.asset.return.requested',
+    'work',
+    'Asset return requested',
+    '{{message}}',
+    'Open the asset register to collect it.',
+  ],
 ] as const;
 
 const DEFAULT_NOTIFICATION_RULES = [
@@ -348,6 +355,16 @@ const DEFAULT_NOTIFICATION_RULES = [
     'training.assignment.reminder',
     NotificationRecipientResolverType.CUSTOM_USER,
     'training.assignment.reminder',
+    NotificationDisplayMode.BELL_ONLY,
+    2,
+    true,
+    {},
+  ],
+  [
+    'work',
+    'work.asset.return.requested',
+    NotificationRecipientResolverType.CUSTOM_USER,
+    'work.asset.return.requested',
     NotificationDisplayMode.BELL_ONLY,
     2,
     true,

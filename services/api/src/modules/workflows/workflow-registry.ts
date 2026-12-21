@@ -261,6 +261,14 @@ export const WORKFLOW_EVENTS = {
     producer:
       'services/api/src/modules/work-intelligence/training-sweep.service.ts',
   },
+  WORK_ASSET_RETURN_REQUESTED: {
+    eventKey: 'work.asset.return.requested',
+    moduleKey: 'work',
+    entityType: 'workAssetAssignment',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/work-items/work-asset-holder.service.ts',
+  },
 } as const satisfies Record<string, WorkflowEventDefinition>;
 
 export type WorkflowEventId = keyof typeof WORKFLOW_EVENTS;

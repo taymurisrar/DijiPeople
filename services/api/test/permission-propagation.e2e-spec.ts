@@ -1208,17 +1208,20 @@ describe('Permission propagation (e2e, DB-backed)', () => {
       expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
         'work-asset-costs.read',
         'work-asset-costs.write',
+        'work-assets.acknowledge',
         'work-assets.assign',
         'work-assets.manage',
         'work-assets.read',
       ]);
       expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'work-assets.acknowledge',
         'work-assets.assign',
         'work-assets.manage',
         'work-assets.read',
       ]);
       expect(await grantsOf(ROLE_KEYS.CEO)).toEqual([
         'work-asset-costs.read',
+        'work-assets.acknowledge',
         'work-assets.read',
       ]);
       for (const role of [
@@ -1228,16 +1231,18 @@ describe('Permission propagation (e2e, DB-backed)', () => {
       ]) {
         expect({ role, grants: await grantsOf(role) }).toEqual({
           role,
-          grants: ['work-assets.read'],
+          grants: ['work-assets.acknowledge', 'work-assets.read'],
         });
       }
       expect(await privilegesOf(ROLE_KEYS.EMPLOYEE, 'work-assets')).toEqual([
         'READ:SELF',
+        'WRITE:SELF',
       ]);
       expect(await privilegesOf(ROLE_KEYS.MANAGER, 'work-assets')).toEqual([
         'ASSIGN:PARENT_CHILD_BUSINESS_UNIT',
         'MANAGE:PARENT_CHILD_BUSINESS_UNIT',
         'READ:PARENT_CHILD_BUSINESS_UNIT',
+        'WRITE:SELF',
       ]);
       expect(await privilegesOf(ROLE_KEYS.MANAGER, 'work-asset-costs')).toEqual(
         [],

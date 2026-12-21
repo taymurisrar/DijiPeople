@@ -95,6 +95,7 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   'employee.onboarding.task.assigned': viaRule('employee'),
   'recruitment.application.stage.changed': viaRule('recruitment'),
   'training.assignment.reminder': viaRule('training'),
+  'work.asset.return.requested': viaRule('work'),
 
   TIMESHEET_APPROVAL_REQUEST: viaRule('timesheet'),
   TIMESHEET_SUBMISSION_REMINDER: viaRule('timesheet'),

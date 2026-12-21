@@ -21,6 +21,8 @@ const KEEPERS: string[] = [
 
 const READ_ROUTES = ['list', 'findOne', 'listAssignments', 'listMaintenance'];
 const ASSIGN_ROUTES = ['assign', 'endAssignment', 'returnAsset', 'transfer'];
+// WP-14.S2: the holder confirms receipt and asks for a return; every role is an employee.
+const HOLDER_ROUTES = ['acknowledge', 'requestReturn'];
 const MANAGE_ROUTES = [
   'create',
   'update',
@@ -29,6 +31,7 @@ const MANAGE_ROUTES = [
   'updateMaintenance',
   'completeMaintenance',
   'voidMaintenance',
+  'unacknowledged',
 ] as const;
 
 describe('who reaches the asset register', () => {
@@ -37,7 +40,12 @@ describe('who reaches the asset register', () => {
       WorkAssetsController.prototype,
     ).filter((name) => name !== 'constructor');
     expect(declared.sort()).toEqual(
-      [...READ_ROUTES, ...ASSIGN_ROUTES, ...MANAGE_ROUTES].sort(),
+      [
+        ...READ_ROUTES,
+        ...ASSIGN_ROUTES,
+        ...HOLDER_ROUTES,
+        ...MANAGE_ROUTES,
+      ].sort(),
     );
   });
 
@@ -58,6 +66,18 @@ describe('who reaches the asset register', () => {
           role,
           reaches: roleCanReach(role, WorkAssetsController, handler),
         }).toEqual({ role, reaches: KEEPERS.includes(role) });
+      }
+    },
+  );
+
+  it.each(HOLDER_ROUTES)(
+    '%s is open to every role: each is an employee',
+    (handler) => {
+      for (const role of ALL_ROLES) {
+        expect({
+          role,
+          reaches: roleCanReach(role, WorkAssetsController, handler),
+        }).toEqual({ role, reaches: true });
       }
     },
   );

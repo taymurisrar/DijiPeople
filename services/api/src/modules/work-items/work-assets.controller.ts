@@ -35,6 +35,11 @@ import {
   UpdateWorkAssetDto,
   UpdateWorkAssetMaintenanceDto,
 } from './dto/work-asset.dto';
+import {
+  ListUnacknowledgedAssetsDto,
+  RequestAssetReturnDto,
+} from './dto/work-asset-holder.dto';
+import { WorkAssetHolderService } from './work-asset-holder.service';
 import { WorkAssetsService } from './work-assets.service';
 
 /*
@@ -49,7 +54,21 @@ import { WorkAssetsService } from './work-assets.service';
 @UseGuards(JwtAuthGuard, PermissionsGuard, EntitlementGuard)
 @RequireEntitlement(TENANT_FEATURE_KEYS.WORK_MANAGEMENT)
 export class WorkAssetsController {
-  constructor(private readonly service: WorkAssetsService) {}
+  constructor(
+    private readonly service: WorkAssetsService,
+    private readonly holder: WorkAssetHolderService,
+  ) {}
+
+  /** Declared before `:id` so the literal path is not read as an asset id. */
+  @Get('unacknowledged')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
+  unacknowledged(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() q: ListUnacknowledgedAssetsDto,
+  ) {
+    return this.holder.unacknowledged(user, q);
+  }
 
   @Get()
   @Permissions('work-assets.read')
@@ -131,6 +150,27 @@ export class WorkAssetsController {
     @Body() dto: EndWorkAssetAssignmentDto,
   ) {
     return this.service.endAssignment(user, id, assignmentId, dto);
+  }
+
+  @Post(':id/acknowledge')
+  @Permissions('work-assets.acknowledge')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'write')
+  acknowledge(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.holder.acknowledge(user, id);
+  }
+
+  @Post(':id/return-request')
+  @Permissions('work-assets.acknowledge')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'write')
+  requestReturn(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RequestAssetReturnDto,
+  ) {
+    return this.holder.requestReturn(user, id, dto);
   }
 
   @Post(':id/return')

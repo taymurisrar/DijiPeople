@@ -154,6 +154,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
   },
+  /* WP-14.S2 - the equipment the signed-in person holds. Open to self-service: every employee may hold an asset. */
+  {
+    href: "/work/my-assets",
+    label: "My assets",
+    description: "The equipment issued to you: confirm receipt, or ask for it to be collected.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
+  },
   /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
   {
     href: "/work/quality",

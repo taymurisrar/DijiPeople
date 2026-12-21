@@ -216,6 +216,8 @@ export const PERMISSION_KEYS = {
   WORK_ASSETS_ASSIGN: 'work-assets.assign',
   WORK_ASSET_COSTS_READ: 'work-asset-costs.read',
   WORK_ASSET_COSTS_WRITE: 'work-asset-costs.write',
+  // WP-14.S2: the holder confirms receiving, and asks for the return of, what they hold.
+  WORK_ASSETS_ACKNOWLEDGE: 'work-assets.acknowledge',
   // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
   // work, so it is not an ordinary work-items.write act; reading follows each
   // reader's employee access level.
@@ -2044,6 +2046,12 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Issue, return and transfer assets',
     description:
       'Hand equipment to a person, team or site, take it back and move it on.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_ACKNOWLEDGE,
+    name: 'Confirm and return held assets',
+    description:
+      'Confirm you received equipment issued to you and ask for it to be collected.',
   },
   {
     key: PERMISSION_KEYS.WORK_ASSET_COSTS_READ,

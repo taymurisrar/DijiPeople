@@ -21,6 +21,7 @@ import {
   type WorkAsset,
 } from "../_lib/assets";
 import type { PersonOption } from "../_lib/people";
+import { HOLDER_STATE_LABELS, holderState, holderStateTone } from "../_lib/my-assets";
 import { workRequest } from "../_lib/work-client";
 import { AssetDialogs, type AssetPending, type NamedOption } from "./asset-dialogs";
 
@@ -140,6 +141,11 @@ export function AssetsManager({
           <span>{assigneeLabel(row.currentAssignment)}</span>
           {row.currentAssignment ? (
             <span className="text-xs text-muted">{`Since ${formatDate(row.currentAssignment.startsAt, formattingContext)}`}</span>
+          ) : null}
+          {row.currentAssignment?.assigneeKind === "EMPLOYEE" && holderState(row) !== "CONFIRMED" ? (
+            <StatusPill tone={holderStateTone(holderState(row))}>
+              {HOLDER_STATE_LABELS[holderState(row)]}
+            </StatusPill>
           ) : null}
         </div>
       ),

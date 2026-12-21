@@ -324,6 +324,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'work.asset.return.requested',
+    name: 'Asset return requested',
+    description:
+      "Sent to the asset owner, the issuer and the holder's manager when the holder asks for an asset to be collected.",
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'recruitment.application.stage.changed',
     name: 'Recruitment application stage changed',
     description:
