@@ -6,6 +6,9 @@ import {
 import { Prisma, WorkflowActionType, WorkflowStatus } from '@prisma/client';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { TENANT_MODULES } from '../../common/constants/tenant-modules';
+import { AppError } from '../../common/errors/app-error';
+import type { TenantFeatureKey } from '../../common/constants/tenant-features';
+import { TenantEntitlementService } from '../../common/security/tenant-entitlement.service';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { NotificationsRepository } from '../notifications/notifications.repository';
 import {
@@ -31,6 +34,12 @@ import {
   slugifyWorkflowKey,
 } from './workflow-versioning';
 import { WORKFLOW_RECIPIENT_MODES } from './workflow-runtime.service';
+import {
+  decideWorkflowAction,
+  entitlementsRequiredByWorkflowActions,
+  selectableWorkflowActions,
+  type WorkflowActionSelectionContext,
+} from './workflow-action-selection';
 import { isRegisteredWorkflowAction } from './workflow-registry';
 
 const SCOPE_LABELS: Record<EmailTemplateScopeLevel, string> = {
@@ -54,7 +63,62 @@ export class WorkflowsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsRepository: NotificationsRepository,
+    private readonly entitlements: TenantEntitlementService,
   ) {}
+
+  /*
+   * What this author may select, resolved once per request. Entitlement is read
+   * through `isOffered`, which answers yes while enforcement is not ENFORCE, so
+   * the builder never hides an action the platform is not yet refusing.
+   */
+  private async selectionContext(
+    currentUser: AuthenticatedUser,
+    privileges: WorkflowActionSelectionContext['privileges'],
+  ): Promise<WorkflowActionSelectionContext> {
+    const offered = new Set<TenantFeatureKey>();
+    await Promise.all(
+      entitlementsRequiredByWorkflowActions().map(async (feature) => {
+        if (
+          await this.entitlements.isOffered(currentUser.tenantId, [feature])
+        ) {
+          offered.add(feature);
+        }
+      }),
+    );
+    return {
+      user: currentUser,
+      privileges,
+      isEntitled: (feature) => offered.has(feature),
+      // Every authored workflow runs from the durable outbox after commit.
+      stage: 'AFTER_COMMIT_DURABLE',
+    };
+  }
+
+  /*
+   * The server-side twin of the builder's option list: an action the list would
+   * not have offered is refused here, so hiding it is not the only protection.
+   * Unregistered types are left to `buildActions`, which names them.
+   */
+  private async assertActionsSelectable(
+    currentUser: AuthenticatedUser,
+    actions: WorkflowActionDto[],
+  ): Promise<void> {
+    const context = await this.selectionContext(currentUser, 'ROUTE_GUARD');
+    for (const action of actions) {
+      const type = action.type ?? WorkflowActionType.SEND_EMAIL;
+      if (!isRegisteredWorkflowAction(type)) continue;
+      const decision = decideWorkflowAction(type, context);
+      if (decision.selectable) continue;
+      if (decision.refusal === 'NOT_ENTITLED') {
+        throw new AppError('TENANT_FEATURE_NOT_ENTITLED');
+      }
+      // MISSING_PRIVILEGE cannot occur here: the route guard has already
+      // required the same privileges (see ROUTE_GUARD).
+      throw new BadRequestException(
+        `The "${type}" action cannot run at this stage of a workflow.`,
+      );
+    }
+  }
 
   async list(currentUser: AuthenticatedUser) {
     const workflows = await this.prisma.workflow.findMany({
@@ -84,10 +148,11 @@ export class WorkflowsService {
 
   /** Everything the builder needs to offer choices. */
   async builderOptions(currentUser: AuthenticatedUser) {
-    const [targets, events, templates] = await Promise.all([
+    const [targets, events, templates, selection] = await Promise.all([
       this.notificationsRepository.listScopeTargets(currentUser.tenantId),
       this.notificationsRepository.listEvents(),
       this.notificationsRepository.listTemplates(currentUser.tenantId),
+      this.selectionContext(currentUser, 'EVALUATE'),
     ]);
 
     return {
@@ -96,6 +161,7 @@ export class WorkflowsService {
         label: SCOPE_LEVEL_LABELS[level],
       })),
       ...targets,
+      actions: selectableWorkflowActions(selection),
       modules: TENANT_MODULES.map((module) => ({
         value: module.key,
         label: module.label,
@@ -145,6 +211,7 @@ export class WorkflowsService {
       dto.scopeLevel,
       dto.scopeId,
     );
+    await this.assertActionsSelectable(currentUser, dto.actions);
     const actions = this.buildActions(dto.actions);
 
     const existing = await this.prisma.workflow.findFirst({
@@ -215,6 +282,9 @@ export class WorkflowsService {
           )
         : null;
 
+    if (dto.actions) {
+      await this.assertActionsSelectable(currentUser, dto.actions);
+    }
     const actions = dto.actions ? this.buildActions(dto.actions) : null;
 
     const workflow = await this.prisma.$transaction(async (tx) => {

@@ -1,4 +1,11 @@
-import { WorkflowActionType } from '@prisma/client';
+import { SecurityPrivilege, WorkflowActionType } from '@prisma/client';
+import { PERMISSION_KEYS } from '../../common/constants/permissions';
+import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
+import {
+  TENANT_FEATURE_KEYS,
+  type TenantFeatureKey,
+} from '../../common/constants/tenant-features';
+import type { PermissionRequirement } from '../../common/security/permission-evaluation';
 
 /**
  * DP-MASTER WP-03.S6: the typed registry of workflow events and actions.
@@ -399,14 +406,75 @@ export function workflowTransitionId(
   return `${transition}:${value}`;
 }
 
+/**
+ * DP-MASTER WP-19.S1: the action-provider contract (registry v2).
+ *
+ * Each provider states, in one place, everything the builder and the authoring
+ * path need to decide whether an action may be offered and saved:
+ *
+ *   - `configSchema`: the fields its configuration takes, so authoring and
+ *     validation read one description instead of an `if` per action type;
+ *   - `entitlement`: the plan feature the tenant must hold (null: any plan that
+ *     already has the workflow engine, which is unchanged);
+ *   - `requiredPrivileges`: what the AUTHOR must hold to select it, in the same
+ *     two-system shape `PermissionsGuard` evaluates;
+ *   - `executionIdentity`: whose authority the step runs under, so a provider
+ *     can never silently borrow a human's;
+ *   - `allowedStages`: where in the originating transaction's life it may run.
+ *
+ * Only SEND_EMAIL exists in the schema enum today. The enum is the sole source
+ * of action types, so a provider for CREATE_TASK and the rest arrives with its
+ * slice (WP-19.S2) as one enum value plus one entry here; `Record<WorkflowActionType, ...>`
+ * makes forgetting the entry a compile error.
+ */
+
+/**
+ * AFTER_COMMIT_DURABLE: runs from the outbox after the originating commit.
+ * IN_TRANSACTION: runs inside the originating transaction (data actions only;
+ * never a message, a connector call or anything that cannot be rolled back).
+ */
+export type WorkflowActionStage = 'AFTER_COMMIT_DURABLE' | 'IN_TRANSACTION';
+
+export const WORKFLOW_ACTION_STAGES: readonly WorkflowActionStage[] = [
+  'AFTER_COMMIT_DURABLE',
+  'IN_TRANSACTION',
+];
+
+/**
+ * TENANT_SYSTEM: the tenant's own system principal, scoped to the event's
+ * tenant. TRIGGERING_ACTOR: the person whose transition raised the event, so
+ * the step can do no more than they could. Neither is ever a platform identity.
+ */
+export type WorkflowExecutionIdentity = 'TENANT_SYSTEM' | 'TRIGGERING_ACTOR';
+
+export type WorkflowActionFieldKind =
+  | 'TEMPLATE_REF'
+  | 'RECIPIENTS'
+  | 'ENUM'
+  | 'STRING';
+
+export interface WorkflowActionFieldSchema {
+  readonly key: string;
+  readonly kind: WorkflowActionFieldKind;
+  /** Satisfied by this field or by any key in `alternativeKeys`. */
+  readonly required: boolean;
+  readonly alternativeKeys?: readonly string[];
+}
+
 export interface WorkflowActionDefinition {
   readonly label: string;
-  /** Runs from the durable outbox after the originating commit. */
-  readonly stage: 'AFTER_COMMIT_DURABLE';
-  /** False: never allowed to run inside the originating transaction. */
+  /** The stages this provider may be placed in. Never empty. */
+  readonly allowedStages: readonly WorkflowActionStage[];
+  /** True only when IN_TRANSACTION is an allowed stage. */
   readonly transactionSafe: boolean;
   /** Needs an authored recipient/template configuration to be valid. */
   readonly sendsMessages: boolean;
+  /** Plan feature the tenant must hold; null when the engine's own plan is enough. */
+  readonly entitlement: TenantFeatureKey | null;
+  /** What the author must hold, evaluated by `satisfiesPermissionRequirement`. */
+  readonly requiredPrivileges: PermissionRequirement;
+  readonly executionIdentity: WorkflowExecutionIdentity;
+  readonly configSchema: readonly WorkflowActionFieldSchema[];
 }
 
 /** Exhaustive over the Prisma enum: a new action type must be described here. */
@@ -416,9 +484,31 @@ export const WORKFLOW_ACTION_REGISTRY: Record<
 > = {
   [WorkflowActionType.SEND_EMAIL]: {
     label: 'Send email',
-    stage: 'AFTER_COMMIT_DURABLE',
+    allowedStages: ['AFTER_COMMIT_DURABLE'],
     transactionSafe: false,
     sendsMessages: true,
+    // Delivery goes through the notifications module, which a plan sells; the
+    // workflow engine itself stays on its existing plans.
+    entitlement: TENANT_FEATURE_KEYS.NOTIFICATIONS,
+    requiredPrivileges: {
+      legacyKeys: [PERMISSION_KEYS.WORKFLOWS_MANAGE],
+      rbac: [
+        {
+          entityKey: ENTITY_KEYS.SETTINGS,
+          privilege: SecurityPrivilege.MANAGE,
+        },
+      ],
+    },
+    executionIdentity: 'TENANT_SYSTEM',
+    configSchema: [
+      {
+        key: 'templateId',
+        kind: 'TEMPLATE_REF',
+        required: true,
+        alternativeKeys: ['templateKey'],
+      },
+      { key: 'recipients', kind: 'RECIPIENTS', required: false },
+    ],
   },
 };
 

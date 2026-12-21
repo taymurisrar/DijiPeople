@@ -83,6 +83,7 @@ function build(
     assertEventExists: jest.fn(),
     resolveScopeKey: jest.fn().mockResolvedValue('TENANT:t1'),
     buildActions: jest.fn().mockReturnValue([]),
+    assertActionsSelectable: jest.fn().mockResolvedValue(undefined),
   }) as WorkflowsService;
   return { service, tx, prisma, row };
 }
