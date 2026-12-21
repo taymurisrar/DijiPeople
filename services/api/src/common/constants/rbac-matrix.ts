@@ -93,6 +93,8 @@ export const ENTITY_KEYS = {
   CERTIFICATIONS: 'certifications',
   // DP-MASTER WP-12.S8: development plans and internal opportunities; READ, CREATE (own) and MANAGE.
   DEVELOPMENT: 'development',
+  // DP-MASTER WP-07.S1: hiring requisitions and headcount budgets; READ, CREATE, APPROVE and MANAGE.
+  REQUISITIONS: 'requisitions',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -385,6 +387,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
     key: ENTITY_KEYS.DEVELOPMENT,
     label: 'Development',
     category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.REQUISITIONS,
+    label: 'Hiring Requisitions',
+    category: 'Recruitment',
   },
   {
     key: ENTITY_KEYS.PROJECT_COSTS,
@@ -846,6 +853,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.TENANT,
     'development:READ': SecurityAccessLevel.TENANT,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.TENANT,
+    'requisitions:APPROVE': SecurityAccessLevel.TENANT,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
@@ -897,6 +907,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'requisitions:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'requisitions:APPROVE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // WP-12.S4: a manager assigns and reviews training for their reporting line.
@@ -1090,6 +1104,11 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.ORGANIZATION,
     'development:READ': SecurityAccessLevel.ORGANIZATION,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'certifications:CREATE': SecurityAccessLevel.ORGANIZATION,
     'development:CREATE': SecurityAccessLevel.ORGANIZATION,
     'certifications:MANAGE': SecurityAccessLevel.ORGANIZATION,
@@ -1114,6 +1133,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:CREATE': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
@@ -1713,6 +1735,11 @@ export function matrixPrivilegeToPermissionKey(
     'certifications:create': 'certifications.submit',
     // WP-12.S8: putting yourself forward or drafting your own plan is a submission.
     'development:create': 'development.submit',
+    // WP-07.S1: named for the act, under the recruitment family.
+    'requisitions:read': 'recruitment.requisition.read',
+    'requisitions:create': 'recruitment.requisition.create',
+    'requisitions:approve': 'recruitment.requisition.approve',
+    'requisitions:manage': 'recruitment.requisition.manage',
     'work-incidents:create': 'work-incidents.report',
     'work-incidents:write': 'work-incidents.investigate',
     // Self-reported downtime: named for the act, not the matrix action.

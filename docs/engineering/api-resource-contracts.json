@@ -843,6 +843,15 @@
       "classifiedBy": "init-heuristic (review me)"
     },
     {
+      "controller": "services/api/src/modules/recruitment/requisitions/requisitions.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A requisition is cancelled, never deleted: the decision history and the budget it counted against stay explainable from the audit trail (WP-07.S1)."
+      },
+      "classifiedBy": "DP-MASTER WP-07.S1"
+    },
+    {
       "controller": "services/api/src/modules/recruitment/recruitment-pipelines.controller.ts",
       "type": "standard-mutable",
       "requires": [
