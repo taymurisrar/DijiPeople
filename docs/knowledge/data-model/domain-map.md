@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**400 models · 375 enums · 325 tenant-scoped · 13 with an entity note**
+**408 models · 379 enums · 333 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 68 models
+## People — 76 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -80,6 +80,14 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `Team` | yes | `teams` | — |
 | `TeamMember` | yes | `teams` | — |
 | `TeamRole` | yes | `teams` | — |
+| `TrainingAssignment` | yes | `work-intelligence` | — |
+| `TrainingAssignmentRule` | yes | `work-intelligence` | — |
+| `TrainingContentItem` | yes | `work-intelligence` | — |
+| `TrainingCourse` | yes | `work-intelligence` | — |
+| `TrainingCourseVersion` | yes | `work-intelligence` | — |
+| `TrainingProgress` | yes | `work-intelligence` | — |
+| `TrainingReminder` | yes | `work-intelligence` | — |
+| `TrainingVersionSkill` | yes | `work-intelligence` | — |
 | `WorkAsset` | yes | `work-items` | — |
 | `WorkAssetAssignment` | yes | `work-items` | — |
 | `WorkAssetMaintenance` | yes | `work-items` | — |

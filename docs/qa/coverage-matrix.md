@@ -12,9 +12,9 @@ only scenarios that cannot run here, fails `node scripts/rebuild-qa.mjs`.
 **part of that task's scope** — or, when that is too large, a `TEST_GAP` backlog
 item. See [`README.md`](README.md).
 
-**Areas: 35** · scenarios: 571 · automated: 479 · blocked by infrastructure: 0
+**Areas: 36** · scenarios: 574 · automated: 482 · blocked by infrastructure: 0
 
-**Open gaps: 195** · partial: 32
+**Open gaps: 203** · partial: 32
 
 | Area | UNIT | API | DATABASE | INTEGRATION | E2E | BROWSER | SECURITY | PERFORMANCE |
 |---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@ item. See [`README.md`](README.md).
 | [work-management](../../docs/qa/test-plans/PLAN-058-work-management.md) | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | **GAP** | **GAP** |
 | [work-quality](../../docs/qa/test-plans/PLAN-059-work-quality.md) | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | **GAP** | **GAP** |
 | [work-skills](../../docs/qa/test-plans/PLAN-061-work-skills.md) | **GAP** | **GAP** | **GAP** | **GAP** | GOOD | **GAP** | **GAP** | **GAP** |
+| [work-training](../../docs/qa/test-plans/PLAN-062-work-training.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 
 ## Dimensions
 

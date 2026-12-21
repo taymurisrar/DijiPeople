@@ -227,6 +227,11 @@ export const PERMISSION_KEYS = {
   // still employees.read/update under EMPLOYEES scope.
   SKILLS_READ: 'skills.read',
   SKILLS_MANAGE: 'skills.manage',
+  // DP-MASTER WP-12.S3: the training catalogue. READ is what is offered to you; MANAGE authors.
+  TRAINING_READ: 'training.read',
+  TRAINING_MANAGE: 'training.manage',
+  // WP-12.S4: assign courses, review completions, author auto-assignment rules.
+  TRAINING_ASSIGN: 'training.assign',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2049,6 +2054,23 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage the skill catalogue',
     description:
       'Define, edit and archive skills, set the proficiency scale and map legacy free-text skills.',
+  },
+  {
+    key: PERMISSION_KEYS.TRAINING_READ,
+    name: 'Read the training catalogue',
+    description: 'See the published courses offered to you.',
+  },
+  {
+    key: PERMISSION_KEYS.TRAINING_MANAGE,
+    name: 'Manage the training catalogue',
+    description:
+      'Author courses and versions, set audiences, publish and archive.',
+  },
+  {
+    key: PERMISSION_KEYS.TRAINING_ASSIGN,
+    name: 'Assign training',
+    description:
+      'Assign courses to people in reach, review completions and manage auto-assignment rules.',
   },
   {
     key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,

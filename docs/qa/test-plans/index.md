@@ -6,7 +6,7 @@ One evergreen plan per product area: scope, risks, the cases that must always
 be covered, and the declared coverage per dimension. QA loads the plan for
 every area a change touches **before** designing anything new.
 
-**Plans: 35** · scenarios across them: 571
+**Plans: 36** · scenarios across them: 574
 
 | Plan | Area | Risk | Status | Scenarios | Related bugs | Verified against |
 |---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ every area a change touches **before** designing anything new.
 | [PLAN-031](../../../docs/qa/test-plans/PLAN-031-routing.md) | routing | MEDIUM | CURRENT | 1 | BUG-2461 | `39d8ddc4` |
 | [PLAN-011](../../../docs/qa/test-plans/PLAN-011-runtime-modules.md) | runtime-modules | HIGH | CURRENT | 47 | BUG-0019, BUG-0020, BUG-0044 | `287612d` |
 | [PLAN-016](../../../docs/qa/test-plans/PLAN-016-seat-billing.md) | seat-billing | CRITICAL | CURRENT | 5 | — | `39bd665` |
-| [PLAN-021](../../../docs/qa/test-plans/PLAN-021-settings.md) | settings | HIGH | CURRENT | 29 | BUG-0668, BUG-0669 | `d5d9ce7` |
+| [PLAN-021](../../../docs/qa/test-plans/PLAN-021-settings.md) | settings | HIGH | CURRENT | 30 | BUG-0668, BUG-0669 | `d5d9ce7` |
 | [PLAN-018](../../../docs/qa/test-plans/PLAN-018-subscription-changes.md) | subscription-changes | CRITICAL | CURRENT | 2 | — | `ce9bb56` |
 | [PLAN-017](../../../docs/qa/test-plans/PLAN-017-subscription-orders.md) | subscription-orders | CRITICAL | CURRENT | 6 | — | `2051133` |
 | [PLAN-003](../../../docs/qa/test-plans/PLAN-003-tenant-isolation.md) | tenant-isolation | CRITICAL | CURRENT | 17 | BUG-0005 | `0c61b7e` |
@@ -45,3 +45,4 @@ every area a change touches **before** designing anything new.
 | [PLAN-058](../../../docs/qa/test-plans/PLAN-058-work-management.md) | work-management | MEDIUM | CURRENT | 14 | BUG-4780, BUG-4782 | `52d93d02` |
 | [PLAN-059](../../../docs/qa/test-plans/PLAN-059-work-quality.md) | work-quality | MEDIUM | CURRENT | 1 | — | `a5ae91a7` |
 | [PLAN-061](../../../docs/qa/test-plans/PLAN-061-work-skills.md) | work-skills | MEDIUM | CURRENT | 2 | — | `37f3f6fe` |
+| [PLAN-062](../../../docs/qa/test-plans/PLAN-062-work-training.md) | work-training | MEDIUM | CURRENT | 2 | — | `a12c6f99` |

@@ -315,6 +315,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'training.assignment.reminder',
+    name: 'Training assignment reminder',
+    description:
+      'Sent once when an assigned course is due soon, due today and overdue.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'recruitment.application.stage.changed',
     name: 'Recruitment application stage changed',
     description:

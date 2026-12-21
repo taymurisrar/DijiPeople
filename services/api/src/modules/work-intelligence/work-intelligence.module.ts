@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
 import { ProjectsModule } from '../projects/projects.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { TenantSettingsModule } from '../tenant-settings/tenant-settings.module';
 import { EmployeeSkillsController } from './employee-skills.controller';
 import { EmployeeSkillsService } from './employee-skills.service';
@@ -9,6 +10,13 @@ import { SkillsController } from './skills.controller';
 import { SkillsService } from './skills.service';
 import { SkillRequirementsController } from './skill-requirements.controller';
 import { SkillRequirementsService } from './skill-requirements.service';
+import { TrainingAssignmentsController } from './training-assignments.controller';
+import { TrainingAssignmentsService } from './training-assignments.service';
+import { TrainingRulesController } from './training-rules.controller';
+import { TrainingRulesService } from './training-rules.service';
+import { TrainingSweepService } from './training-sweep.service';
+import { TrainingCoursesController } from './training-courses.controller';
+import { TrainingCoursesService } from './training-courses.service';
 import {
   WorkRetainerSetupController,
   WorkRetainersController,
@@ -30,7 +38,13 @@ import { WorkUtilizationService } from './work-utilization.service';
  * so it cannot create an import cycle with them.
  */
 @Module({
-  imports: [AuditModule, PrismaModule, ProjectsModule, TenantSettingsModule],
+  imports: [
+    AuditModule,
+    NotificationsModule,
+    PrismaModule,
+    ProjectsModule,
+    TenantSettingsModule,
+  ],
   controllers: [
     WorkUtilizationController,
     LaborRatesController,
@@ -41,6 +55,9 @@ import { WorkUtilizationService } from './work-utilization.service';
     EmployeeSkillsController,
     SkillsController,
     SkillRequirementsController,
+    TrainingCoursesController,
+    TrainingAssignmentsController,
+    TrainingRulesController,
   ],
   providers: [
     WorkUtilizationService,
@@ -51,6 +68,10 @@ import { WorkUtilizationService } from './work-utilization.service';
     EmployeeSkillsService,
     SkillsService,
     SkillRequirementsService,
+    TrainingCoursesService,
+    TrainingAssignmentsService,
+    TrainingRulesService,
+    TrainingSweepService,
     WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).

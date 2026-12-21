@@ -1019,6 +1019,121 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * DP-MASTER WP-12.S3 on a REAL database: a tenant provisioned before the training
+   * catalogue existed has no `training` rows. Re-running bootstrap gives every system role
+   * the right to READ the catalogue and only HR and the administrators the right to
+   * MANAGE it; a manager reads but cannot define, archive, scale or map.
+   */
+  describe('existing tenant: training backfill', () => {
+    let tenantId: string;
+
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            entityKey: 'training',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'training.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('training');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before the catalogue existed: no rows of any kind for it.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'training' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: { tenantId, permission: { key: { startsWith: 'training.' } } },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'training.' } },
+      });
+    });
+
+    it('starts with no training definitions for the tenant', async () => {
+      expect(
+        await prisma.permission.count({
+          where: { tenantId, key: { startsWith: 'training.' } },
+        }),
+      ).toBe(0);
+    });
+
+    it('gives every role the catalogue read, HR the management, and HR and managers the assigning', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'training.assign',
+        'training.manage',
+        'training.read',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'ASSIGN:ORGANIZATION',
+        'MANAGE:ORGANIZATION',
+        'READ:ORGANIZATION',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'training.assign',
+        'training.read',
+      ]);
+      for (const role of [
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['training.read'],
+        });
+      }
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual(['READ:SELF']);
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).toEqual([
+        'ASSIGN:PARENT_CHILD_BUSINESS_UNIT',
+        'READ:PARENT_CHILD_BUSINESS_UNIT',
+      ]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'training' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 
