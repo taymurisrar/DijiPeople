@@ -2605,7 +2605,7 @@
         "WP-04.S3"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2629,7 +2629,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed (third in the queue after WP-12.S1 and WP-14.S1)."
-      }
+      },
+      "integratedSha": "deb7fc4c",
+      "evidence": "2026-12-22: hiring requisitions with department headcount budgets; migration 20261224100000; recruitment.requisition.* and requisitions matrix entity; approver = hiring manager's manager, HR override, nobody decides their own; budget lock serialises approvals, over-budget needs HR exception; one opening per requisition; e2e 18, 16 mutations killed, Flow AR twice with axe. Approvals engine not used (native versioned events). Open: requisition-mandatory tenant setting, zero-budget rule."
     },
     {
       "id": "WP-07.S2",
