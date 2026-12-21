@@ -16,13 +16,17 @@ describe('work operations thresholds as tenant settings', () => {
   let service: TenantSettingsService;
   let upsertSettings: jest.Mock;
   let audit: jest.Mock;
+  let storedRows: Array<{ category: string; key: string; value: unknown }>;
 
   beforeEach(() => {
     upsertSettings = jest.fn();
+    storedRows = [];
     audit = jest.fn();
     const repository = {
       findTenantById: jest.fn().mockResolvedValue(null),
-      findSettingsByTenant: jest.fn().mockResolvedValue([]),
+      findSettingsByTenant: jest
+        .fn()
+        .mockImplementation(() => Promise.resolve(storedRows)),
       upsertSettings,
       upsertFeatures: jest.fn(),
     };
@@ -110,5 +114,51 @@ describe('work operations thresholds as tenant settings', () => {
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'TENANT_SETTINGS_UPDATED' }),
     );
+  });
+
+  describe('the settings screen read model', () => {
+    it('lists the five alert thresholds with default and range, never the readings', async () => {
+      const { items } = await service.getWorkOperationsThresholds('tenant-1');
+      expect(items.map((item) => item.key)).toEqual([
+        'workOpsOvertimePercent',
+        'workOpsOvertimeMinDays',
+        'workOpsMissingTimePercent',
+        'workOpsMissingTimeMinCapacityMinutes',
+        'workOpsOverAllocationPercent',
+      ]);
+      expect(items[0]).toEqual({
+        key: 'workOpsOvertimePercent',
+        value: 10,
+        defaultValue: 10,
+        min: 1,
+        max: 100,
+      });
+    });
+
+    it('reports a stored value, and the default for a stored value outside its range', async () => {
+      storedRows = [
+        { category: 'system', key: 'workOpsOvertimePercent', value: 25 },
+        { category: 'system', key: 'workOpsOvertimeMinDays', value: 99 },
+      ];
+      const { items } = await service.getWorkOperationsThresholds('tenant-1');
+      expect(items.find((i) => i.key === 'workOpsOvertimePercent')?.value).toBe(
+        25,
+      );
+      // 99 days is outside 1-31, so the center ignores it; the screen must agree.
+      expect(items.find((i) => i.key === 'workOpsOvertimeMinDays')?.value).toBe(
+        5,
+      );
+    });
+
+    it('restores a default by writing it back through the bounded, audited update', async () => {
+      storedRows = [
+        { category: 'system', key: 'workOpsOvertimePercent', value: 25 },
+      ];
+      await update('workOpsOvertimePercent', 10);
+      expect(upsertSettings).toHaveBeenCalledTimes(1);
+      expect(audit).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'TENANT_SETTINGS_UPDATED' }),
+      );
+    });
   });
 });

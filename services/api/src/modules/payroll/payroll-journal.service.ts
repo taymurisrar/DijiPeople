@@ -777,7 +777,37 @@ export class PayrollJournalService {
       include: journalInclude,
       orderBy: [{ journalType: 'asc' }, { createdAt: 'desc' }],
     });
-    return journals.map(mapJournal);
+    // A reversal points at the journal it reverses; show that journal's number,
+    // not its id. The original is normally in the same run, but look it up inside
+    // the tenant for the ones that are not.
+    const known = new Map(journals.map((journal) => [journal.id, journal]));
+    const missingIds = [
+      ...new Set(
+        journals.flatMap((journal) =>
+          journal.originalJournalId && !known.has(journal.originalJournalId)
+            ? [journal.originalJournalId]
+            : [],
+        ),
+      ),
+    ];
+    const others = missingIds.length
+      ? await this.prisma.payrollJournalEntry.findMany({
+          where: { tenantId: user.tenantId, id: { in: missingIds } },
+          select: { id: true, journalNumber: true },
+        })
+      : [];
+    const numbers = new Map<string, string | null>([
+      ...journals.map(
+        (journal) => [journal.id, journal.journalNumber] as const,
+      ),
+      ...others.map((journal) => [journal.id, journal.journalNumber] as const),
+    ]);
+    return journals.map((journal) => ({
+      ...mapJournal(journal),
+      originalJournalNumber: journal.originalJournalId
+        ? (numbers.get(journal.originalJournalId) ?? null)
+        : null,
+    }));
   }
 
   async exportJournalCsv(user: AuthenticatedUser, runId: string) {

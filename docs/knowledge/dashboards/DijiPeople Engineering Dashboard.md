@@ -9,11 +9,11 @@
 |---|---|
 | Open CRITICAL | **5** |
 | Open HIGH | **53** |
-| Open total | 275 |
+| Open total | 272 |
 | Blocked | 4 |
 | Awaiting a product decision | 17 |
 | Deferred | 128 |
-| Completed | 454 |
+| Completed | 457 |
 | Awaiting Architect triage | 5 |
 
 ## Open Critical Bugs
@@ -906,9 +906,6 @@
 | [[BUG-4800-operations-center-alerts-use-fixed-thresholds-and-a-utc-day-|BUG-4800]] | Operations center alerts use fixed thresholds and a UTC day window | BUG | LOW | FIXED | api:work-operations | FIX_NOW |
 | [[ITEM-0080-type-the-remaining-services-api-no-unsafe-warnings-module-by|ITEM-0080]] | Type the remaining services/api no-unsafe warnings module by module | TECH_DEBT | LOW | READY | services/api | FIX_NOW |
 | [[ITEM-0255-errorlogsservice-has-a-unique-fingerprint-race-when-identica|ITEM-0255]] | ErrorLogsService has a unique-fingerprint race when identical errors arrive concurrently | TECH_DEBT | LOW | READY | — | FIX_NOW |
-| [[ITEM-0261-dlp-review-shows-a-raw-employee-id-instead-of-the-employee-s|ITEM-0261]] | DLP review shows a raw employee id instead of the employee's name | UX | LOW | READY | apps/web | PLAN_REQUIRED |
-| [[ITEM-0262-payroll-run-page-shows-truncated-journal-source-and-payslip-|ITEM-0262]] | Payroll run page shows truncated journal, source and payslip employee ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
-| [[ITEM-0263-employee-draft-screen-shows-truncated-application-candidate-|ITEM-0263]] | Employee-draft screen shows truncated application, candidate and job ids instead of labels | UX | LOW | READY | apps/web | PLAN_REQUIRED |
 | [[ITEM-0225-re-verify-historical-frontend-dto-contract-drift-400s-agains|ITEM-0225]] | Re-verify historical frontend/DTO contract-drift 400s against current DTOs before resolving them | FOLLOW_UP | — | READY | error-logs | PLAN_REQUIRED |
 | [[ITEM-0230-master-saas-agreement-pricing-basis-pilot-vs-expiry-dates-pr|ITEM-0230]] | Master SaaS agreement: pricing basis, pilot vs expiry dates, provider legal identity, co-signer party model | PRODUCT_DECISION | — | IN_PROGRESS | contracts | FIX_NOW |
 | [[ITEM-0233-verify-plan-and-seat-change-invoices-for-bank-paid-subscript|ITEM-0233]] | Verify plan and seat change invoices for bank-paid subscriptions end to end | TEST_GAP | — | READY | billing | PLAN_REQUIRED |

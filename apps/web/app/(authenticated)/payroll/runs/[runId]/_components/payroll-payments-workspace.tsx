@@ -215,7 +215,7 @@ export function PayrollPaymentsWorkspace({
           body: JSON.stringify({
             status: "DISBURSED",
             transactionReference:
-              line.transactionReference ?? `BATCH-${batch.id.slice(0, 8)}`,
+              line.transactionReference ?? `BATCH-${batch.fileName}`,
           }),
         },
       );

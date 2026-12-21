@@ -15,7 +15,10 @@ import { useFormattingContext } from "@/app/components/filters/use-formatting-co
 type DlpAlert = {
   id: string;
   employeeId: string;
+  employeeName: string | null;
+  employeeCode: string | null;
   ruleId: string;
+  ruleName: string | null;
   occurredAt: string;
   clipboardEventId: string | null;
   screenshotEventId: string | null;
@@ -37,6 +40,8 @@ type ClipboardContent = {
 type ClipboardCapture = {
   id: string;
   employeeId: string;
+  employeeName: string | null;
+  employeeCode: string | null;
   occurredAt: string;
   sourceApp: string | null;
   destinationApp: string | null;
@@ -44,7 +49,17 @@ type ClipboardCapture = {
   contentSha256: string;
   overCap: boolean;
   firedRuleId: string | null;
+  ruleName: string | null;
 };
+
+/** A person the caller cannot read stays unnamed; never fall back to the id. */
+function employeeLabel(row: {
+  employeeName: string | null;
+  employeeCode: string | null;
+}) {
+  if (!row.employeeName) return "Employee outside your access";
+  return row.employeeCode ? `${row.employeeName} (${row.employeeCode})` : row.employeeName;
+}
 
 async function fetchList<T>(path: string): Promise<T[] | "denied"> {
   const res = await fetch(path, { cache: "no-store" });
@@ -108,7 +123,7 @@ export default function DlpReviewPage() {
         </p>
       </header>
 
-      <section className="grid gap-3">
+      <section className="grid min-w-0 gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
           Alerts (rule triggered)
         </h2>
@@ -117,7 +132,7 @@ export default function DlpReviewPage() {
             No DLP alerts have been recorded.
           </p>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="grid min-w-0 gap-3">
             {alerts.map((alert) => (
               <DlpAlertRow key={alert.id} alert={alert} />
             ))}
@@ -125,7 +140,7 @@ export default function DlpReviewPage() {
         )}
       </section>
 
-      <section className="grid gap-3">
+      <section className="grid min-w-0 gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
           Recent clipboard captures
         </h2>
@@ -134,7 +149,7 @@ export default function DlpReviewPage() {
             No clipboard captures have been recorded.
           </p>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="grid min-w-0 gap-3">
             {captures.map((capture) => (
               <ClipboardCaptureRow key={capture.id} capture={capture} />
             ))}
@@ -166,14 +181,14 @@ function DlpAlertRow({ alert }: { alert: DlpAlert }) {
   }, [alert.clipboardEventId]);
 
   return (
-    <li className="rounded-2xl border border-border bg-surface p-5">
+    <li className="min-w-0 rounded-2xl border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-foreground">
-            Employee {alert.employeeId}
+            {employeeLabel(alert)}
           </p>
           <p className="text-xs text-muted">
-            {formatDateTime(alert.occurredAt, formattingContext)} · rule {alert.ruleId}{" "}
+            {formatDateTime(alert.occurredAt, formattingContext)} · rule {alert.ruleName ?? "removed"}{" "}
             · {alert.status}
           </p>
         </div>
@@ -247,18 +262,18 @@ function ClipboardCaptureRow({ capture }: { capture: ClipboardCapture }) {
   }, [capture.id]);
 
   return (
-    <li className="rounded-2xl border border-border bg-surface p-5">
+    <li className="min-w-0 rounded-2xl border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">
-            Employee {capture.employeeId}
+            {employeeLabel(capture)}
             {capture.firedRuleId ? (
               <span className="ml-2 text-xs text-muted">
-                (rule {capture.firedRuleId})
+                (rule {capture.ruleName ?? "removed"})
               </span>
             ) : null}
           </p>
-          <p className="truncate text-xs text-muted">
+          <p className="break-words text-xs text-muted">
             {formatDateTime(capture.occurredAt, formattingContext)} ·{" "}
             {capture.sourceApp ?? "unknown"} →{" "}
             {capture.destinationApp ?? "unknown"} · {capture.contentBytes} bytes

@@ -63,6 +63,22 @@ export class ApplicationsController {
     return this.recruitmentService.submitApplication(user, dto);
   }
 
+  @Get('draft-employees/:employeeId/source-labels')
+  @Permissions('recruitment.read')
+  @RequireAnyPermission(
+    { entityKey: ENTITY_KEYS.JOBS, action: 'read' },
+    { entityKey: ENTITY_KEYS.CANDIDATES, action: 'read' },
+  )
+  draftEmployeeSourceLabels(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('employeeId', new ParseUUIDPipe()) employeeId: string,
+  ) {
+    return this.recruitmentService.getDraftEmployeeSourceLabels(
+      user,
+      employeeId,
+    );
+  }
+
   @Get(':applicationId')
   @CustomFields('applications', 'read', 'applicationId')
   @Permissions('recruitment.read')

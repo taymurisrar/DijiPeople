@@ -14,9 +14,12 @@ import {
   EmployeeWorkMode,
   Prisma,
   RecruitmentStage,
+  SecurityPrivilege,
 } from '@prisma/client';
 import { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
+import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { buildScopedAccessWhere } from '../../common/security/rbac-query-scope';
 import { StorageService } from '../../common/storage/storage.service';
 import { normalizeEmail } from '../../common/utils/email.util';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -1101,6 +1104,88 @@ export class RecruitmentService {
       throw new NotFoundException('Application was not found for this tenant.');
     }
     return this.mapApplication(application);
+  }
+
+  /**
+   * Display labels for the recruitment records a draft employee was created
+   * from, so the draft screen names them instead of printing their ids.
+   *
+   * The draft employee must be one the caller can read (tenant plus employee
+   * read scope), and the source records are looked up inside the tenant by the
+   * ids stored on that employee - never by ids from the request.
+   */
+  async getDraftEmployeeSourceLabels(
+    user: AuthenticatedUser,
+    employeeId: string,
+  ) {
+    const employee = await this.prisma.employee.findFirst({
+      where: {
+        AND: [
+          { tenantId: user.tenantId, id: employeeId },
+          buildScopedAccessWhere<Prisma.EmployeeWhereInput>(
+            user,
+            ENTITY_KEYS.EMPLOYEES,
+            SecurityPrivilege.READ,
+            { organizationIdField: null, userIdField: 'userId' },
+          ),
+        ],
+      },
+      select: {
+        sourceApplicationId: true,
+        sourceCandidateId: true,
+        sourceJobOpeningId: true,
+      },
+    });
+    if (!employee) {
+      throw new NotFoundException('Employee was not found.');
+    }
+
+    const [candidate, job, application] = await Promise.all([
+      employee.sourceCandidateId
+        ? this.prisma.candidate.findFirst({
+            where: { tenantId: user.tenantId, id: employee.sourceCandidateId },
+            select: { firstName: true, lastName: true },
+          })
+        : null,
+      employee.sourceJobOpeningId
+        ? this.prisma.jobOpening.findFirst({
+            where: {
+              tenantId: user.tenantId,
+              id: employee.sourceJobOpeningId,
+            },
+            select: { title: true, code: true },
+          })
+        : null,
+      employee.sourceApplicationId
+        ? this.prisma.application.findFirst({
+            where: {
+              tenantId: user.tenantId,
+              id: employee.sourceApplicationId,
+            },
+            select: {
+              appliedAt: true,
+              candidate: { select: { firstName: true, lastName: true } },
+              jobOpening: { select: { title: true } },
+            },
+          })
+        : null,
+    ]);
+
+    const candidateName = candidate
+      ? `${candidate.firstName} ${candidate.lastName}`.trim()
+      : null;
+    const jobLabel = job
+      ? job.code
+        ? `${job.title} (${job.code})`
+        : job.title
+      : null;
+    return {
+      candidate: candidateName,
+      job: jobLabel,
+      application: application
+        ? `${application.candidate.firstName} ${application.candidate.lastName} - ${application.jobOpening.title}`.trim()
+        : null,
+    };
   }
 
   async hardDeleteCandidates(

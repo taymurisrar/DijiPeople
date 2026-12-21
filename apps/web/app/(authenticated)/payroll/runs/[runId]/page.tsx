@@ -465,17 +465,14 @@ export default async function PayrollRunDetailPage({
                     journals.map((item) => (
                       <tr key={item.id}>
                         <td className="px-4 py-3 font-medium text-foreground">
-                          {item.journalNumber ?? item.id.slice(0, 8)}
+                          {item.journalNumber ?? "Unnumbered journal"}
                         </td>
                         <td className="px-4 py-3">{item.journalType}</td>
                         <td className="px-4 py-3">{item.status}</td>
                         <td className="px-4 py-3 text-muted">
                           {item.originalJournalId
-                            ? (journals.find(
-                                (candidate) =>
-                                  candidate.id === item.originalJournalId,
-                              )?.journalNumber ??
-                              item.originalJournalId.slice(0, 8))
+                            ? (item.originalJournalNumber ??
+                              "Unnumbered journal")
                             : ""}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -589,7 +586,7 @@ export default async function PayrollRunDetailPage({
                         <td className="px-4 py-3">
                           {adjustment.employeeName ??
                             adjustment.employeeCode ??
-                            adjustment.employeeId}
+                            "Employee unavailable"}
                         </td>
                         <td className="px-4 py-3 text-muted">
                           {adjustment.payComponent?.name ?? adjustment.label}
@@ -704,8 +701,9 @@ export default async function PayrollRunDetailPage({
                     taxLineItems.map(({ employee, line }) => (
                       <tr key={line.id}>
                         <td className="px-4 py-3">
-                          {employee.employee?.employeeCode ??
-                            employee.employeeId}
+                          {employee.employee
+                            ? `${employee.employee.firstName} ${employee.employee.lastName} (${employee.employee.employeeCode})`
+                            : "Employee unavailable"}
                         </td>
                         <td className="px-4 py-3 font-medium text-foreground">
                           {line.label}
@@ -716,8 +714,9 @@ export default async function PayrollRunDetailPage({
                             : "Employer contribution"}
                         </td>
                         <td className="px-4 py-3 text-muted">
-                          {line.sourceType ?? "TaxRule"}{" "}
-                          {line.sourceId ? line.sourceId.slice(0, 8) : ""}
+                          {[line.sourceType ?? "TaxRule", line.sourceLabel]
+                            .filter(Boolean)
+                            .join(" ")}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {formatMoney(line.amount, line.currencyCode)}
@@ -824,7 +823,7 @@ export default async function PayrollRunDetailPage({
                         <td className="px-4 py-3">
                           {payslip.employee
                             ? `${payslip.employee.firstName} ${payslip.employee.lastName}`
-                            : payslip.employeeId}
+                            : "Employee unavailable"}
                         </td>
                         <td className="px-4 py-3 text-muted">
                           {payslip.payslipNumber}

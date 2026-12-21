@@ -127,6 +127,7 @@ const itemPlacement: Record<
   "work-schedules": ["people", "work-management", "Work Management"],
   "work-profiles": ["people", "work-management", "Work Management"],
   "daily-updates": ["people", "work-management", "Work Management"],
+  "operations-alerts": ["people", "work-management", "Work Management"],
   attendance: ["people", "attendance", "Attendance & Time"],
   timesheets: ["people", "attendance", "Attendance & Time"],
   "employee-settings": ["people", "workforce", "Workforce Structure"],
@@ -336,6 +337,7 @@ const routeKeys: Record<string, string> = {
 const implementationRoutes: Record<string, string> = {
   "work-profiles": "/settings/work-profiles",
   "daily-updates": "/settings/daily-updates",
+  "operations-alerts": "/settings/operations-alerts",
   "payroll-settings": "/settings/payroll/configuration/payroll-settings",
   notifications: "/settings/notifications/rules",
   /*
@@ -649,6 +651,8 @@ export const DEDICATED_PAGE_KEYS = new Set<string>([
   "work-profiles",
   // The daily update policy is one record, not a list; it has its own page.
   "daily-updates",
+  // Five thresholds on one screen, saved through the tenant settings update.
+  "operations-alerts",
   /*
    * Attendance integrations. These are purpose-built pages: an integration is
    * set up through a connector-driven wizard and carries lifecycle actions and

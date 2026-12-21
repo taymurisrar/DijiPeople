@@ -8,6 +8,12 @@ import {
 } from "@/app/(authenticated)/employees/types";
 import { EmployeeDraftForm } from "../../_components/employee-draft-form";
 
+type DraftSourceLabels = {
+  application: string | null;
+  candidate: string | null;
+  job: string | null;
+};
+
 type EmployeeDraftPageProps = {
   params: Promise<{
     employeeId: string;
@@ -21,11 +27,16 @@ export default async function EmployeeDraftPage({
 
   let employee: EmployeeProfile;
   let managers: EmployeeListResponse;
+  let sourceLabels: DraftSourceLabels | null;
 
   try {
-    [employee, managers] = await Promise.all([
+    [employee, managers, sourceLabels] = await Promise.all([
       apiRequestJson<EmployeeProfile>(`/employees/${employeeId}`),
       apiRequestJson<EmployeeListResponse>("/employees?pageSize=100"),
+      // Optional read: a viewer without recruitment access still sees the draft.
+      apiRequestJson<DraftSourceLabels>(
+        `/applications/draft-employees/${employeeId}/source-labels`,
+      ).catch(() => null),
     ]);
   } catch (error) {
     if (
@@ -67,19 +78,19 @@ export default async function EmployeeDraftPage({
           Hired. Complete these essentials before final onboarding conversion.
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
-          {employee.sourceApplicationId ? (
+          {sourceLabels?.application ? (
             <span className="rounded-full border border-border bg-white px-3 py-1">
-              Application: {employee.sourceApplicationId.slice(0, 8)}
+              Application: {sourceLabels.application}
             </span>
           ) : null}
-          {employee.sourceCandidateId ? (
+          {sourceLabels?.candidate ? (
             <span className="rounded-full border border-border bg-white px-3 py-1">
-              Candidate: {employee.sourceCandidateId.slice(0, 8)}
+              Candidate: {sourceLabels.candidate}
             </span>
           ) : null}
-          {employee.sourceJobOpeningId ? (
+          {sourceLabels?.job ? (
             <span className="rounded-full border border-border bg-white px-3 py-1">
-              Job: {employee.sourceJobOpeningId.slice(0, 8)}
+              Job: {sourceLabels.job}
             </span>
           ) : null}
         </div>

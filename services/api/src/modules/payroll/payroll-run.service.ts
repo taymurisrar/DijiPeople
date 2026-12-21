@@ -431,7 +431,40 @@ export class PayrollRunService {
 
   async getPayrollRun(user: AuthenticatedUser, id: string) {
     const run = await this.findRunOrThrow(user.tenantId, id);
-    return mapRun(run);
+    const mapped = mapRun(run);
+    // A line's `sourceId` is an internal key; the screen needs a name. Only tax
+    // lines point at a record with a name worth showing (the tax rule), so those
+    // are resolved here, inside the tenant, in one query. Other sources show
+    // their type only.
+    const taxRuleIds = [
+      ...new Set(
+        mapped.employees.flatMap((employee) =>
+          employee.lineItems.flatMap((line) =>
+            line.sourceType === 'TAX' && line.sourceId ? [line.sourceId] : [],
+          ),
+        ),
+      ),
+    ];
+    const taxRules = taxRuleIds.length
+      ? await this.prisma.taxRule.findMany({
+          where: { tenantId: user.tenantId, id: { in: taxRuleIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const taxRuleNames = new Map(taxRules.map((rule) => [rule.id, rule.name]));
+    return {
+      ...mapped,
+      employees: mapped.employees.map((employee) => ({
+        ...employee,
+        lineItems: employee.lineItems.map((line) => ({
+          ...line,
+          sourceLabel:
+            line.sourceType === 'TAX' && line.sourceId
+              ? (taxRuleNames.get(line.sourceId) ?? null)
+              : null,
+        })),
+      })),
+    };
   }
 
   async deletePayrollRun(user: AuthenticatedUser, id: string) {

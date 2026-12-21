@@ -60,6 +60,7 @@ export type PayrollJournalRecord = {
   status: "DRAFT" | "GENERATED" | "EXPORTED" | "POSTED" | "REVERSED" | "VOIDED";
   journalNumber?: string | null;
   originalJournalId?: string | null;
+  originalJournalNumber?: string | null;
   reversalJournalId?: string | null;
   generatedAt?: string | null;
   exportedAt?: string | null;
@@ -125,6 +126,7 @@ export type PayrollRunLineItemRecord = {
   category: string;
   sourceType?: string | null;
   sourceId?: string | null;
+  sourceLabel?: string | null;
   label: string;
   quantity?: string | null;
   rate?: string | null;

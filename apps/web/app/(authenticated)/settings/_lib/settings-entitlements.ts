@@ -92,6 +92,7 @@ export const SETTINGS_ITEM_ENTITLEMENTS: Record<string, SettingsEntitlement> = {
   "work-schedules": SETTINGS_CORE,
   "work-profiles": FEATURE_KEYS.WORK_MANAGEMENT,
   "daily-updates": FEATURE_KEYS.WORK_MANAGEMENT,
+  "operations-alerts": FEATURE_KEYS.WORK_MANAGEMENT,
   attendance: FEATURE_KEYS.ATTENDANCE,
   timesheets: FEATURE_KEYS.TIMESHEETS,
   "document-categories": FEATURE_KEYS.DOCUMENTS,
