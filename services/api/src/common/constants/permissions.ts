@@ -260,6 +260,11 @@ export const PERMISSION_KEYS = {
   CERTIFICATIONS_READ: 'certifications.read',
   CERTIFICATIONS_SUBMIT: 'certifications.submit',
   CERTIFICATIONS_MANAGE: 'certifications.manage',
+  // WP-12.S8: development plans and internal opportunities. READ sees your own and your line's;
+  // SUBMIT drafts your own plan and applies; MANAGE publishes opportunities and may override a review.
+  DEVELOPMENT_READ: 'development.read',
+  DEVELOPMENT_SUBMIT: 'development.submit',
+  DEVELOPMENT_MANAGE: 'development.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2198,6 +2203,24 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     key: PERMISSION_KEYS.CERTIFICATIONS_MANAGE,
     name: 'Manage certifications',
     description: 'Define certificate types, verify and revoke certificates.',
+  },
+  {
+    key: PERMISSION_KEYS.DEVELOPMENT_READ,
+    name: 'Read development plans',
+    description:
+      'See your own development plans and applications and those of the people in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.DEVELOPMENT_SUBMIT,
+    name: 'Submit development plans',
+    description:
+      'Draft your own development plan, submit it for review, and apply for internal opportunities.',
+  },
+  {
+    key: PERMISSION_KEYS.DEVELOPMENT_MANAGE,
+    name: 'Manage development',
+    description:
+      'Publish internal opportunities, and review or override plans and applications.',
   },
   {
     key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
