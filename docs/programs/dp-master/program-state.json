@@ -2380,7 +2380,7 @@
         "WP-03.S5"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2403,7 +2403,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed. Second in the schema queue (after WP-12.S1)."
-      }
+      },
+      "integratedSha": "605a592b",
+      "evidence": "2026-12-21: workforce equipment on the shared register; work-assets.* keys, purchase cost behind work-asset-costs; migration 20261221100000. Exact-SHA CI green 50819650566."
     },
     {
       "id": "WP-14.S2",
@@ -2414,7 +2416,7 @@
         "WP-14.S1"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "schemaImpact": {
         "level": "NONE",
         "models": []
@@ -2434,7 +2436,8 @@
       "parallelSafety": {
         "schemaWriterNeeded": false,
         "note": "No schema writer; runs in the UI lane beside any schema slice."
-      }
+      },
+      "evidence": "2026-12-21: asset register and my-assets delivered (6090f583); keeper-side edit dialog with expectedVersion conflict and unconfirmed filter outstanding."
     },
     {
       "id": "WP-14.S3",
@@ -2446,7 +2449,7 @@
         "WP-02.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2470,7 +2473,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "605a592b",
+      "evidence": "2026-12-21: access catalogue and requests; resource-owner approval with HR fallback, never the requester; migration 20261222100000; access-requests.*. Exact-SHA CI green 50819650566."
     },
     {
       "id": "WP-14.S4",
@@ -2483,7 +2488,7 @@
         "WP-08.S0b"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2506,7 +2511,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "605a592b",
+      "evidence": "2026-12-21: joiner/mover/leaver clearance; waiver HR/admin only with reason, audited; migration 20261222110000; WP-08 should call POST /clearance/open. Exact-SHA CI green 50819650566."
     },
     {
       "id": "WP-14.S5",
@@ -2518,7 +2525,7 @@
         "WP-03.S6"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2541,7 +2548,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed (small)."
-      }
+      },
+      "integratedSha": "605a592b",
+      "evidence": "2026-12-21: maintenance schedules, warranty reminders, loss and damage reports; migration 20261222120000. Exact-SHA CI green 50819650566."
     },
     {
       "id": "WP-14.S6",
@@ -2553,7 +2562,7 @@
         "WP-03.S6"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2575,7 +2584,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed (small); can slip to R6 with WP-23."
-      }
+      },
+      "integratedSha": "605a592b",
+      "evidence": "2026-12-21: provisioning adapter contract: manual + mock providers only, idempotency keys, UNCERTAIN never success, signed callback; migration 20261222130000; enterprise entitlement D-14.9 undecided. Exact-SHA CI green 50819650566."
     },
     {
       "id": "WP-07.S1",
@@ -6835,7 +6846,7 @@
     "bug": "BUG-4774",
     "backlogItem": "ITEM-0245"
   },
-  "integratedSha": "c6e047d2",
+  "integratedSha": "605a592b",
   "reforecast": {
     "asOf": "2026-12-13",
     "basis": "50 slices integrated in 19 days (2026-11-24 to 2026-12-13) = 2.63 slices/day with several parallel agents; one remaining 'session' is assumed to be one slice (estimateUnit); estimates are the original ranges minus integrated slices, floored at 0",
