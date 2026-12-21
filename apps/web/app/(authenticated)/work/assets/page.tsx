@@ -16,7 +16,7 @@ const rowsOf = (response: Rows): Row[] =>
 
 export default async function AssetsPage() {
   const user = await requireSessionUser("/work/assets");
-  if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_DOWNTIME_READ)) {
+  if (!hasPermission(user.permissionKeys, PERMISSION_KEYS.WORK_ASSETS_READ)) {
     return <AccessDeniedState />;
   }
 
@@ -45,9 +45,17 @@ export default async function AssetsPage() {
         </h2>
       </section>
       <AssetsManager
+        canAssign={hasPermission(
+          user.permissionKeys,
+          PERMISSION_KEYS.WORK_ASSETS_ASSIGN,
+        )}
+        canEditCosts={hasPermission(
+          user.permissionKeys,
+          PERMISSION_KEYS.WORK_ASSET_COSTS_WRITE,
+        )}
         canManage={hasPermission(
           user.permissionKeys,
-          PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,
+          PERMISSION_KEYS.WORK_ASSETS_MANAGE,
         )}
         initialPage={page}
         locations={named(locations)}

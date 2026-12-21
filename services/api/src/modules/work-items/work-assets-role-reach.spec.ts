@@ -1,28 +1,37 @@
 import { ROLE_KEYS } from '../../common/constants/rbac-matrix';
 import { roleCanReach } from '../../common/testing/provisioned-role-user';
 import { WorkAssetsController } from './work-assets.controller';
-import { WorkDowntimeController } from './work-downtime.controller';
 
 /*
- * DP-MASTER WP-38.S3 residual. The asset register reuses the work-downtime.* keys, so
- * it must be reachable by exactly the roles that reach the downtime routes: reading by
- * the administrators, the CEO, HR and managers; keeping the register by all of them but
- * the CEO. Evaluated through the guard's own decision function against what
- * provisioning really grants each of the nine system roles.
+ * DP-MASTER WP-14.S1. The asset register has its own work-assets.read / manage / assign
+ * keys (it no longer borrows work-downtime.*). Evaluated through the guard's own decision
+ * function against what provisioning really grants each of the nine system roles:
+ *
+ *   read    every role that signs in (an employee-level role then sees only what it holds)
+ *   manage  the administrators, HR and managers (not the CEO)
+ *   assign  the same set: putting equipment in someone's hands is part of keeping it
  */
 const ALL_ROLES = Object.values(ROLE_KEYS);
+const KEEPERS: string[] = [
+  ROLE_KEYS.GLOBAL_ADMIN,
+  ROLE_KEYS.SYSTEM_ADMIN,
+  ROLE_KEYS.HR,
+  ROLE_KEYS.MANAGER,
+];
 
 const READ_ROUTES = ['list', 'findOne', 'listAssignments', 'listMaintenance'];
+const ASSIGN_ROUTES = ['assign', 'endAssignment', 'returnAsset', 'transfer'];
+// WP-14.S2: the holder confirms receipt and asks for a return; every role is an employee.
+const HOLDER_ROUTES = ['acknowledge', 'requestReturn'];
 const MANAGE_ROUTES = [
   'create',
   'update',
   'retire',
-  'assign',
-  'endAssignment',
   'recordMaintenance',
   'updateMaintenance',
   'completeMaintenance',
   'voidMaintenance',
+  'unacknowledged',
 ] as const;
 
 describe('who reaches the asset register', () => {
@@ -30,51 +39,54 @@ describe('who reaches the asset register', () => {
     const declared = Object.getOwnPropertyNames(
       WorkAssetsController.prototype,
     ).filter((name) => name !== 'constructor');
-    expect(declared.sort()).toEqual([...READ_ROUTES, ...MANAGE_ROUTES].sort());
+    expect(declared.sort()).toEqual(
+      [
+        ...READ_ROUTES,
+        ...ASSIGN_ROUTES,
+        ...HOLDER_ROUTES,
+        ...MANAGE_ROUTES,
+      ].sort(),
+    );
   });
 
-  it.each(READ_ROUTES)('%s: the same roles that read downtime', (handler) => {
+  it.each(READ_ROUTES)('%s is reachable by every role', (handler) => {
     for (const role of ALL_ROLES) {
       expect({
         role,
         reaches: roleCanReach(role, WorkAssetsController, handler),
-      }).toEqual({
-        role,
-        reaches: roleCanReach(role, WorkDowntimeController, 'list'),
-      });
+      }).toEqual({ role, reaches: true });
     }
   });
 
-  it.each(MANAGE_ROUTES)(
-    '%s: the same roles that record downtime',
+  it.each([...MANAGE_ROUTES, ...ASSIGN_ROUTES])(
+    '%s is for the people who keep the register',
     (handler) => {
       for (const role of ALL_ROLES) {
         expect({
           role,
           reaches: roleCanReach(role, WorkAssetsController, handler),
-        }).toEqual({
-          role,
-          reaches: roleCanReach(role, WorkDowntimeController, 'create'),
-        });
+        }).toEqual({ role, reaches: KEEPERS.includes(role) });
       }
     },
   );
 
-  it('gives the CEO read but not the register, and employees nothing', () => {
-    expect(roleCanReach(ROLE_KEYS.CEO, WorkAssetsController, 'list')).toBe(
-      true,
-    );
-    expect(roleCanReach(ROLE_KEYS.CEO, WorkAssetsController, 'create')).toBe(
-      false,
-    );
-    for (const role of [
-      ROLE_KEYS.EMPLOYEE,
-      ROLE_KEYS.SYSTEM_CUSTOMIZER,
-      ROLE_KEYS.RECRUITER,
-      ROLE_KEYS.PAYROLL_MANAGER,
-    ]) {
-      expect(roleCanReach(role, WorkAssetsController, 'list')).toBe(false);
+  it.each(HOLDER_ROUTES)(
+    '%s is open to every role: each is an employee',
+    (handler) => {
+      for (const role of ALL_ROLES) {
+        expect({
+          role,
+          reaches: roleCanReach(role, WorkAssetsController, handler),
+        }).toEqual({ role, reaches: true });
+      }
+    },
+  );
+
+  it('never lets the CEO or an employee keep or issue equipment', () => {
+    for (const role of [ROLE_KEYS.CEO, ROLE_KEYS.EMPLOYEE]) {
+      expect(roleCanReach(role, WorkAssetsController, 'create')).toBe(false);
       expect(roleCanReach(role, WorkAssetsController, 'assign')).toBe(false);
+      expect(roleCanReach(role, WorkAssetsController, 'transfer')).toBe(false);
     }
   });
 });

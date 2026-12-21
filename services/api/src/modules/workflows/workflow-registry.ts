@@ -269,6 +269,77 @@ export const WORKFLOW_EVENTS = {
     producer:
       'services/api/src/modules/work-intelligence/training-sweep.service.ts',
   },
+  ACCESS_REQUEST_SUBMITTED: {
+    eventKey: 'access.request.submitted',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_APPROVED: {
+    eventKey: 'access.request.approved',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_REJECTED: {
+    eventKey: 'access.request.rejected',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_PROVISIONED: {
+    eventKey: 'access.request.provisioned',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  ACCESS_REQUEST_REVOKED: {
+    eventKey: 'access.request.revoked',
+    moduleKey: 'work',
+    entityType: 'accessRequest',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/access-requests.service.ts',
+  },
+  CLEARANCE_COMPLETED: {
+    eventKey: 'clearance.completed',
+    moduleKey: 'work',
+    entityType: 'clearanceCase',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/clearance.service.ts',
+  },
+  WORK_ASSET_WARRANTY_EXPIRING: {
+    eventKey: 'work.asset.warranty.expiring',
+    moduleKey: 'work',
+    entityType: 'workAsset',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/work-asset-care.service.ts',
+  },
+  WORK_ASSET_MAINTENANCE_DUE: {
+    eventKey: 'work.asset.maintenance.due',
+    moduleKey: 'work',
+    entityType: 'workAssetMaintenance',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/work-asset-care.service.ts',
+  },
+  WORK_ASSET_REPORT_FILED: {
+    eventKey: 'work.asset.report.filed',
+    moduleKey: 'work',
+    entityType: 'workAssetReport',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/work-asset-care.service.ts',
+  },
+  WORK_ASSET_RETURN_REQUESTED: {
+    eventKey: 'work.asset.return.requested',
+    moduleKey: 'work',
+    entityType: 'workAssetAssignment',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/work-items/work-asset-holder.service.ts',
+  },
 } as const satisfies Record<string, WorkflowEventDefinition>;
 
 export type WorkflowEventId = keyof typeof WORKFLOW_EVENTS;

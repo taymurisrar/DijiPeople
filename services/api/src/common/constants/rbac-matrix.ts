@@ -76,6 +76,12 @@ export const ENTITY_KEYS = {
   LABOR_RATES: 'labor-rates',
   // DP-MASTER WP-38.S3: equipment/asset downtime events; READ and MANAGE only.
   WORK_DOWNTIME: 'work-downtime',
+  // DP-MASTER WP-14.S1: the equipment register has its own keys, and the cost view is a
+  // separate financial privilege.
+  WORK_ASSETS: 'work-assets',
+  WORK_ASSET_COSTS: 'work-asset-costs',
+  ACCESS_REQUESTS: 'access-requests',
+  CLEARANCE: 'clearance',
   // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
   WORK_QUALITY: 'work-quality',
   WORK_INCIDENTS: 'work-incidents',
@@ -326,6 +332,26 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.WORK_DOWNTIME,
     label: 'Work Downtime',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_ASSETS,
+    label: 'Work Assets',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_ASSET_COSTS,
+    label: 'Work Asset Costs',
+    category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.ACCESS_REQUESTS,
+    label: 'Access Requests',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.CLEARANCE,
+    label: 'Clearance',
     category: 'Operations',
   },
   {
@@ -724,6 +750,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
   [ROLE_KEYS.SYSTEM_CUSTOMIZER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     // WP-12.S1: the catalogue is not sensitive; everyone may read what skills exist.
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
@@ -784,6 +818,15 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'labor-rates:READ': SecurityAccessLevel.TENANT,
     // WP-38.S3: the CEO reads downtime across the tenant; recording it stays below.
     'work-downtime:READ': SecurityAccessLevel.TENANT,
+    // WP-14.S1: the CEO reads the register and what it cost; keeping it stays below.
+    'work-assets:READ': SecurityAccessLevel.TENANT,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.TENANT,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.TENANT,
+    'work-asset-costs:READ': SecurityAccessLevel.TENANT,
     // WP-37.S1: the CEO reads quality figures across the tenant; reviewing stays below.
     'work-quality:READ': SecurityAccessLevel.TENANT,
     // WP-37.S2: the CEO reads incident records across the tenant and reports like anyone.
@@ -819,6 +862,16 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-38.S3: a manager records and reviews downtime for their reporting line.
     'work-downtime:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'work-downtime:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-14.S1: a manager keeps and issues equipment within their unit; no cost view.
+    'work-assets:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'work-assets:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-assets:ASSIGN': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // WP-37.S1: a manager reads and reviews samples of their reporting line; defining
     // rubrics and plans stays with HR and the administrators.
     'work-quality:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -996,6 +1049,21 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'labor-rates:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'work-downtime:READ': SecurityAccessLevel.ORGANIZATION,
     'work-downtime:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    // WP-14.S1: HR keeps the register, issues equipment and sees the purchase cost.
+    'work-assets:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'work-assets:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-assets:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:READ': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'clearance:READ': SecurityAccessLevel.ORGANIZATION,
+    'clearance:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'clearance:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'work-asset-costs:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-asset-costs:WRITE': SecurityAccessLevel.ORGANIZATION,
     'work-quality:READ': SecurityAccessLevel.ORGANIZATION,
     'work-quality:APPROVE': SecurityAccessLevel.ORGANIZATION,
     'work-quality:MANAGE': SecurityAccessLevel.ORGANIZATION,
@@ -1017,6 +1085,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
@@ -1049,6 +1125,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
   [ROLE_KEYS.PAYROLL_MANAGER]: matrix(SecurityAccessLevel.NONE, {
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
@@ -1179,6 +1263,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-downtime:CREATE': SecurityAccessLevel.SELF,
     // WP-37.S2: any employee may report an incident or hazard.
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
@@ -1601,6 +1693,13 @@ export function matrixPrivilegeToPermissionKey(
     'work-incidents:write': 'work-incidents.investigate',
     // Self-reported downtime: named for the act, not the matrix action.
     'work-downtime:create': 'work-downtime.report',
+    // WP-14.S2: named for the act, not the matrix action.
+    'work-assets:write': 'work-assets.acknowledge',
+    // WP-14.S3: named for the act.
+    'access-requests:create': 'access-requests.request',
+    'access-requests:assign': 'access-requests.provision',
+    // WP-14.S4: named for the act.
+    'clearance:approve': 'clearance.waive',
     'leave-requests:read': 'leave-requests.read',
     'leave-requests:create': 'leave-requests.create',
     'leave-requests:approve': 'leave-requests.approve',

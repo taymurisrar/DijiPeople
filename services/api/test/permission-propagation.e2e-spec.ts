@@ -1237,6 +1237,286 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * DP-MASTER WP-14.S1 on a REAL database: a tenant provisioned before the equipment
+   * register had its own keys has no `work-assets` or `work-asset-costs` rows. Re-running
+   * bootstrap gives HR and managers the register, HR (and the CEO, read only) the cost
+   * view, and every other role only the right to see what it holds.
+   */
+  describe('existing tenant: access-requests backfill', () => {
+    let tenantId: string;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            role: { tenantId, key: roleKey },
+            permission: { key: { startsWith: 'access-requests.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            role: { tenantId, key: roleKey },
+            entityKey: 'access-requests',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('access-requests');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before access requests existed: nothing of either kind.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'access-requests' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'access-requests.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'access-requests.' } },
+      });
+    });
+
+    it('starts with no access-request definitions for the tenant', async () => {
+      expect(
+        await prisma.permission.count({
+          where: { tenantId, key: { startsWith: 'access-requests.' } },
+        }),
+      ).toBe(0);
+    });
+
+    it('gives everyone the right to take part and HR the catalogue, once and idempotently', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      const participation = [
+        'access-requests.approve',
+        'access-requests.provision',
+        'access-requests.read',
+        'access-requests.request',
+      ];
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual(participation);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual(participation);
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual(participation);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual(
+        [
+          ...participation.slice(0, 3),
+          'access-requests.manage',
+          'access-requests.request',
+        ].sort(),
+      );
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([
+        'APPROVE:SELF',
+        'ASSIGN:SELF',
+        'CREATE:SELF',
+        'READ:SELF',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'APPROVE:ORGANIZATION',
+        'ASSIGN:ORGANIZATION',
+        'CREATE:ORGANIZATION',
+        'MANAGE:ORGANIZATION',
+        'READ:ORGANIZATION',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.CEO)).toContain('READ:TENANT');
+      expect(await privilegesOf(ROLE_KEYS.MANAGER)).toContain(
+        'READ:PARENT_CHILD_BUSINESS_UNIT',
+      );
+    });
+  });
+
+  describe('existing tenant: clearance backfill', () => {
+    let tenantId: string;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            role: { tenantId, key: roleKey },
+            permission: { key: { startsWith: 'clearance.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('clearance');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'clearance' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: { tenantId, permission: { key: { startsWith: 'clearance.' } } },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'clearance.' } },
+      });
+    });
+
+    it('gives HR the whole of clearance and everyone else only the right to see it, idempotently', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'clearance.manage',
+        'clearance.read',
+        'clearance.waive',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.EMPLOYEE)).toEqual(['clearance.read']);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual(['clearance.read']);
+    });
+  });
+
+  describe('existing tenant: work-assets backfill', () => {
+    let tenantId: string;
+    const entities = ['work-assets', 'work-asset-costs'];
+
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string, entityKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: { tenantId, roleId: await roleId(roleKey), entityKey },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            OR: [
+              { permission: { key: { startsWith: 'work-assets.' } } },
+              { permission: { key: { startsWith: 'work-asset-costs.' } } },
+            ],
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('work-assets');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      // A tenant from before the register had its own keys: no rows of either kind.
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: { in: entities } },
+      });
+      for (const prefix of ['work-assets.', 'work-asset-costs.']) {
+        await prisma.rolePermission.deleteMany({
+          where: { tenantId, permission: { key: { startsWith: prefix } } },
+        });
+        await prisma.permission.deleteMany({
+          where: { tenantId, key: { startsWith: prefix } },
+        });
+      }
+    });
+
+    it('starts with no register definitions for the tenant', async () => {
+      expect(
+        await prisma.permission.count({
+          where: { tenantId, key: { startsWith: 'work-asset' } },
+        }),
+      ).toBe(0);
+    });
+
+    it('keeps the register with HR and managers and the cost view with HR and the CEO', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'work-asset-costs.read',
+        'work-asset-costs.write',
+        'work-assets.acknowledge',
+        'work-assets.assign',
+        'work-assets.manage',
+        'work-assets.read',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'work-assets.acknowledge',
+        'work-assets.assign',
+        'work-assets.manage',
+        'work-assets.read',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual([
+        'work-asset-costs.read',
+        'work-assets.acknowledge',
+        'work-assets.read',
+      ]);
+      for (const role of [
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['work-assets.acknowledge', 'work-assets.read'],
+        });
+      }
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE, 'work-assets')).toEqual([
+        'READ:SELF',
+        'WRITE:SELF',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.MANAGER, 'work-assets')).toEqual([
+        'ASSIGN:PARENT_CHILD_BUSINESS_UNIT',
+        'MANAGE:PARENT_CHILD_BUSINESS_UNIT',
+        'READ:PARENT_CHILD_BUSINESS_UNIT',
+        'WRITE:SELF',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.MANAGER, 'work-asset-costs')).toEqual(
+        [],
+      );
+      expect(await privilegesOf(ROLE_KEYS.HR, 'work-asset-costs')).toEqual([
+        'READ:ORGANIZATION',
+        'WRITE:ORGANIZATION',
+      ]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: { in: entities } },
+          select: {
+            roleId: true,
+            entityKey: true,
+            privilege: true,
+            accessLevel: true,
+          },
+          orderBy: [
+            { roleId: 'asc' },
+            { entityKey: 'asc' },
+            { privilege: 'asc' },
+          ],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 

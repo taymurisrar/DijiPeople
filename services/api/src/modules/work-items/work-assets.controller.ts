@@ -30,34 +30,56 @@ import {
   ListWorkAssetMaintenanceDto,
   ListWorkAssetsDto,
   ReasonDto,
+  ReturnWorkAssetDto,
+  TransferWorkAssetDto,
   UpdateWorkAssetDto,
   UpdateWorkAssetMaintenanceDto,
 } from './dto/work-asset.dto';
+import {
+  ListUnacknowledgedAssetsDto,
+  RequestAssetReturnDto,
+} from './dto/work-asset-holder.dto';
+import { WorkAssetHolderService } from './work-asset-holder.service';
 import { WorkAssetsService } from './work-assets.service';
 
 /*
- * The reusable asset register. It deliberately carries the work-downtime.* keys rather
- * than minting its own: the register exists to name what an outage was about, and the
- * roles that may record an outage are exactly the roles that may keep the register. A
- * dedicated work-assets.* pair is an owner decision for when a second module reads it.
- * Assets are retired, assignments ended and maintenance voided: there is no DELETE.
+ * The reusable asset register. WP-14.S1 moved it off the borrowed work-downtime.* keys onto
+ * its own work-assets.read / manage / assign (owner decision recorded in the slice): reading
+ * the register, keeping it, and putting equipment in someone's hands are three different
+ * powers. A caller whose read is SELF sees only what they hold. Purchase cost is a fourth,
+ * separate privilege (work-asset-costs.*) checked in the service. Assets are retired,
+ * assignments ended and maintenance voided: there is no DELETE.
  */
 @Controller('work-assets')
 @UseGuards(JwtAuthGuard, PermissionsGuard, EntitlementGuard)
 @RequireEntitlement(TENANT_FEATURE_KEYS.WORK_MANAGEMENT)
 export class WorkAssetsController {
-  constructor(private readonly service: WorkAssetsService) {}
+  constructor(
+    private readonly service: WorkAssetsService,
+    private readonly holder: WorkAssetHolderService,
+  ) {}
+
+  /** Declared before `:id` so the literal path is not read as an asset id. */
+  @Get('unacknowledged')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
+  unacknowledged(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() q: ListUnacknowledgedAssetsDto,
+  ) {
+    return this.holder.unacknowledged(user, q);
+  }
 
   @Get()
-  @Permissions('work-downtime.read')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'read')
+  @Permissions('work-assets.read')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'read')
   list(@CurrentUser() user: AuthenticatedUser, @Query() q: ListWorkAssetsDto) {
     return this.service.list(user, q);
   }
 
   @Post()
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateWorkAssetDto,
@@ -66,8 +88,8 @@ export class WorkAssetsController {
   }
 
   @Get(':id')
-  @Permissions('work-downtime.read')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'read')
+  @Permissions('work-assets.read')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'read')
   findOne(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -76,8 +98,8 @@ export class WorkAssetsController {
   }
 
   @Patch(':id')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -87,8 +109,8 @@ export class WorkAssetsController {
   }
 
   @Post(':id/retire')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   retire(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -98,8 +120,8 @@ export class WorkAssetsController {
   }
 
   @Get(':id/assignments')
-  @Permissions('work-downtime.read')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'read')
+  @Permissions('work-assets.read')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'read')
   listAssignments(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -108,8 +130,8 @@ export class WorkAssetsController {
   }
 
   @Post(':id/assignments')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.assign')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'assign')
   assign(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -119,8 +141,8 @@ export class WorkAssetsController {
   }
 
   @Post(':id/assignments/:assignmentId/end')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.assign')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'assign')
   endAssignment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -130,9 +152,52 @@ export class WorkAssetsController {
     return this.service.endAssignment(user, id, assignmentId, dto);
   }
 
+  @Post(':id/acknowledge')
+  @Permissions('work-assets.acknowledge')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'write')
+  acknowledge(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.holder.acknowledge(user, id);
+  }
+
+  @Post(':id/return-request')
+  @Permissions('work-assets.acknowledge')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'write')
+  requestReturn(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: RequestAssetReturnDto,
+  ) {
+    return this.holder.requestReturn(user, id, dto);
+  }
+
+  @Post(':id/return')
+  @Permissions('work-assets.assign')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'assign')
+  returnAsset(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ReturnWorkAssetDto,
+  ) {
+    return this.service.returnAsset(user, id, dto);
+  }
+
+  @Post(':id/transfer')
+  @Permissions('work-assets.assign')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'assign')
+  transfer(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: TransferWorkAssetDto,
+  ) {
+    return this.service.transfer(user, id, dto);
+  }
+
   @Get(':id/maintenance')
-  @Permissions('work-downtime.read')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'read')
+  @Permissions('work-assets.read')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'read')
   listMaintenance(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -142,8 +207,8 @@ export class WorkAssetsController {
   }
 
   @Post(':id/maintenance')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   recordMaintenance(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -153,8 +218,8 @@ export class WorkAssetsController {
   }
 
   @Patch(':id/maintenance/:maintenanceId')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   updateMaintenance(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -165,8 +230,8 @@ export class WorkAssetsController {
   }
 
   @Post(':id/maintenance/:maintenanceId/complete')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   completeMaintenance(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -177,8 +242,8 @@ export class WorkAssetsController {
   }
 
   @Post(':id/maintenance/:maintenanceId/void')
-  @Permissions('work-downtime.manage')
-  @RequirePermission(ENTITY_KEYS.WORK_DOWNTIME, 'manage')
+  @Permissions('work-assets.manage')
+  @RequirePermission(ENTITY_KEYS.WORK_ASSETS, 'manage')
   voidMaintenance(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', new ParseUUIDPipe()) id: string,

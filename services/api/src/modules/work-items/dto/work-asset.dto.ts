@@ -1,8 +1,10 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -14,6 +16,24 @@ import {
 } from 'class-validator';
 
 export const ASSET_STATUSES = ['ACTIVE', 'RETIRED'] as const;
+export const ASSET_KINDS = [
+  'OPERATIONAL_EQUIPMENT',
+  'LAPTOP',
+  'MOBILE_DEVICE',
+  'PERIPHERAL',
+  'VEHICLE',
+  'TOOL',
+  'UNIFORM_PPE',
+  'ACCESS_CARD',
+  'OTHER',
+] as const;
+export const ASSET_CONDITIONS = [
+  'NEW',
+  'GOOD',
+  'FAIR',
+  'POOR',
+  'DAMAGED',
+] as const;
 export const ASSET_ASSIGNEE_KINDS = ['EMPLOYEE', 'TEAM', 'LOCATION'] as const;
 export const ASSET_MAINTENANCE_TYPES = [
   'PREVENTIVE',
@@ -62,6 +82,49 @@ export class CreateWorkAssetDto {
   @IsOptional()
   @IsUUID()
   ownerEmployeeId?: string;
+
+  @IsOptional()
+  @IsIn(ASSET_KINDS as unknown as string[])
+  kind?: (typeof ASSET_KINDS)[number];
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  serialNumber?: string;
+
+  @IsOptional()
+  @IsIn(ASSET_CONDITIONS as unknown as string[])
+  condition?: (typeof ASSET_CONDITIONS)[number];
+
+  @IsOptional()
+  @IsDateString()
+  purchaseDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  warrantyExpiresOn?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  supplier?: string;
+
+  /** Cost fields need the work-asset-costs.write privilege; the service enforces it. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999999)
+  purchaseCost?: number;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currencyCode?: string;
 }
 
 /** The key is the identity other records quote, so it is not editable. */
@@ -91,6 +154,56 @@ export class UpdateWorkAssetDto {
   @IsOptional()
   @IsUUID()
   ownerEmployeeId?: string | null;
+
+  @IsOptional()
+  @IsIn(ASSET_KINDS as unknown as string[])
+  kind?: (typeof ASSET_KINDS)[number];
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  serialNumber?: string;
+
+  @IsOptional()
+  @IsIn(ASSET_CONDITIONS as unknown as string[])
+  condition?: (typeof ASSET_CONDITIONS)[number];
+
+  @IsOptional()
+  @IsDateString()
+  purchaseDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  warrantyExpiresOn?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(120)
+  supplier?: string;
+
+  /** Cost fields need the work-asset-costs.write privilege; the service enforces it. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999999)
+  purchaseCost?: number;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^[A-Z]{3}$/)
+  currencyCode?: string;
+
+  /** Compare-and-set: when sent and stale the edit is refused with a reload message. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  expectedVersion?: number;
 }
 
 export class ReasonDto {
@@ -115,7 +228,19 @@ export class ListWorkAssetsDto {
   @IsUUID()
   locationId?: string;
 
-  /** Matches the key or the name. */
+  @IsOptional()
+  @IsIn(ASSET_KINDS as unknown as string[])
+  kind?: (typeof ASSET_KINDS)[number];
+
+  /** Only what the caller holds now, whatever their read level (the my-assets screen). */
+  @IsOptional()
+  @Transform(
+    ({ value }: { value: unknown }) => value === 'true' || value === true,
+  )
+  @IsBoolean()
+  mine?: boolean;
+
+  /** Matches the key, the name or the serial number. */
   @IsOptional()
   @Transform(trim)
   @IsString()
@@ -147,6 +272,58 @@ export class AssignWorkAssetDto {
   @IsOptional()
   @IsDateString()
   startsAt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+
+  /** Condition handed over; defaults to the asset's recorded condition. */
+  @IsOptional()
+  @IsIn(ASSET_CONDITIONS as unknown as string[])
+  condition?: (typeof ASSET_CONDITIONS)[number];
+}
+
+/** Return the asset: the open assignment ends and the condition is recorded. */
+export class ReturnWorkAssetDto {
+  @IsIn(ASSET_CONDITIONS as unknown as string[])
+  condition!: (typeof ASSET_CONDITIONS)[number];
+
+  /**
+   * The assignment the caller was looking at. When it is no longer the open one (someone
+   * else moved the asset first) the request is refused with 409 instead of acting on a
+   * holder the caller never saw.
+   */
+  @IsOptional()
+  @IsUUID()
+  expectedAssignmentId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+/** Hand the asset straight to another person, team or site. */
+export class TransferWorkAssetDto {
+  @IsIn(ASSET_ASSIGNEE_KINDS as unknown as string[])
+  assigneeKind!: (typeof ASSET_ASSIGNEE_KINDS)[number];
+
+  @IsUUID()
+  assigneeId!: string;
+
+  /**
+   * The assignment the caller was looking at. When it is no longer the open one (someone
+   * else moved the asset first) the request is refused with 409 instead of acting on a
+   * holder the caller never saw.
+   */
+  @IsOptional()
+  @IsUUID()
+  expectedAssignmentId?: string;
+
+  /** Condition when it leaves the current holder. */
+  @IsIn(ASSET_CONDITIONS as unknown as string[])
+  condition!: (typeof ASSET_CONDITIONS)[number];
 
   @IsOptional()
   @IsString()

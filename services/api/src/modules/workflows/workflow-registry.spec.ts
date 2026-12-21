@@ -273,6 +273,16 @@ describe('workflow event codes are a public contract', () => {
         'leave.request.submitted.approver',
         'recruitment.application.stage.changed',
         'training.assignment.reminder',
+        'work.asset.return.requested',
+        'clearance.completed',
+        'work.asset.warranty.expiring',
+        'work.asset.maintenance.due',
+        'work.asset.report.filed',
+        'access.request.submitted',
+        'access.request.approved',
+        'access.request.rejected',
+        'access.request.provisioned',
+        'access.request.revoked',
       ].sort(),
     );
   });

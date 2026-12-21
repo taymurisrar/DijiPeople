@@ -187,6 +187,23 @@ export const PERMISSION_KEYS = {
   WORK_DOWNTIME_READ: "work-downtime.read",
   WORK_DOWNTIME_MANAGE: "work-downtime.manage",
   WORK_DOWNTIME_REPORT: "work-downtime.report",
+  /* WP-14.S1: the equipment register and its purchase-cost view. Mirror of the API privileges. */
+  WORK_ASSETS_READ: "work-assets.read",
+  WORK_ASSETS_MANAGE: "work-assets.manage",
+  WORK_ASSETS_ASSIGN: "work-assets.assign",
+  WORK_ASSET_COSTS_READ: "work-asset-costs.read",
+  WORK_ASSET_COSTS_WRITE: "work-asset-costs.write",
+  WORK_ASSETS_ACKNOWLEDGE: "work-assets.acknowledge",
+  /* WP-14.S3: access catalogue and requests. Mirror of the API keys. */
+  ACCESS_REQUESTS_READ: "access-requests.read",
+  ACCESS_REQUESTS_REQUEST: "access-requests.request",
+  ACCESS_REQUESTS_APPROVE: "access-requests.approve",
+  ACCESS_REQUESTS_PROVISION: "access-requests.provision",
+  ACCESS_REQUESTS_MANAGE: "access-requests.manage",
+  /* WP-14.S4: clearance of equipment and access for a leaver or mover. */
+  CLEARANCE_READ: "clearance.read",
+  CLEARANCE_MANAGE: "clearance.manage",
+  CLEARANCE_WAIVE: "clearance.waive",
   /* WP-37.S1: quality contracts. Mirror of the API privileges. */
   WORK_QUALITY_READ: "work-quality.read",
   WORK_QUALITY_REVIEW: "work-quality.review",

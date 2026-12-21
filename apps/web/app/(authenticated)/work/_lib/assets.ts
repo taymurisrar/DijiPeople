@@ -19,6 +19,49 @@ export const ASSIGNEE_KIND_LABELS: Record<AssigneeKind, string> = {
   LOCATION: "Site",
 };
 
+/** Mirrors `ASSET_KINDS` in the API (WP-14.S1). */
+export const ASSET_KINDS = [
+  "OPERATIONAL_EQUIPMENT",
+  "LAPTOP",
+  "MOBILE_DEVICE",
+  "PERIPHERAL",
+  "VEHICLE",
+  "TOOL",
+  "UNIFORM_PPE",
+  "ACCESS_CARD",
+  "OTHER",
+] as const;
+export type AssetKind = (typeof ASSET_KINDS)[number];
+export const ASSET_KIND_LABELS: Record<AssetKind, string> = {
+  OPERATIONAL_EQUIPMENT: "Operational equipment",
+  LAPTOP: "Laptop",
+  MOBILE_DEVICE: "Mobile device",
+  PERIPHERAL: "Peripheral",
+  VEHICLE: "Vehicle",
+  TOOL: "Tool",
+  UNIFORM_PPE: "Uniform or protective gear",
+  ACCESS_CARD: "Access card",
+  OTHER: "Other",
+};
+
+/** Mirrors `ASSET_CONDITIONS`. */
+export const ASSET_CONDITIONS = ["NEW", "GOOD", "FAIR", "POOR", "DAMAGED"] as const;
+export type AssetCondition = (typeof ASSET_CONDITIONS)[number];
+export const ASSET_CONDITION_LABELS: Record<AssetCondition, string> = {
+  NEW: "New",
+  GOOD: "Good",
+  FAIR: "Fair",
+  POOR: "Poor",
+  DAMAGED: "Damaged",
+};
+export type AssignmentEnd = "RETURNED" | "TRANSFERRED" | "RETIRED" | "ENDED";
+export const ASSIGNMENT_END_LABELS: Record<AssignmentEnd, string> = {
+  RETURNED: "Returned",
+  TRANSFERRED: "Transferred",
+  RETIRED: "Asset retired",
+  ENDED: "Ended",
+};
+
 /** Mirrors `ASSET_MAINTENANCE_TYPES`. */
 export const MAINTENANCE_TYPES = ["PREVENTIVE", "CORRECTIVE", "INSPECTION"] as const;
 export type MaintenanceType = (typeof MAINTENANCE_TYPES)[number];
@@ -40,6 +83,14 @@ export type AssetAssignment = {
   endsAt: string | null;
   open: boolean;
   note: string | null;
+  issuedCondition: AssetCondition | null;
+  returnedCondition: AssetCondition | null;
+  returnNote: string | null;
+  endReason: AssignmentEnd | null;
+  transferFromId: string | null;
+  acknowledgedAt: string | null;
+  returnRequestedAt: string | null;
+  returnRequestNote: string | null;
 };
 
 export type WorkAsset = {
@@ -54,6 +105,15 @@ export type WorkAsset = {
   ownerName: string | null;
   ownerHidden: boolean;
   retireReason: string | null;
+  kind: AssetKind | null;
+  serialNumber: string | null;
+  condition: AssetCondition | null;
+  purchaseDate: string | null;
+  warrantyExpiresOn: string | null;
+  /** Present only for a caller holding work-asset-costs.read. */
+  purchaseCost?: string | null;
+  currencyCode?: string | null;
+  supplier?: string | null;
   version: number;
   currentAssignment: AssetAssignment | null;
 };
@@ -91,38 +151,171 @@ export function assigneeLabel(assignment: AssetAssignment | null): string {
 
 export function buildAssetsQuery(input: {
   status?: AssetStatus | "";
+  kind?: AssetKind | "";
   skip?: number;
   take?: number;
 }): string {
   const params = new URLSearchParams();
   if (input.status) params.set("status", input.status);
+  if (input.kind) params.set("kind", input.kind);
   if (input.skip) params.set("skip", String(input.skip));
   params.set("take", String(input.take ?? 50));
   return params.toString();
 }
 
-export function buildCreateAssetPayload(input: {
-  key: string;
+export type AssetFormInput = {
+  key?: string;
   name: string;
   category: string;
   locationId: string;
-}): Built<{ key: string; name: string; category?: string; locationId?: string }> {
-  const key = input.key.trim();
+  kind?: string;
+  serialNumber?: string;
+  condition?: string;
+  purchaseDate?: string;
+  warrantyExpiresOn?: string;
+  /** Cost fields; ignored unless the caller may record them. */
+  purchaseCost?: string;
+  currencyCode?: string;
+  supplier?: string;
+};
+
+export type AssetBody = {
+  key?: string;
+  name: string;
+  category?: string;
+  locationId?: string;
+  kind?: AssetKind;
+  serialNumber?: string;
+  condition?: AssetCondition;
+  purchaseDate?: string;
+  warrantyExpiresOn?: string;
+  purchaseCost?: number;
+  currencyCode?: string;
+  supplier?: string;
+};
+
+/** Shared by register and edit: the exact fields the API accepts, nothing else. */
+function assetBody(
+  raw: AssetFormInput,
+  canEditCosts: boolean,
+): Built<Omit<AssetBody, "key">> {
+  const input = {
+    ...raw,
+    kind: raw.kind ?? "",
+    serialNumber: raw.serialNumber ?? "",
+    condition: raw.condition ?? "",
+    purchaseDate: raw.purchaseDate ?? "",
+    warrantyExpiresOn: raw.warrantyExpiresOn ?? "",
+    purchaseCost: raw.purchaseCost ?? "",
+    currencyCode: raw.currencyCode ?? "",
+    supplier: raw.supplier ?? "",
+  };
+  const name = input.name.trim();
+  if (name.length < 2) return { ok: false, message: "Name the asset." };
+  if (input.kind && !(ASSET_KINDS as readonly string[]).includes(input.kind)) {
+    return { ok: false, message: "Choose what kind of asset it is." };
+  }
+  if (
+    input.condition &&
+    !(ASSET_CONDITIONS as readonly string[]).includes(input.condition)
+  ) {
+    return { ok: false, message: "Choose its condition." };
+  }
+  const serial = input.serialNumber.trim();
+  if (serial && serial.length < 2) {
+    return { ok: false, message: "A serial number is at least 2 characters." };
+  }
+  const body: Omit<AssetBody, "key"> = { name };
+  if (input.category.trim()) body.category = input.category.trim();
+  if (input.locationId) body.locationId = input.locationId;
+  if (input.kind) body.kind = input.kind as AssetKind;
+  if (serial) body.serialNumber = serial;
+  if (input.condition) body.condition = input.condition as AssetCondition;
+  if (input.purchaseDate) body.purchaseDate = `${input.purchaseDate}T00:00:00.000Z`;
+  if (input.warrantyExpiresOn) {
+    body.warrantyExpiresOn = `${input.warrantyExpiresOn}T00:00:00.000Z`;
+  }
+  if (canEditCosts) {
+    const cost = input.purchaseCost.trim();
+    if (cost) {
+      const amount = Number(cost);
+      if (!Number.isFinite(amount) || amount < 0 || !/^\d+(\.\d{1,2})?$/.test(cost)) {
+        return { ok: false, message: "The purchase cost is a number with at most two decimals." };
+      }
+      body.purchaseCost = amount;
+      const currency = input.currencyCode.trim().toUpperCase();
+      if (!/^[A-Z]{3}$/.test(currency)) {
+        return { ok: false, message: "Give the three-letter currency code." };
+      }
+      body.currencyCode = currency;
+    }
+    if (input.supplier.trim()) body.supplier = input.supplier.trim();
+  }
+  return { ok: true, body };
+}
+
+export function buildCreateAssetPayload(
+  input: AssetFormInput,
+  canEditCosts = false,
+): Built<AssetBody> {
+  const key = (input.key ?? "").trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$/.test(key)) {
     return {
       ok: false,
       message: "The code is 2 to 40 letters, digits, dots, dashes or underscores.",
     };
   }
-  const name = input.name.trim();
-  if (name.length < 2) return { ok: false, message: "Name the asset." };
+  const built = assetBody(input, canEditCosts);
+  if (!built.ok) return built;
+  return { ok: true, body: { key, ...built.body } };
+}
+
+export function buildReturnPayload(input: {
+  condition: string;
+  note: string;
+  expectedAssignmentId?: string;
+}): Built<{ condition: AssetCondition; note?: string; expectedAssignmentId?: string }> {
+  if (!(ASSET_CONDITIONS as readonly string[]).includes(input.condition)) {
+    return { ok: false, message: "Record the condition it came back in." };
+  }
   return {
     ok: true,
     body: {
-      key,
-      name,
-      ...(input.category.trim() ? { category: input.category.trim() } : {}),
-      ...(input.locationId ? { locationId: input.locationId } : {}),
+      condition: input.condition as AssetCondition,
+      ...(input.note.trim() ? { note: input.note.trim() } : {}),
+      ...(input.expectedAssignmentId ? { expectedAssignmentId: input.expectedAssignmentId } : {}),
+    },
+  };
+}
+
+export function buildTransferPayload(input: {
+  assigneeKind: string;
+  assigneeId: string;
+  condition: string;
+  note: string;
+  expectedAssignmentId?: string;
+}): Built<{
+  assigneeKind: AssigneeKind;
+  assigneeId: string;
+  condition: AssetCondition;
+  note?: string;
+  expectedAssignmentId?: string;
+}> {
+  if (!(ASSIGNEE_KINDS as readonly string[]).includes(input.assigneeKind)) {
+    return { ok: false, message: "Choose who or where it goes." };
+  }
+  if (!input.assigneeId) return { ok: false, message: "Choose the new holder." };
+  if (!(ASSET_CONDITIONS as readonly string[]).includes(input.condition)) {
+    return { ok: false, message: "Record the condition it is leaving in." };
+  }
+  return {
+    ok: true,
+    body: {
+      assigneeKind: input.assigneeKind as AssigneeKind,
+      assigneeId: input.assigneeId,
+      condition: input.condition as AssetCondition,
+      ...(input.note.trim() ? { note: input.note.trim() } : {}),
+      ...(input.expectedAssignmentId ? { expectedAssignmentId: input.expectedAssignmentId } : {}),
     },
   };
 }
@@ -131,7 +324,13 @@ export function buildAssignPayload(input: {
   assigneeKind: string;
   assigneeId: string;
   startsAt: string;
-}): Built<{ assigneeKind: AssigneeKind; assigneeId: string; startsAt?: string }> {
+  condition?: string;
+}): Built<{
+  assigneeKind: AssigneeKind;
+  assigneeId: string;
+  startsAt?: string;
+  condition?: AssetCondition;
+}> {
   if (!(ASSIGNEE_KINDS as readonly string[]).includes(input.assigneeKind)) {
     return { ok: false, message: "Choose who or where it is assigned." };
   }
@@ -142,6 +341,9 @@ export function buildAssignPayload(input: {
       assigneeKind: input.assigneeKind as AssigneeKind,
       assigneeId: input.assigneeId,
       ...(input.startsAt ? { startsAt: isoFromLocalDateTime(input.startsAt) } : {}),
+      ...(input.condition && (ASSET_CONDITIONS as readonly string[]).includes(input.condition)
+        ? { condition: input.condition as AssetCondition }
+        : {}),
     },
   };
 }

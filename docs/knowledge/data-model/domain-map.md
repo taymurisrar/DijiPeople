@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**411 models · 380 enums · 336 tenant-scoped · 13 with an entity note**
+**423 models · 394 enums · 348 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,13 +32,22 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 79 models
+## People — 91 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
+| `AccessProvisioningAttempt` | yes | `work-items` | — |
+| `AccessProvisioningCallback` | yes | `work-items` | — |
+| `AccessProvisioningCredential` | yes | `work-items` | — |
+| `AccessRequest` | yes | `work-items` | — |
+| `AccessRequestEvent` | yes | `work-items` | — |
+| `AccessResource` | yes | `work-items` | — |
 | `BusinessUnit` | yes | `organization` | [[entity-business-unit|documented]] |
 | `CertificationReminder` | yes | `work-intelligence` | — |
 | `CertificationType` | yes | `work-intelligence` | — |
+| `ClearanceCase` | yes | `work-items` | — |
+| `ClearanceException` | yes | `work-items` | — |
+| `ClearanceItem` | yes | `work-items` | — |
 | `ContributionEntry` | yes | `contributions` | — |
 | `DailyUpdate` | yes | `daily-updates` | — |
 | `DailyUpdateEscalation` | yes | `daily-updates` | — |
@@ -94,6 +103,9 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkAsset` | yes | `work-items` | — |
 | `WorkAssetAssignment` | yes | `work-items` | — |
 | `WorkAssetMaintenance` | yes | `work-items` | — |
+| `WorkAssetMaintenanceSchedule` | yes | `work-items` | — |
+| `WorkAssetReminder` | yes | `work-items` | — |
+| `WorkAssetReport` | yes | `work-items` | — |
 | `WorkBlockerReroute` | yes | `work-items` | — |
 | `WorkDecision` | yes | `work-items` | — |
 | `WorkDiscussionMessage` | yes | `work-items` | — |

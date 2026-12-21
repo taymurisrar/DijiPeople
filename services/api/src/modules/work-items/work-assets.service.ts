@@ -1,20 +1,27 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import {
   Prisma,
+  SecurityAccessLevel,
   SecurityPrivilege,
   WorkAssetAssigneeKind,
+  WorkAssetAssignmentEnd,
+  WorkAssetCondition,
+  WorkAssetKind,
   WorkAssetMaintenanceStatus,
   WorkAssetMaintenanceType,
   WorkAssetStatus,
 } from '@prisma/client';
+import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { employeeScopeWhere } from '../../common/security/employee-scope';
+import { resolveEffectiveAccessLevel } from '../../common/security/rbac-query-scope';
 import { AuditService } from '../audit/audit.service';
 import type {
   AssignWorkAssetDto,
@@ -24,6 +31,8 @@ import type {
   EndWorkAssetAssignmentDto,
   ListWorkAssetMaintenanceDto,
   ListWorkAssetsDto,
+  ReturnWorkAssetDto,
+  TransferWorkAssetDto,
   UpdateWorkAssetDto,
   UpdateWorkAssetMaintenanceDto,
 } from './dto/work-asset.dto';
@@ -48,6 +57,8 @@ const AUDIT = {
   RETIRED: 'WORK_ASSET_RETIRED',
   ASSIGNED: 'WORK_ASSET_ASSIGNED',
   ASSIGNMENT_ENDED: 'WORK_ASSET_ASSIGNMENT_ENDED',
+  RETURNED: 'WORK_ASSET_RETURNED',
+  TRANSFERRED: 'WORK_ASSET_TRANSFERRED',
   MAINT_RECORDED: 'WORK_ASSET_MAINTENANCE_RECORDED',
   MAINT_UPDATED: 'WORK_ASSET_MAINTENANCE_UPDATED',
   MAINT_COMPLETED: 'WORK_ASSET_MAINTENANCE_COMPLETED',
@@ -65,9 +76,21 @@ const ASSET_SELECT = {
   ownerEmployeeId: true,
   retiredAt: true,
   retireReason: true,
+  kind: true,
+  serialNumber: true,
+  condition: true,
+  purchaseDate: true,
+  warrantyExpiresOn: true,
+  // The cost group. Present() strips it unless the caller holds work-asset-costs.read,
+  // and the audit snapshot never carries it, so there is exactly one place it can leak.
+  purchaseCost: true,
+  currencyCode: true,
+  supplier: true,
   version: true,
   createdAt: true,
 } satisfies Prisma.WorkAssetSelect;
+
+const COST_FIELDS = ['purchaseCost', 'currencyCode', 'supplier'] as const;
 
 const ASSIGNMENT_SELECT = {
   id: true,
@@ -77,6 +100,14 @@ const ASSIGNMENT_SELECT = {
   startsAt: true,
   endsAt: true,
   note: true,
+  issuedCondition: true,
+  returnedCondition: true,
+  returnNote: true,
+  endReason: true,
+  transferFromId: true,
+  acknowledgedAt: true,
+  returnRequestedAt: true,
+  returnRequestNote: true,
   createdAt: true,
 } satisfies Prisma.WorkAssetAssignmentSelect;
 
@@ -157,6 +188,113 @@ export class WorkAssetsService {
     if (!row) problem('WORK_ASSET_LOCATION_INVALID', 'Site not found.');
   }
 
+  /* ---------- who sees what (WP-14.S1) ---------- */
+
+  /**
+   * An account whose READ on the register is SELF is an employee looking at their own
+   * kit: they see only assets they hold now. Anything wider reads the whole register.
+   */
+  private async viewer(user: AuthenticatedUser, forceMine = false) {
+    const level = resolveEffectiveAccessLevel(
+      user,
+      ENTITY_KEYS.WORK_ASSETS,
+      SecurityPrivilege.READ,
+    );
+    if (level === SecurityAccessLevel.NONE) {
+      throw new ForbiddenException('You cannot read the asset register.');
+    }
+    if (level !== SecurityAccessLevel.SELF && !forceMine) {
+      return { selfOnly: false as const, employeeId: null };
+    }
+    const me = await this.prisma.employee.findFirst({
+      where: { tenantId: user.tenantId, userId: user.userId, isDeleted: false },
+      select: { id: true },
+    });
+    return {
+      selfOnly: level === SecurityAccessLevel.SELF,
+      employeeId: me?.id ?? null,
+    };
+  }
+
+  private heldBy(user: AuthenticatedUser, employeeId: string | null) {
+    return {
+      assignments: {
+        some: {
+          tenantId: user.tenantId,
+          assigneeKind: WorkAssetAssigneeKind.EMPLOYEE,
+          assigneeId: employeeId ?? '00000000-0000-0000-0000-000000000000',
+          endsAt: null,
+        },
+      },
+    } satisfies Prisma.WorkAssetWhereInput;
+  }
+
+  private canSeeCosts(user: AuthenticatedUser) {
+    return (
+      resolveEffectiveAccessLevel(
+        user,
+        ENTITY_KEYS.WORK_ASSET_COSTS,
+        SecurityPrivilege.READ,
+      ) !== SecurityAccessLevel.NONE
+    );
+  }
+
+  private assertCostWrite(
+    user: AuthenticatedUser,
+    dto: {
+      purchaseCost?: number;
+      currencyCode?: string;
+      supplier?: string;
+    },
+  ) {
+    if (
+      dto.purchaseCost === undefined &&
+      dto.currencyCode === undefined &&
+      dto.supplier === undefined
+    ) {
+      return false;
+    }
+    const level = resolveEffectiveAccessLevel(
+      user,
+      ENTITY_KEYS.WORK_ASSET_COSTS,
+      SecurityPrivilege.WRITE,
+    );
+    if (level === SecurityAccessLevel.NONE) {
+      throw new ForbiddenException(
+        'You cannot record purchase cost on an asset.',
+      );
+    }
+    return true;
+  }
+
+  /** The audit trail never carries a cost value; it records that one changed. */
+  private auditShape(asset: Asset, costChanged = false) {
+    const copy: Record<string, unknown> = { ...asset };
+    for (const field of COST_FIELDS) delete copy[field];
+    return costChanged ? { ...copy, costChanged: true } : copy;
+  }
+
+  private async assertSerialFree(
+    user: AuthenticatedUser,
+    serialNumber: string,
+    exceptId?: string,
+  ) {
+    const clash = await this.prisma.workAsset.findFirst({
+      where: {
+        tenantId: user.tenantId,
+        serialNumber,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (clash) {
+      throw new ConflictException({
+        code: 'WORK_ASSET_SERIAL_TAKEN',
+        message: 'An asset with that serial number already exists.',
+      });
+    }
+  }
+
   /** The one place an asset is loaded for a write: tenant-scoped, 404 otherwise. */
   private async loadAsset(user: AuthenticatedUser, id: string) {
     const row = await this.prisma.workAsset.findFirst({
@@ -174,6 +312,26 @@ export class WorkAssetsService {
         message: 'A retired asset takes nothing new.',
       });
     }
+  }
+
+  /** Cost fields are dropped (not nulled) for a caller without the financial privilege. */
+  private withoutCosts(row: Asset, keep: boolean) {
+    if (keep) {
+      return {
+        ...row,
+        purchaseCost: row.purchaseCost ? row.purchaseCost.toString() : null,
+      };
+    }
+    const {
+      purchaseCost: _cost,
+      currencyCode: _currency,
+      supplier: _supplier,
+      ...rest
+    } = row;
+    void _cost;
+    void _currency;
+    void _supplier;
+    return rest;
   }
 
   private async presentAssets(user: AuthenticatedUser, rows: Asset[]) {
@@ -204,8 +362,9 @@ export class WorkAssetsService {
     const presentedOpen = new Map(
       (await this.presentAssignments(user, open)).map((a) => [a.assetId, a]),
     );
+    const costs = this.canSeeCosts(user);
     return rows.map((row) => ({
-      ...row,
+      ...this.withoutCosts(row, costs),
       ownerEmployeeId:
         row.ownerEmployeeId && owners.has(row.ownerEmployeeId)
           ? row.ownerEmployeeId
@@ -280,6 +439,8 @@ export class WorkAssetsService {
     if (dto.ownerEmployeeId) {
       await this.assertEmployee(user, dto.ownerEmployeeId);
     }
+    const costChanged = this.assertCostWrite(user, dto);
+    if (dto.serialNumber) await this.assertSerialFree(user, dto.serialNumber);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const created = await tx.workAsset.create({
@@ -291,6 +452,17 @@ export class WorkAssetsService {
             description: dto.description?.trim() || null,
             locationId: dto.locationId ?? null,
             ownerEmployeeId: dto.ownerEmployeeId ?? null,
+            kind: (dto.kind as WorkAssetKind | undefined) ?? null,
+            serialNumber: dto.serialNumber?.trim() || null,
+            condition:
+              (dto.condition as WorkAssetCondition | undefined) ?? null,
+            purchaseDate: dto.purchaseDate ? new Date(dto.purchaseDate) : null,
+            warrantyExpiresOn: dto.warrantyExpiresOn
+              ? new Date(dto.warrantyExpiresOn)
+              : null,
+            purchaseCost: dto.purchaseCost ?? null,
+            currencyCode: dto.currencyCode ?? null,
+            supplier: dto.supplier?.trim() || null,
             createdById: user.userId,
           },
           select: ASSET_SELECT,
@@ -302,7 +474,7 @@ export class WorkAssetsService {
             action: AUDIT.CREATED,
             entityType: 'WorkAsset',
             entityId: created.id,
-            afterSnapshot: { ...created },
+            afterSnapshot: this.auditShape(created, costChanged),
           },
           tx,
         );
@@ -310,18 +482,34 @@ export class WorkAssetsService {
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException({
-          code: 'WORK_ASSET_KEY_TAKEN',
-          message: 'An asset with that key already exists.',
+        const keyTaken = await this.prisma.workAsset.findFirst({
+          where: { tenantId: user.tenantId, key: dto.key.trim() },
+          select: { id: true },
         });
+        throw new ConflictException(
+          keyTaken
+            ? {
+                code: 'WORK_ASSET_KEY_TAKEN',
+                message: 'An asset with that key already exists.',
+              }
+            : {
+                code: 'WORK_ASSET_SERIAL_TAKEN',
+                message: 'An asset with that serial number already exists.',
+              },
+        );
       }
       throw error;
     }
   }
 
   async list(user: AuthenticatedUser, query: ListWorkAssetsDto) {
+    const viewer = await this.viewer(user, query.mine === true);
     const where: Prisma.WorkAssetWhereInput = {
       tenantId: user.tenantId,
+      ...(viewer.selfOnly || query.mine === true
+        ? this.heldBy(user, viewer.employeeId)
+        : {}),
+      ...(query.kind ? { kind: query.kind as WorkAssetKind } : {}),
       ...(query.status ? { status: query.status as WorkAssetStatus } : {}),
       ...(query.category ? { category: query.category } : {}),
       ...(query.locationId ? { locationId: query.locationId } : {}),
@@ -330,6 +518,7 @@ export class WorkAssetsService {
             OR: [
               { key: { contains: query.q, mode: 'insensitive' } },
               { name: { contains: query.q, mode: 'insensitive' } },
+              { serialNumber: { contains: query.q, mode: 'insensitive' } },
             ],
           }
         : {}),
@@ -348,6 +537,18 @@ export class WorkAssetsService {
   }
 
   async findOne(user: AuthenticatedUser, id: string) {
+    const viewer = await this.viewer(user);
+    if (viewer.selfOnly) {
+      const mine = await this.prisma.workAsset.findFirst({
+        where: {
+          id,
+          tenantId: user.tenantId,
+          ...this.heldBy(user, viewer.employeeId),
+        },
+        select: { id: true },
+      });
+      if (!mine) throw new NotFoundException('Asset was not found.');
+    }
     const row = await this.loadAsset(user, id);
     const [asset] = await this.presentAssets(user, [row]);
     const [downtimeEvents, plannedMaintenance] = await Promise.all([
@@ -368,19 +569,53 @@ export class WorkAssetsService {
   async update(user: AuthenticatedUser, id: string, dto: UpdateWorkAssetDto) {
     const before = await this.loadAsset(user, id);
     this.assertActive(before);
+    const {
+      expectedVersion,
+      name,
+      category,
+      description,
+      locationId,
+      ownerEmployeeId,
+      kind,
+      serialNumber,
+      condition,
+      purchaseDate,
+      warrantyExpiresOn,
+      purchaseCost,
+      currencyCode,
+      supplier,
+    } = dto;
     if (
-      dto.name === undefined &&
-      dto.category === undefined &&
-      dto.description === undefined &&
-      dto.locationId === undefined &&
-      dto.ownerEmployeeId === undefined
+      [
+        name,
+        category,
+        description,
+        locationId,
+        ownerEmployeeId,
+        kind,
+        serialNumber,
+        condition,
+        purchaseDate,
+        warrantyExpiresOn,
+        purchaseCost,
+        currencyCode,
+        supplier,
+      ].every((field) => field === undefined)
     ) {
       problem('WORK_ASSET_NOTHING_TO_CHANGE', 'Nothing to change.');
     }
-    if (dto.locationId) await this.assertLocation(user, dto.locationId);
-    if (dto.ownerEmployeeId) {
-      await this.assertEmployee(user, dto.ownerEmployeeId);
+    if (expectedVersion !== undefined && expectedVersion !== before.version) {
+      throw new ConflictException({
+        code: 'WORK_ASSET_CHANGED',
+        message: 'The asset changed while you were editing it. Reload.',
+      });
     }
+    const costChanged = this.assertCostWrite(user, dto);
+    if (locationId) await this.assertLocation(user, locationId);
+    if (ownerEmployeeId) {
+      await this.assertEmployee(user, ownerEmployeeId);
+    }
+    if (serialNumber) await this.assertSerialFree(user, serialNumber, id);
     return this.prisma.$transaction(async (tx) => {
       const moved = await tx.workAsset.updateMany({
         where: {
@@ -403,6 +638,24 @@ export class WorkAssetsService {
           ...(dto.ownerEmployeeId !== undefined
             ? { ownerEmployeeId: dto.ownerEmployeeId }
             : {}),
+          ...(kind !== undefined ? { kind: kind as WorkAssetKind } : {}),
+          ...(serialNumber !== undefined
+            ? { serialNumber: serialNumber?.trim() || null }
+            : {}),
+          ...(condition !== undefined
+            ? { condition: condition as WorkAssetCondition }
+            : {}),
+          ...(purchaseDate !== undefined
+            ? { purchaseDate: new Date(purchaseDate) }
+            : {}),
+          ...(warrantyExpiresOn !== undefined
+            ? { warrantyExpiresOn: new Date(warrantyExpiresOn) }
+            : {}),
+          ...(purchaseCost !== undefined ? { purchaseCost } : {}),
+          ...(currencyCode !== undefined ? { currencyCode } : {}),
+          ...(supplier !== undefined
+            ? { supplier: supplier.trim() || null }
+            : {}),
           version: { increment: 1 },
         },
       });
@@ -423,8 +676,8 @@ export class WorkAssetsService {
           action: AUDIT.UPDATED,
           entityType: 'WorkAsset',
           entityId: id,
-          beforeSnapshot: { ...before },
-          afterSnapshot: { ...after },
+          beforeSnapshot: this.auditShape(before),
+          afterSnapshot: this.auditShape(after, costChanged),
         },
         tx,
       );
@@ -456,7 +709,11 @@ export class WorkAssetsService {
       }
       await tx.workAssetAssignment.updateMany({
         where: { tenantId: user.tenantId, assetId: id, endsAt: null },
-        data: { endsAt: now, endedById: user.userId },
+        data: {
+          endsAt: now,
+          endedById: user.userId,
+          endReason: WorkAssetAssignmentEnd.RETIRED,
+        },
       });
       const after = await tx.workAsset.findFirstOrThrow({
         where: { id, tenantId: user.tenantId },
@@ -482,9 +739,31 @@ export class WorkAssetsService {
   /* ---------- assignments ---------- */
 
   async listAssignments(user: AuthenticatedUser, assetId: string) {
+    const viewer = await this.viewer(user);
+    if (viewer.selfOnly) {
+      const mine = await this.prisma.workAsset.findFirst({
+        where: {
+          id: assetId,
+          tenantId: user.tenantId,
+          ...this.heldBy(user, viewer.employeeId),
+        },
+        select: { id: true },
+      });
+      if (!mine) throw new NotFoundException('Asset was not found.');
+    }
     await this.loadAsset(user, assetId);
     const rows = await this.prisma.workAssetAssignment.findMany({
-      where: { tenantId: user.tenantId, assetId },
+      where: {
+        tenantId: user.tenantId,
+        assetId,
+        ...(viewer.selfOnly
+          ? {
+              assigneeKind: WorkAssetAssigneeKind.EMPLOYEE,
+              assigneeId:
+                viewer.employeeId ?? '00000000-0000-0000-0000-000000000000',
+            }
+          : {}),
+      },
       select: ASSIGNMENT_SELECT,
       orderBy: [{ startsAt: 'desc' }, { id: 'asc' }],
       take: 200,
@@ -500,17 +779,7 @@ export class WorkAssetsService {
     const asset = await this.loadAsset(user, assetId);
     this.assertActive(asset);
     const kind = dto.assigneeKind as WorkAssetAssigneeKind;
-    if (kind === WorkAssetAssigneeKind.EMPLOYEE) {
-      await this.assertEmployee(user, dto.assigneeId);
-    } else if (kind === WorkAssetAssigneeKind.TEAM) {
-      const team = await this.prisma.team.findFirst({
-        where: { id: dto.assigneeId, tenantId: user.tenantId },
-        select: { id: true },
-      });
-      if (!team) problem('WORK_ASSET_ASSIGNEE_INVALID', 'Team not found.');
-    } else {
-      await this.assertLocation(user, dto.assigneeId);
-    }
+    await this.assertAssignee(user, kind, dto.assigneeId);
     const startsAt = dto.startsAt ? new Date(dto.startsAt) : new Date();
     const open = await this.prisma.workAssetAssignment.findFirst({
       where: { tenantId: user.tenantId, assetId, endsAt: null },
@@ -539,6 +808,10 @@ export class WorkAssetsService {
             assigneeId: dto.assigneeId,
             startsAt,
             note: dto.note?.trim() || null,
+            issuedCondition:
+              (dto.condition as WorkAssetCondition | undefined) ??
+              asset.condition ??
+              null,
             assignedById: user.userId,
           },
           select: ASSIGNMENT_SELECT,
@@ -560,6 +833,214 @@ export class WorkAssetsService {
       // The partial unique index: two concurrent assigns, one wins.
       if (isUniqueViolation(error)) this.openAssignmentConflict();
       throw error;
+    }
+  }
+
+  /**
+   * Take the asset back: the open assignment ends, the condition handed in is recorded on
+   * the assignment AND becomes the asset's current condition. A pending return request is
+   * simply closed with the row. Not assigned means 409, never a silent no-op.
+   */
+  async returnAsset(
+    user: AuthenticatedUser,
+    assetId: string,
+    dto: ReturnWorkAssetDto,
+  ) {
+    const asset = await this.loadAsset(user, assetId);
+    const open = await this.prisma.workAssetAssignment.findFirst({
+      where: { tenantId: user.tenantId, assetId, endsAt: null },
+      select: ASSIGNMENT_SELECT,
+    });
+    if (!open) this.notAssignedConflict();
+    this.assertExpectedHolder(open.id, dto.expectedAssignmentId);
+    const endsAt = new Date();
+    if (!(endsAt > open.startsAt)) {
+      problem(
+        'WORK_ASSET_ASSIGNMENT_PERIOD_INVALID',
+        'An assignment must end after it starts.',
+      );
+    }
+    const condition = dto.condition as WorkAssetCondition;
+    const note = dto.note?.trim() || null;
+    const after = await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.workAssetAssignment.updateMany({
+        where: { id: open.id, assetId, tenantId: user.tenantId, endsAt: null },
+        data: {
+          endsAt,
+          endedById: user.userId,
+          endReason: WorkAssetAssignmentEnd.RETURNED,
+          returnedCondition: condition,
+          returnNote: note,
+        },
+      });
+      if (moved.count !== 1) this.notAssignedConflict();
+      await tx.workAsset.updateMany({
+        where: { id: assetId, tenantId: user.tenantId },
+        data: { condition, version: { increment: 1 } },
+      });
+      const row = await tx.workAssetAssignment.findFirstOrThrow({
+        where: { id: open.id, tenantId: user.tenantId },
+        select: ASSIGNMENT_SELECT,
+      });
+      await this.audit.log(
+        {
+          tenantId: user.tenantId,
+          actorUserId: user.userId,
+          action: AUDIT.RETURNED,
+          entityType: 'WorkAssetAssignment',
+          entityId: open.id,
+          beforeSnapshot: {
+            endsAt: null,
+            assetCondition: asset.condition,
+          },
+          afterSnapshot: {
+            endsAt: row.endsAt,
+            endReason: row.endReason,
+            returnedCondition: row.returnedCondition,
+            returnNote: row.returnNote,
+          },
+        },
+        tx,
+      );
+      return row;
+    });
+    return (await this.presentAssignments(user, [after]))[0];
+  }
+
+  /**
+   * Hand the asset to another person, team or site in one step: the holder's assignment
+   * ends (TRANSFERRED) and the next begins at the same instant, linked back to it. Two
+   * concurrent transfers cannot both close the same row, and the partial unique index
+   * stops a second open row, so exactly one wins.
+   */
+  async transfer(
+    user: AuthenticatedUser,
+    assetId: string,
+    dto: TransferWorkAssetDto,
+  ) {
+    const asset = await this.loadAsset(user, assetId);
+    this.assertActive(asset);
+    const kind = dto.assigneeKind as WorkAssetAssigneeKind;
+    await this.assertAssignee(user, kind, dto.assigneeId);
+    const open = await this.prisma.workAssetAssignment.findFirst({
+      where: { tenantId: user.tenantId, assetId, endsAt: null },
+      select: ASSIGNMENT_SELECT,
+    });
+    if (!open) this.notAssignedConflict();
+    this.assertExpectedHolder(open.id, dto.expectedAssignmentId);
+    if (open.assigneeKind === kind && open.assigneeId === dto.assigneeId) {
+      problem(
+        'WORK_ASSET_TRANSFER_SAME_HOLDER',
+        'It is already with that holder.',
+      );
+    }
+    const at = new Date();
+    if (!(at > open.startsAt)) {
+      problem(
+        'WORK_ASSET_ASSIGNMENT_PERIOD_INVALID',
+        'An assignment must end after it starts.',
+      );
+    }
+    const condition = dto.condition as WorkAssetCondition;
+    const note = dto.note?.trim() || null;
+    try {
+      const created = await this.prisma.$transaction(async (tx) => {
+        const moved = await tx.workAssetAssignment.updateMany({
+          where: {
+            id: open.id,
+            assetId,
+            tenantId: user.tenantId,
+            endsAt: null,
+          },
+          data: {
+            endsAt: at,
+            endedById: user.userId,
+            endReason: WorkAssetAssignmentEnd.TRANSFERRED,
+            returnedCondition: condition,
+            returnNote: note,
+          },
+        });
+        if (moved.count !== 1) this.openAssignmentConflict();
+        await tx.workAsset.updateMany({
+          where: { id: assetId, tenantId: user.tenantId },
+          data: { condition, version: { increment: 1 } },
+        });
+        const next = await tx.workAssetAssignment.create({
+          data: {
+            tenantId: user.tenantId,
+            assetId,
+            assigneeKind: kind,
+            assigneeId: dto.assigneeId,
+            startsAt: at,
+            note,
+            issuedCondition: condition,
+            transferFromId: open.id,
+            assignedById: user.userId,
+          },
+          select: ASSIGNMENT_SELECT,
+        });
+        await this.audit.log(
+          {
+            tenantId: user.tenantId,
+            actorUserId: user.userId,
+            action: AUDIT.TRANSFERRED,
+            entityType: 'WorkAssetAssignment',
+            entityId: next.id,
+            beforeSnapshot: {
+              assignmentId: open.id,
+              assigneeKind: open.assigneeKind,
+              assigneeId: open.assigneeId,
+            },
+            afterSnapshot: {
+              assignmentId: next.id,
+              assigneeKind: next.assigneeKind,
+              assigneeId: next.assigneeId,
+              transferFromId: open.id,
+              condition,
+            },
+          },
+          tx,
+        );
+        return next;
+      });
+      return (await this.presentAssignments(user, [created]))[0];
+    } catch (error) {
+      if (isUniqueViolation(error)) this.openAssignmentConflict();
+      throw error;
+    }
+  }
+
+  private assertExpectedHolder(openId: string, expected: string | undefined) {
+    if (expected !== undefined && expected !== openId) {
+      throw new ConflictException({
+        code: 'WORK_ASSET_HOLDER_CHANGED',
+        message: 'Someone else moved this asset first. Reload.',
+      });
+    }
+  }
+
+  private notAssignedConflict(): never {
+    throw new ConflictException({
+      code: 'WORK_ASSET_NOT_ASSIGNED',
+      message: 'This asset has no open assignment.',
+    });
+  }
+
+  private async assertAssignee(
+    user: AuthenticatedUser,
+    kind: WorkAssetAssigneeKind,
+    assigneeId: string,
+  ) {
+    if (kind === WorkAssetAssigneeKind.EMPLOYEE) {
+      await this.assertEmployee(user, assigneeId);
+    } else if (kind === WorkAssetAssigneeKind.TEAM) {
+      const team = await this.prisma.team.findFirst({
+        where: { id: assigneeId, tenantId: user.tenantId },
+        select: { id: true },
+      });
+      if (!team) problem('WORK_ASSET_ASSIGNEE_INVALID', 'Team not found.');
+    } else {
+      await this.assertLocation(user, assigneeId);
     }
   }
 
@@ -597,7 +1078,11 @@ export class WorkAssetsService {
           tenantId: user.tenantId,
           endsAt: null,
         },
-        data: { endsAt, endedById: user.userId },
+        data: {
+          endsAt,
+          endedById: user.userId,
+          endReason: WorkAssetAssignmentEnd.ENDED,
+        },
       });
       if (moved.count !== 1) {
         throw new ConflictException({
@@ -632,6 +1117,12 @@ export class WorkAssetsService {
     assetId: string,
     query: ListWorkAssetMaintenanceDto,
   ) {
+    const viewer = await this.viewer(user);
+    if (viewer.selfOnly) {
+      throw new ForbiddenException(
+        'Maintenance is for the people who keep the register.',
+      );
+    }
     await this.loadAsset(user, assetId);
     const rows = await this.prisma.workAssetMaintenance.findMany({
       where: {

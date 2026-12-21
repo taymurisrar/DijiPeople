@@ -4,6 +4,8 @@ import {
   buildAssignPayload,
   buildCompleteMaintenancePayload,
   buildCreateAssetPayload,
+  buildReturnPayload,
+  buildTransferPayload,
   buildPlanMaintenancePayload,
   buildReasonPayload,
   type AssetAssignment,
@@ -70,5 +72,95 @@ describe("buildAssetsQuery and assigneeLabel", () => {
     } as AssetAssignment;
     expect(assigneeLabel(hidden)).toBe("Assigned to someone outside your reach");
     expect(assigneeLabel(null)).toBe("Unassigned");
+  });
+});
+
+describe("workforce equipment payloads (WP-14.S1)", () => {
+  const base = { key: "LT-1", name: "Laptop", category: "", locationId: "" };
+
+  it("sends kind, serial, condition and UTC dates, nothing the API would refuse", () => {
+    const built = buildCreateAssetPayload({
+      ...base,
+      kind: "LAPTOP",
+      serialNumber: " SN-1 ",
+      condition: "NEW",
+      purchaseDate: "2026-01-15",
+      warrantyExpiresOn: "2029-01-15",
+    });
+    expect(built).toEqual({
+      ok: true,
+      body: {
+        key: "LT-1",
+        name: "Laptop",
+        kind: "LAPTOP",
+        serialNumber: "SN-1",
+        condition: "NEW",
+        purchaseDate: "2026-01-15T00:00:00.000Z",
+        warrantyExpiresOn: "2029-01-15T00:00:00.000Z",
+      },
+    });
+  });
+
+  it("drops every cost field unless the caller may record cost", () => {
+    const input = { ...base, purchaseCost: "1250.50", currencyCode: "qar", supplier: "Acme" };
+    expect(buildCreateAssetPayload(input, false)).toEqual({
+      ok: true,
+      body: { key: "LT-1", name: "Laptop" },
+    });
+    expect(buildCreateAssetPayload(input, true)).toEqual({
+      ok: true,
+      body: {
+        key: "LT-1",
+        name: "Laptop",
+        purchaseCost: 1250.5,
+        currencyCode: "QAR",
+        supplier: "Acme",
+      },
+    });
+  });
+
+  it("refuses a bad kind, condition, serial, cost or currency", () => {
+    expect(buildCreateAssetPayload({ ...base, kind: "SPACESHIP" }).ok).toBe(false);
+    expect(buildCreateAssetPayload({ ...base, condition: "MINT" }).ok).toBe(false);
+    expect(buildCreateAssetPayload({ ...base, serialNumber: "x" }).ok).toBe(false);
+    expect(buildCreateAssetPayload({ ...base, purchaseCost: "-1", currencyCode: "QAR" }, true).ok).toBe(false);
+    expect(buildCreateAssetPayload({ ...base, purchaseCost: "1.234", currencyCode: "QAR" }, true).ok).toBe(false);
+    expect(buildCreateAssetPayload({ ...base, purchaseCost: "5", currencyCode: "" }, true).ok).toBe(false);
+  });
+
+  it("needs a condition to return and a holder plus condition to transfer", () => {
+    expect(buildReturnPayload({ condition: "", note: "" }).ok).toBe(false);
+    expect(buildReturnPayload({ condition: "DAMAGED", note: " cracked " })).toEqual({
+      ok: true,
+      body: { condition: "DAMAGED", note: "cracked" },
+    });
+    expect(buildTransferPayload({ assigneeKind: "TEAM", assigneeId: "", condition: "GOOD", note: "" }).ok).toBe(false);
+    expect(buildTransferPayload({ assigneeKind: "TEAM", assigneeId: "t1", condition: "", note: "" }).ok).toBe(false);
+    expect(buildTransferPayload({ assigneeKind: "TEAM", assigneeId: "t1", condition: "FAIR", note: "" })).toEqual({
+      ok: true,
+      body: { assigneeKind: "TEAM", assigneeId: "t1", condition: "FAIR" },
+    });
+  });
+
+  it("passes the condition handed over when issuing", () => {
+    const built = buildAssignPayload({ assigneeKind: "EMPLOYEE", assigneeId: "e1", startsAt: "", condition: "GOOD" });
+    expect(built).toEqual({ ok: true, body: { assigneeKind: "EMPLOYEE", assigneeId: "e1", condition: "GOOD" } });
+  });
+});
+
+describe("holder guard on return and transfer", () => {
+  it("quotes the assignment the screen showed, so a stale view is refused by the API", () => {
+    expect(buildReturnPayload({ condition: "GOOD", note: "", expectedAssignmentId: "a-1" })).toEqual({
+      ok: true,
+      body: { condition: "GOOD", expectedAssignmentId: "a-1" },
+    });
+    const moved = buildTransferPayload({
+      assigneeKind: "TEAM",
+      assigneeId: "t1",
+      condition: "FAIR",
+      note: "",
+      expectedAssignmentId: "a-1",
+    });
+    expect(moved.ok && moved.body.expectedAssignmentId).toBe("a-1");
   });
 });

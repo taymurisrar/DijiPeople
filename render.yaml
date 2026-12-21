@@ -249,6 +249,14 @@ services:
       # set (WP-36.S2); the same pass exists as POST /work-duties/generate.
       - key: WORK_DUTY_GENERATION_ENABLED
         value: "false"
+      # Plans due equipment maintenance and sends warranty and maintenance reminders on a
+      # timer. OFF unless set (WP-14.S5); the same pass exists as POST /work-asset-schedules/run.
+      - key: WORK_ASSET_CARE_ENABLED
+        value: "false"
+      # Offers the scripted testing provider in the access catalogue (WP-14.S6). Not needed
+      # outside production, where it is always offered; real production leaves it unset.
+      - key: ACCESS_PROVISIONING_MOCK_ENABLED
+        value: "false"
       # Escalates missed daily updates to reporting managers on a timer. OFF unless
       # set (WP-27.S3); the same pass exists as POST /daily-updates/escalations/run.
       - key: WORK_DAILY_UPDATE_ESCALATION_ENABLED

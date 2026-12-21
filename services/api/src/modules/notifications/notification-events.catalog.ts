@@ -333,6 +333,96 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'work.asset.return.requested',
+    name: 'Asset return requested',
+    description:
+      "Sent to the asset owner, the issuer and the holder's manager when the holder asks for an asset to be collected.",
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.submitted',
+    name: 'Access request submitted',
+    description:
+      'Sent to the people who may decide a new access request: the resource owner, or HR when the resource has none.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.approved',
+    name: 'Access request approved',
+    description:
+      'Sent to the provisioner (and HR when none is named) when an access request is approved and is waiting to be carried out.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.rejected',
+    name: 'Access request rejected',
+    description:
+      'Sent to the requester and the person the access was for when a request is rejected.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.provisioned',
+    name: 'Access provisioned',
+    description:
+      'Sent to the requester and the person the access was for once a provisioner has confirmed the access was granted.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.revoked',
+    name: 'Access revoked',
+    description:
+      'Sent to the person the access was for once the removal of their access is confirmed.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'clearance.completed',
+    name: 'Clearance completed',
+    description:
+      "Sent to the person who opened a clearance case and the leaver's manager when every item is cleared or waived and HR finishes the case.",
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.warranty.expiring',
+    name: 'Asset warranty expiring',
+    description:
+      'Sent once to the asset owner and the register keepers when an asset warranty is about to end.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.maintenance.due',
+    name: 'Asset maintenance due',
+    description:
+      'Sent once to the asset owner and the register keepers when scheduled maintenance is coming due.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.report.filed',
+    name: 'Asset loss or damage reported',
+    description:
+      'Sent to the asset owner and the register keepers when a holder or keeper reports an asset lost or damaged.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'recruitment.application.stage.changed',
     name: 'Recruitment application stage changed',
     description:

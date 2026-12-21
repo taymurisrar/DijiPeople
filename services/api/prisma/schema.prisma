@@ -2135,6 +2135,18 @@ model Tenant {
   workAssets                             WorkAsset[]
   workAssetAssignments                   WorkAssetAssignment[]
   workAssetMaintenance                   WorkAssetMaintenance[]
+  accessResources                        AccessResource[]
+  accessRequests                         AccessRequest[]
+  accessRequestEvents                    AccessRequestEvent[]
+  clearanceCases                         ClearanceCase[]
+  clearanceItems                         ClearanceItem[]
+  clearanceExceptions                    ClearanceException[]
+  accessProvisioningAttempts             AccessProvisioningAttempt[]
+  accessProvisioningCredentials          AccessProvisioningCredential[]
+  accessProvisioningCallbacks            AccessProvisioningCallback[]
+  workAssetSchedules                     WorkAssetMaintenanceSchedule[]
+  workAssetReminders                     WorkAssetReminder[]
+  workAssetReports                       WorkAssetReport[]
   workBlockerReroutes                    WorkBlockerReroute[]
   workQualityRubrics                     WorkQualityRubric[]
   workQualityRubricVersions              WorkQualityRubricVersion[]
@@ -16142,6 +16154,37 @@ enum WorkAssetAssigneeKind {
   LOCATION
 }
 
+/// WP-14.S1: what a register entry is. Null on an operational (downtime) asset that was
+/// registered before workforce equipment existed; one register, not two models.
+enum WorkAssetKind {
+  OPERATIONAL_EQUIPMENT
+  LAPTOP
+  MOBILE_DEVICE
+  PERIPHERAL
+  VEHICLE
+  TOOL
+  UNIFORM_PPE
+  ACCESS_CARD
+  OTHER
+}
+
+/// Physical condition, recorded at issue, at return and when an asset is inspected.
+enum WorkAssetCondition {
+  NEW
+  GOOD
+  FAIR
+  POOR
+  DAMAGED
+}
+
+/// Why an assignment closed. Null while open and on rows closed before WP-14.S1.
+enum WorkAssetAssignmentEnd {
+  RETURNED
+  TRANSFERRED
+  RETIRED
+  ENDED
+}
+
 enum WorkAssetMaintenanceType {
   PREVENTIVE
   CORRECTIVE
@@ -16162,89 +16205,222 @@ enum WorkAssetMaintenanceStatus {
 /// The site, owner and team are plain ids checked by the service, as WorkDowntimeEvent
 /// does for its schedule, so the register adds no relation to the large Employee model.
 model WorkAsset {
-  id              String                 @id @default(uuid())
-  tenantId        String
+  id                String                         @id @default(uuid())
+  tenantId          String
   /// Stable per-tenant code. Unique with the tenant, never reused (assets are retired).
-  key             String
-  name            String
+  key               String
+  name              String
   /// A free tag, not an enum: tenants name their own categories.
-  category        String?
-  description     String?
-  status          WorkAssetStatus        @default(ACTIVE)
+  category          String?
+  description       String?
+  status            WorkAssetStatus                @default(ACTIVE)
   /// Location (work site) the asset normally sits at.
-  locationId      String?
-  ownerEmployeeId String?
-  retiredAt       DateTime?
-  retiredById     String?
-  retireReason    String?
+  locationId        String?
+  ownerEmployeeId   String?
+  retiredAt         DateTime?
+  retiredById       String?
+  retireReason      String?
+  /// WP-14.S1 workforce equipment. All optional so a downtime-only asset is unchanged.
+  kind              WorkAssetKind?
+  serialNumber      String?
+  condition         WorkAssetCondition?
+  purchaseDate      DateTime?
+  /// Cost fields are returned only to a caller holding work-asset-costs.read.
+  purchaseCost      Decimal?                       @db.Decimal(14, 2)
+  currencyCode      String?
+  supplier          String?
+  warrantyExpiresOn DateTime?
   /// Compare-and-set counter for editing and retiring.
-  version         Int                    @default(0)
-  createdById     String?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
-  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  assignments     WorkAssetAssignment[]
-  maintenance     WorkAssetMaintenance[]
-  downtimeEvents  WorkDowntimeEvent[]
-  incidents       WorkIncident[]
+  version           Int                            @default(0)
+  createdById       String?
+  createdAt         DateTime                       @default(now())
+  updatedAt         DateTime                       @updatedAt
+  tenant            Tenant                         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignments       WorkAssetAssignment[]
+  maintenance       WorkAssetMaintenance[]
+  schedules         WorkAssetMaintenanceSchedule[]
+  reminders         WorkAssetReminder[]
+  reports           WorkAssetReport[]
+  downtimeEvents    WorkDowntimeEvent[]
+  incidents         WorkIncident[]
 
   @@unique([tenantId, key])
+  @@unique([tenantId, serialNumber])
   @@index([tenantId])
   @@index([tenantId, status])
   @@index([tenantId, locationId])
+  @@index([tenantId, kind])
 }
 
 /// Who or where an asset is assigned over a period. At most ONE open assignment
 /// (endsAt null) per asset, enforced by a partial unique index in the migration, which
 /// Prisma cannot express; the service maps the violation to 409.
 model WorkAssetAssignment {
-  id           String                @id @default(uuid())
-  tenantId     String
-  assetId      String
-  assigneeKind WorkAssetAssigneeKind
+  id                  String                  @id @default(uuid())
+  tenantId            String
+  assetId             String
+  assigneeKind        WorkAssetAssigneeKind
   /// Employee, Team or Location id, matching assigneeKind (validated by the service).
-  assigneeId   String
-  startsAt     DateTime
+  assigneeId          String
+  startsAt            DateTime
   /// Null while the assignment is open.
-  endsAt       DateTime?
-  note         String?
-  assignedById String?
-  endedById    String?
-  createdAt    DateTime              @default(now())
-  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  asset        WorkAsset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  endsAt              DateTime?
+  note                String?
+  assignedById        String?
+  endedById           String?
+  /// WP-14.S1 issue, return and transfer. The row is the append-only history.
+  issuedCondition     WorkAssetCondition?
+  returnedCondition   WorkAssetCondition?
+  returnNote          String?
+  endReason           WorkAssetAssignmentEnd?
+  /// The assignment this one replaced when the asset was transferred.
+  transferFromId      String?
+  /// The holder confirms receipt (WP-14.S2); stamped once.
+  acknowledgedAt      DateTime?
+  acknowledgedById    String?
+  /// The holder asks for it to be collected (WP-14.S2); cleared by the return.
+  returnRequestedAt   DateTime?
+  returnRequestedById String?
+  returnRequestNote   String?
+  createdAt           DateTime                @default(now())
+  tenant              Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset               WorkAsset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  transferFrom        WorkAssetAssignment?    @relation("WorkAssetTransfer", fields: [transferFromId], references: [id], onDelete: SetNull)
+  transferredTo       WorkAssetAssignment[]   @relation("WorkAssetTransfer")
 
   @@index([tenantId])
   @@index([tenantId, assetId, startsAt])
   @@index([tenantId, assigneeKind, assigneeId])
+  @@index([transferFromId])
 }
 
 /// Planned and performed maintenance on an asset. Never deleted: a completed record is
 /// immutable and an error is voided with a reason.
+enum WorkAssetReminderKind {
+  WARRANTY_EXPIRING
+  MAINTENANCE_DUE
+}
+
+enum WorkAssetReportKind {
+  LOSS
+  DAMAGE
+}
+
+enum WorkAssetReportStatus {
+  OPEN
+  CLOSED
+}
+
+enum WorkAssetReportOutcome {
+  REPAIRED
+  RECOVERED
+  REPLACED
+  WRITTEN_OFF
+  NO_ACTION
+}
+
+/// A recurring maintenance plan for one asset (DP-MASTER WP-14.S5). Planning creates ordinary
+/// WorkAssetMaintenance rows; a completed one stays immutable. Never deleted: deactivated.
+model WorkAssetMaintenanceSchedule {
+  id           String                   @id @default(uuid())
+  tenantId     String
+  assetId      String
+  type         WorkAssetMaintenanceType
+  title        String
+  intervalDays Int
+  /// The next date maintenance is due; advanced by the interval each time one is planned.
+  nextDueOn    DateTime                 @db.Date
+  /// How many days before the due date the work is planned and the owner is told.
+  leadDays     Int                      @default(7)
+  isActive     Boolean                  @default(true)
+  version      Int                      @default(0)
+  createdById  String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  tenant       Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset        WorkAsset                @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  planned      WorkAssetMaintenance[]
+
+  @@index([tenantId])
+  @@index([tenantId, assetId])
+  @@index([tenantId, isActive, nextDueOn])
+}
+
+/// A reminder already sent, so it is sent once however often the pass runs.
+model WorkAssetReminder {
+  id         String                @id @default(uuid())
+  tenantId   String
+  assetId    String
+  kind       WorkAssetReminderKind
+  /// The date being reminded about (the warranty end or the maintenance due date).
+  dueOn      DateTime              @db.Date
+  notifiedAt DateTime              @default(now())
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset      WorkAsset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, assetId, kind, dueOn])
+  @@index([tenantId])
+}
+
+/// A loss or damage report on an asset. It records and routes; it never deducts pay.
+model WorkAssetReport {
+  id                   String                  @id @default(uuid())
+  tenantId             String
+  assetId              String
+  kind                 WorkAssetReportKind
+  severity             WorkIncidentSeverity
+  description          String
+  occurredOn           DateTime                @db.Date
+  reportedByEmployeeId String
+  /// Who held the asset when it was reported, if anyone.
+  holderEmployeeId     String?
+  status               WorkAssetReportStatus   @default(OPEN)
+  outcome              WorkAssetReportOutcome?
+  closureNote          String?
+  closedAt             DateTime?
+  closedById           String?
+  /// Raised when the severity warrants an investigation (HIGH or CRITICAL).
+  incidentId           String?
+  version              Int                     @default(0)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  tenant               Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset                WorkAsset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  incident             WorkIncident?           @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, assetId])
+  @@index([tenantId, status])
+}
+
 model WorkAssetMaintenance {
-  id                    String                     @id @default(uuid())
+  id                    String                        @id @default(uuid())
   tenantId              String
   assetId               String
   type                  WorkAssetMaintenanceType
-  status                WorkAssetMaintenanceStatus @default(PLANNED)
+  status                WorkAssetMaintenanceStatus    @default(PLANNED)
   plannedFor            DateTime?
   performedAt           DateTime?
   performedByEmployeeId String?
   notes                 String?
   /// The outage this maintenance followed or caused, when there was one.
   downtimeEventId       String?
+  /// The recurring schedule that planned this one (WP-14.S5). Unique with plannedFor so a schedule never plans the same date twice.
+  scheduleId            String?
   completedById         String?
   voidedAt              DateTime?
   voidedById            String?
   voidReason            String?
-  version               Int                        @default(0)
+  version               Int                           @default(0)
   createdById           String?
-  createdAt             DateTime                   @default(now())
-  updatedAt             DateTime                   @updatedAt
-  tenant                Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  asset                 WorkAsset                  @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  downtimeEvent         WorkDowntimeEvent?         @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+  tenant                Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset                 WorkAsset                     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  downtimeEvent         WorkDowntimeEvent?            @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  schedule              WorkAssetMaintenanceSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
 
+  @@unique([scheduleId, plannedFor])
   @@index([tenantId])
   @@index([tenantId, assetId, status])
   @@index([tenantId, status, plannedFor])
@@ -16495,6 +16671,7 @@ model WorkIncident {
   workItem                 WorkItem?             @relation(fields: [workItemId], references: [id], onDelete: SetNull)
   asset                    WorkAsset?            @relation(fields: [assetId], references: [id], onDelete: SetNull)
   downtimeEvent            WorkDowntimeEvent?    @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  assetReports             WorkAssetReport[]
   actions                  WorkIncidentAction[]
   feedback                 WorkServiceFeedback[]
 
@@ -17671,4 +17848,267 @@ model ProjectRetainer {
   @@unique([tenantId, projectId, effectiveFrom])
   @@index([tenantId])
   @@index([tenantId, projectId])
+}
+
+/// WP-14.S3: what a person can be given access to (an application, a shared folder, a VPN
+/// profile). The owner approves requests for it, HR when none is named; the provisioner
+/// carries the change out in the external system by hand and CONFIRMS it. Archived, never
+/// deleted, so history keeps resolving.
+enum AccessResourceKind {
+  APPLICATION
+  SYSTEM
+  FOLDER
+  VPN
+  DEVICE_POLICY
+  OTHER
+}
+
+enum AccessRequestStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROVISION_PENDING
+  PROVISIONED
+  REVOKE_PENDING
+  REVOKED
+  CANCELLED
+}
+
+model AccessResource {
+  id                    String             @id @default(uuid())
+  tenantId              String
+  /// Stable per-tenant code, never reused.
+  key                   String
+  name                  String
+  kind                  AccessResourceKind @default(APPLICATION)
+  description           String?
+  /// Approves requests for this resource. Null: HR approves.
+  ownerEmployeeId       String?
+  /// Carries the change out and confirms it. Null: anyone holding access-requests.provision.
+  provisionerEmployeeId String?
+  /// WP-14.S6: which provisioning adapter carries the change out. 'manual' means a person does it and confirms.
+  providerKey           String             @default("manual")
+  /// Adapter settings. Only the mock provider reads any (its scripted outcomes); never a secret.
+  providerConfig        Json?
+  archivedAt            DateTime?
+  archivedById          String?
+  version               Int                @default(0)
+  createdById           String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  tenant                Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requests              AccessRequest[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, kind])
+}
+
+/// One request for one resource on behalf of one employee. At most ONE open request per
+/// (tenant, resource, employee), enforced by a partial unique index in the migration; the
+/// service maps the violation to 409. Provisioned means a human CONFIRMED it, never that it
+/// was inferred.
+model AccessRequest {
+  id                    String                      @id @default(uuid())
+  tenantId              String
+  resourceId            String
+  /// The person the access is for (an employee id, not a user id).
+  employeeId            String
+  requestedById         String
+  justification         String
+  status                AccessRequestStatus         @default(REQUESTED)
+  decidedById           String?
+  decidedAt             DateTime?
+  decisionNote          String?
+  provisionStartedAt    DateTime?
+  provisionStartedById  String?
+  provisionedAt         DateTime?
+  provisionedById       String?
+  /// Reference given at confirmation (ticket number, change id).
+  confirmationReference String?
+  failedAt              DateTime?
+  failureReason         String?
+  revokeRequestedAt     DateTime?
+  revokeRequestedById   String?
+  revokeReason          String?
+  revokedAt             DateTime?
+  revokedById           String?
+  version               Int                         @default(0)
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
+  tenant                Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resource              AccessResource              @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  events                AccessRequestEvent[]
+  provisioningAttempts  AccessProvisioningAttempt[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, resourceId])
+}
+
+/// Append-only history of every transition. Nothing updates or deletes these rows.
+enum AccessProvisioningOperation {
+  PROVISION
+  REVOKE
+}
+
+enum AccessProvisioningAttemptStatus {
+  /// Sent (or handed to a person) and not yet answered.
+  PENDING
+  CONFIRMED
+  FAILED
+  /// The provider may or may not have applied it (timeout, lost response). Never read as success.
+  UNCERTAIN
+}
+
+/// One try at carrying out a provision or removal through an adapter (WP-14.S6). All tries for
+/// the same request and operation share one idempotency key, so a provider can recognise a retry.
+model AccessProvisioningAttempt {
+  id                String                          @id @default(uuid())
+  tenantId          String
+  requestId         String
+  operation         AccessProvisioningOperation
+  providerKey       String
+  idempotencyKey    String
+  attemptNo         Int
+  status            AccessProvisioningAttemptStatus @default(PENDING)
+  externalReference String?
+  failureReason     String?
+  requestedById     String?
+  startedAt         DateTime                        @default(now())
+  settledAt         DateTime?
+  tenant            Tenant                          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  request           AccessRequest                   @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, requestId, operation, attemptNo])
+  @@index([tenantId])
+  @@index([requestId, startedAt])
+}
+
+/// A scoped credential a provider uses to sign its confirmation callback. The secret is shown
+/// once at creation and stored encrypted; the credential can confirm attempts of ITS provider
+/// in ITS tenant and nothing else.
+model AccessProvisioningCredential {
+  id              String    @id @default(uuid())
+  tenantId        String
+  providerKey     String
+  label           String
+  encryptedSecret String
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  revokedAt       DateTime?
+  revokedById     String?
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, providerKey])
+}
+
+/// A callback nonce already seen, so a captured callback cannot be played twice.
+model AccessProvisioningCallback {
+  id           String   @id @default(uuid())
+  tenantId     String
+  credentialId String
+  nonce        String
+  attemptId    String
+  receivedAt   DateTime @default(now())
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([credentialId, nonce])
+  @@index([tenantId])
+}
+
+model AccessRequestEvent {
+  id          String               @id @default(uuid())
+  tenantId    String
+  requestId   String
+  fromStatus  AccessRequestStatus?
+  toStatus    AccessRequestStatus
+  /// Null when a provisioning adapter settled the step (WP-14.S6), never when a person did.
+  actorUserId String?
+  note        String?
+  createdAt   DateTime             @default(now())
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  request     AccessRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([requestId, createdAt])
+}
+
+/// WP-14.S4: what a person still holds or can still reach when they leave or move. A case is
+/// opened once per separation event (employee + kind + effective date) and its items are the
+/// open equipment assignments and live access requests found at that time. Whether an item is
+/// cleared is read from its source (the assignment ended, the access revoked), never copied,
+/// so it cannot drift; the only thing stored against an item is a waiver.
+enum ClearanceSeparationKind {
+  TERMINATION
+  TRANSFER
+}
+
+enum ClearanceCaseStatus {
+  OPEN
+  COMPLETE
+}
+
+enum ClearanceItemKind {
+  ASSET
+  ACCESS
+}
+
+model ClearanceCase {
+  id            String                  @id @default(uuid())
+  tenantId      String
+  employeeId    String
+  kind          ClearanceSeparationKind
+  effectiveOn   DateTime                @db.Date
+  /// kind + effective date: the idempotency key of the separation event.
+  separationKey String
+  status        ClearanceCaseStatus     @default(OPEN)
+  openedById    String
+  completedAt   DateTime?
+  completedById String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  tenant        Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items         ClearanceItem[]
+
+  @@unique([tenantId, employeeId, separationKey])
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, employeeId])
+}
+
+model ClearanceItem {
+  id        String              @id @default(uuid())
+  tenantId  String
+  caseId    String
+  kind      ClearanceItemKind
+  /// The WorkAssetAssignment or AccessRequest this item mirrors.
+  sourceId  String
+  /// Name of the asset or resource at the time the case was opened.
+  label     String
+  createdAt DateTime            @default(now())
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  case      ClearanceCase       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  exception ClearanceException?
+
+  @@unique([caseId, kind, sourceId])
+  @@index([tenantId])
+  @@index([caseId])
+}
+
+/// A waiver: clearance proceeds without the item being returned or revoked. HR or an
+/// administrator only, with a reason, and audited; never the person leaving.
+model ClearanceException {
+  id         String        @id @default(uuid())
+  tenantId   String
+  itemId     String        @unique
+  reason     String
+  waivedById String
+  createdAt  DateTime      @default(now())
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  item       ClearanceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }

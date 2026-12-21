@@ -145,14 +145,63 @@ export const dashboardNavItems: DashboardNavItem[] = [
       PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
     ],
   },
-  /* WP-38.S3 - the reusable asset register. Shares the work-downtime keys; plan-gated by `work-management`. */
+  /* WP-38.S3 / WP-14.S1 - the reusable asset register. Its own work-assets.read key; plan-gated by `work-management`. */
   {
     href: "/work/assets",
     label: "Assets",
     description: "The asset register: who has each asset, and its maintenance history.",
     hiddenForSelfService: true,
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
-    requiredAnyPermissions: [PERMISSION_KEYS.WORK_DOWNTIME_READ],
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
+  },
+  /* WP-14.S2 - the equipment the signed-in person holds. Open to self-service: every employee may hold an asset. */
+  {
+    href: "/work/my-assets",
+    label: "My assets",
+    description: "The equipment issued to you: confirm receipt, or ask for it to be collected.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
+  },
+  /* WP-14.S3 - access requests and the catalogue behind them. Open to self-service: everyone may ask. */
+  {
+    href: "/work/access",
+    label: "Access requests",
+    description: "Ask for access to a system or folder, and decide or provision the requests that wait for you.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_READ],
+  },
+  {
+    href: "/work/access/catalogue",
+    label: "Access catalogue",
+    description: "The systems and folders people can request, who decides and who provisions each.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE],
+  },
+  /* WP-14.S4 - clearance of equipment and access when someone leaves or moves. */
+  {
+    href: "/work/clearance",
+    label: "Clearance",
+    description: "What a leaver or mover still holds or can reach, and what is left to return or revoke.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.CLEARANCE_READ],
+  },
+  /* WP-14.S5 - loss and damage reports, and recurring maintenance plans for the equipment register. */
+  {
+    href: "/work/asset-reports",
+    label: "Asset reports",
+    description: "Equipment reported lost or damaged, and what became of it.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
+  },
+  {
+    href: "/work/asset-schedules",
+    label: "Maintenance plans",
+    description: "Recurring maintenance for equipment, planned ahead with reminders.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_MANAGE],
   },
   /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
   {
