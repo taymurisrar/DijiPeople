@@ -288,6 +288,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/work` | `apps/web/app/(authenticated)/work/page.tsx` | _bespoke_ | — |
 | `/work/access` | `apps/web/app/(authenticated)/work/access/page.tsx` | _bespoke_ | — |
 | `/work/access/catalogue` | `apps/web/app/(authenticated)/work/access/catalogue/page.tsx` | _bespoke_ | — |
+| `/work/access/credentials` | `apps/web/app/(authenticated)/work/access/credentials/page.tsx` | _bespoke_ | — |
 | `/work/asset-reports` | `apps/web/app/(authenticated)/work/asset-reports/page.tsx` | _bespoke_ | — |
 | `/work/asset-schedules` | `apps/web/app/(authenticated)/work/asset-schedules/page.tsx` | _bespoke_ | — |
 | `/work/assets` | `apps/web/app/(authenticated)/work/assets/page.tsx` | _bespoke_ | — |

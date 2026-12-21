@@ -18,12 +18,19 @@ import {
   buildAssetsQuery,
   type AssetPage,
   type AssetStatus,
+  type UnconfirmedAsset,
+  type UnconfirmedPage,
   type WorkAsset,
 } from "../_lib/assets";
 import type { PersonOption } from "../_lib/people";
 import { HOLDER_STATE_LABELS, holderState, holderStateTone } from "../_lib/my-assets";
 import { workRequest } from "../_lib/work-client";
 import { AssetDialogs, type AssetPending, type NamedOption } from "./asset-dialogs";
+
+const VIEW_OPTIONS = [
+  { value: "all", label: "All assets" },
+  { value: "unconfirmed", label: "Unconfirmed" },
+];
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -62,6 +69,21 @@ export function AssetsManager({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<AssetPending | null>(null);
+  const [view, setView] = useState<"all" | "unconfirmed">("all");
+  const [unconfirmed, setUnconfirmed] = useState<UnconfirmedAsset[]>([]);
+
+  const loadUnconfirmed = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const page = await workRequest<UnconfirmedPage>("work-assets", "/unacknowledged?take=100");
+      setUnconfirmed(page.items);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The request failed.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const fetchPage = useCallback(async (next: AssetStatus | "", skip: number) => {
     setLoading(true);
@@ -228,6 +250,15 @@ export function AssetsManager({
           {canManage && row.status === "ACTIVE" ? (
             <>
               <Button
+                aria-label={`Edit asset: ${row.name}`}
+                disabled={loading}
+                onClick={() => setPending({ kind: "edit", asset: row })}
+                size="xs"
+                variant="outline"
+              >
+                Edit
+              </Button>
+              <Button
                 aria-label={`Retire asset: ${row.name}`}
                 disabled={loading}
                 onClick={() => setPending({ kind: "retire", asset: row })}
@@ -243,9 +274,98 @@ export function AssetsManager({
     },
   ];
 
+  const unconfirmedColumns: DataTableColumn<UnconfirmedAsset>[] = [
+    {
+      key: "asset",
+      header: "Asset",
+      sortable: true,
+      sortAccessor: (row) => row.assetKey,
+      searchAccessor: (row) => `${row.assetKey} ${row.assetName} ${row.holderName ?? ""}`,
+      render: (row) => (
+        <div className="grid gap-1">
+          <span className="font-medium text-foreground">{row.assetName}</span>
+          <span className="text-xs text-muted">{row.assetKey}</span>
+        </div>
+      ),
+    },
+    {
+      key: "holder",
+      header: "Holder",
+      render: (row) => row.holderName ?? <span className="text-muted">Not in your reach</span>,
+    },
+    {
+      key: "issued",
+      header: "Issued",
+      render: (row) => (
+        <div className="grid gap-1 text-sm">
+          <span>{formatDate(row.issuedAt, formattingContext)}</span>
+          <span className="text-xs text-muted">{`${row.daysSinceIssue} days ago`}</span>
+        </div>
+      ),
+    },
+  ];
+
+  if (view === "unconfirmed") {
+    return (
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="flex flex-wrap items-end gap-4">
+          <SelectField
+            label="Show"
+            onChange={(value) => {
+              const next = value as "all" | "unconfirmed";
+              setView(next);
+              setError(null);
+              if (next === "all") void fetchPage(status, 0);
+            }}
+            options={VIEW_OPTIONS}
+            value={view}
+          />
+        </div>
+        {error ? (
+          <div className="grid gap-3" role="alert">
+            <p className="text-sm text-danger">{error}</p>
+            <div>
+              <Button onClick={() => void loadUnconfirmed()} variant="secondary">
+                Retry
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        <div aria-busy={loading}>
+          <DataTable
+            columns={unconfirmedColumns}
+            emptyState={
+              <EmptyState
+                description="Every issued asset has been confirmed by its holder."
+                title="Nothing unconfirmed"
+              />
+            }
+            entityLogicalName="work-assets-unconfirmed"
+            getRowKey={(row) => row.assignmentId}
+            pagination={{ page: 1, pageSize: 10, total: unconfirmed.length }}
+            rows={unconfirmed}
+            searchPlaceholder="Search unconfirmed assets"
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex flex-wrap items-end gap-4">
+        {canManage ? (
+          <SelectField
+            label="Show"
+            onChange={(value) => {
+              const next = value as "all" | "unconfirmed";
+              setView(next);
+              if (next === "unconfirmed") void loadUnconfirmed();
+            }}
+            options={VIEW_OPTIONS}
+            value={view}
+          />
+        ) : null}
         <SelectField
           label="Status"
           onChange={(value) => {

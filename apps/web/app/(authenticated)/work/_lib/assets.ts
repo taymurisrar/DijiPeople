@@ -254,6 +254,58 @@ function assetBody(
   return { ok: true, body };
 }
 
+const day = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
+
+/**
+ * An edit sends the version the screen showed and only what changed; a cleared site is null.
+ * The API refuses a stale version, so two keepers cannot overwrite each other.
+ */
+export function buildEditAssetPayload(
+  before: WorkAsset,
+  input: AssetFormInput,
+  canEditCosts = false,
+): Built<Record<string, unknown>> {
+  const built = assetBody(input, canEditCosts);
+  if (!built.ok) return built;
+  const next = built.body;
+  const body: Record<string, unknown> = { expectedVersion: before.version };
+  if (next.name !== before.name) body.name = next.name;
+  if (next.category !== undefined && next.category !== (before.category ?? "")) body.category = next.category;
+  if ((input.locationId || null) !== (before.locationId ?? null)) body.locationId = input.locationId || null;
+  if (next.kind !== undefined && next.kind !== before.kind) body.kind = next.kind;
+  if (next.serialNumber !== undefined && next.serialNumber !== (before.serialNumber ?? "")) {
+    body.serialNumber = next.serialNumber;
+  }
+  if (next.condition !== undefined && next.condition !== before.condition) body.condition = next.condition;
+  if (input.purchaseDate && input.purchaseDate !== day(before.purchaseDate)) body.purchaseDate = next.purchaseDate;
+  if (input.warrantyExpiresOn && input.warrantyExpiresOn !== day(before.warrantyExpiresOn)) {
+    body.warrantyExpiresOn = next.warrantyExpiresOn;
+  }
+  if (canEditCosts) {
+    if (next.purchaseCost !== undefined && String(next.purchaseCost) !== String(Number(before.purchaseCost ?? NaN))) {
+      body.purchaseCost = next.purchaseCost;
+      body.currencyCode = next.currencyCode;
+    } else if (next.currencyCode !== undefined && next.currencyCode !== (before.currencyCode ?? "")) {
+      body.currencyCode = next.currencyCode;
+    }
+    if (next.supplier !== undefined && next.supplier !== (before.supplier ?? "")) body.supplier = next.supplier;
+  }
+  if (Object.keys(body).length === 1) return { ok: false, message: "Nothing has changed." };
+  return { ok: true, body };
+}
+
+export type UnconfirmedAsset = {
+  assignmentId: string;
+  assetId: string;
+  assetKey: string;
+  assetName: string;
+  holderName: string | null;
+  holderHidden: boolean;
+  issuedAt: string;
+  daysSinceIssue: number;
+};
+export type UnconfirmedPage = { olderThanDays: number; total: number; items: UnconfirmedAsset[] };
+
 export function buildCreateAssetPayload(
   input: AssetFormInput,
   canEditCosts = false,

@@ -178,6 +178,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE],
   },
+  {
+    href: "/work/access/credentials",
+    label: "Provider credentials",
+    description: "The signing keys providers use to confirm access they have granted or removed.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE],
+  },
   /* WP-14.S4 - clearance of equipment and access when someone leaves or moves. */
   {
     href: "/work/clearance",

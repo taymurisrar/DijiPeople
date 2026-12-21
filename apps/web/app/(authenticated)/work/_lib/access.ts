@@ -348,3 +348,24 @@ function providerFields(
   if (!parsed.ok) return parsed;
   return { ok: true, body: { providerKey, providerConfig: { script: parsed.body } } };
 }
+
+export type ProvisioningCredential = {
+  id: string;
+  providerKey: string;
+  label: string;
+  createdAt: string;
+  revokedAt: string | null;
+};
+export type ProvisioningCredentialPage = { items: ProvisioningCredential[] };
+export type CreatedCredential = { id: string; providerKey: string; label: string; secret: string };
+
+export function buildCredentialPayload(input: {
+  providerKey: string;
+  label: string;
+}): Built<{ providerKey: string; label: string }> {
+  const label = input.label.trim();
+  if (!input.providerKey) return { ok: false, message: "Choose the provider." };
+  if (label.length < 3) return { ok: false, message: "Name the credential in at least 3 characters." };
+  if (label.length > 80) return { ok: false, message: "The label is at most 80 characters." };
+  return { ok: true, body: { providerKey: input.providerKey, label } };
+}
