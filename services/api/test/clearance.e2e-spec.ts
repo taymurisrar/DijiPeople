@@ -282,7 +282,7 @@ describeWithDatabase()('Clearance (e2e)', () => {
   const labels = (body: any, state?: string) =>
     body.items
       .filter((i: any) => !state || i.state === state)
-      .map((i: any) => i.label)
+      .map((i: Record<string, unknown>) => i.label)
       .sort();
 
   describe('opening a case', () => {
@@ -331,7 +331,9 @@ describeWithDatabase()('Clearance (e2e)', () => {
         'Shared drive',
       ]);
       expect(
-        made.body.items.filter((i: any) => i.kind === 'ASSET'),
+        made.body.items.filter(
+          (i: Record<string, unknown>) => i.kind === 'ASSET',
+        ),
       ).toHaveLength(1);
       expect(JSON.stringify(made.body)).not.toContain(emp.leaver);
 
@@ -367,9 +369,11 @@ describeWithDatabase()('Clearance (e2e)', () => {
 
     it('mirrors the source: an item clears when the assignment ends or the access is revoked, not before', async () => {
       const before = await call(hr, 'get', `/clearance/${caseId}`);
-      expect(before.body.items.every((i: any) => i.state === 'OPEN')).toBe(
-        true,
-      );
+      expect(
+        before.body.items.every(
+          (i: Record<string, unknown>) => i.state === 'OPEN',
+        ),
+      ).toBe(true);
       await prisma.workAssetAssignment.updateMany({
         where: { tenantId, assigneeId: emp.leaver, endsAt: null },
         data: { endsAt: new Date() },
@@ -407,7 +411,7 @@ describeWithDatabase()('Clearance (e2e)', () => {
     it('a waiver needs HR or an administrator and a reason; then the case completes once', async () => {
       const item = (
         await call(hr, 'get', `/clearance/${caseId}`)
-      ).body.items.find((i: any) => i.state === 'OPEN');
+      ).body.items.find((i: Record<string, unknown>) => i.state === 'OPEN');
       const url = `/clearance/${caseId}/items/${item.id}/waive`;
       expect((await call(hr, 'post', url, { reason: 'short' })).status).toBe(
         400,
@@ -450,13 +454,16 @@ describeWithDatabase()('Clearance (e2e)', () => {
       expect(waived.status).toBe(201);
       expect(waived.body).toMatchObject({ openItems: 0, ready: true });
       expect(
-        waived.body.items.find((i: any) => i.id === item.id),
+        waived.body.items.find(
+          (i: Record<string, unknown>) => i.id === item.id,
+        ),
       ).toMatchObject({
         state: 'WAIVED',
         waiver: { reason: 'Access is shared with the successor' },
       });
       expect(
-        waived.body.items.find((i: any) => i.id === item.id).waiver.byName,
+        waived.body.items.find((i: Record<string, unknown>) => i.id === item.id)
+          .waiver.byName,
       ).toBeTruthy();
       const twice = await call(hr, 'post', url, {
         reason: 'Waiving it a second time',
@@ -504,7 +511,9 @@ describeWithDatabase()('Clearance (e2e)', () => {
       expect(own.body.forMe).toBe(true);
       expect(own.body.can).toEqual({ waive: false, complete: false });
       const list = await call(leaver, 'get', '/clearance');
-      expect(list.body.items.every((c: any) => c.forMe)).toBe(true);
+      expect(
+        list.body.items.every((c: Record<string, unknown>) => c.forMe),
+      ).toBe(true);
       expect((await call(peer, 'get', `/clearance/${caseId}`)).status).toBe(
         404,
       );
@@ -531,10 +540,12 @@ describeWithDatabase()('Clearance (e2e)', () => {
         (await call(hr, 'get', `/clearance/by-employee/${emp.peer}`)).status,
       ).toBe(404);
       const completed = await call(hr, 'get', '/clearance?status=COMPLETE');
-      expect(completed.body.items.map((c: any) => c.id)).toContain(caseId);
+      expect(
+        completed.body.items.map((c: Record<string, unknown>) => c.id),
+      ).toContain(caseId);
       expect(
         (await call(hr, 'get', '/clearance?status=OPEN')).body.items.map(
-          (c: any) => c.id,
+          (c: Record<string, unknown>) => c.id,
         ),
       ).not.toContain(caseId);
     });
@@ -608,18 +619,18 @@ describeWithDatabase()('Clearance (e2e)', () => {
       expect((await call(gone, 'get', '/clearance')).status).toBe(401);
       const waiting = await call(hr, 'get', '/clearance/pending');
       expect(waiting.status).toBe(200);
-      expect(waiting.body.items.map((p: any) => p.employeeId)).toContain(
-        emp.gone,
-      );
+      expect(
+        waiting.body.items.map((p: Record<string, unknown>) => p.employeeId),
+      ).toContain(emp.gone);
       expect(JSON.stringify(waiting.body)).not.toContain('"userId"');
       const made = await open(hr, emp.gone);
       expect(labels(made.body)).toEqual([
         `Gone laptop (Gone laptop-${suffix})`,
       ]);
       const after = await call(hr, 'get', '/clearance/pending');
-      expect(after.body.items.map((p: any) => p.employeeId)).not.toContain(
-        emp.gone,
-      );
+      expect(
+        after.body.items.map((p: Record<string, unknown>) => p.employeeId),
+      ).not.toContain(emp.gone);
       expect((await call(peer, 'get', '/clearance/pending')).status).toBe(403);
       expect(
         (await call(outsider, 'get', '/clearance/pending')).body.items,

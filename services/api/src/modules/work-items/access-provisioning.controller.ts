@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -14,21 +13,18 @@ import {
   Permissions,
   RequirePermission,
 } from '../../common/decorators/permissions.decorator';
-import { Public } from '../../common/decorators/public.decorator';
 import { RequireEntitlement } from '../../common/decorators/require-entitlement.decorator';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import { TENANT_FEATURE_KEYS } from '../../common/constants/tenant-features';
 import { EntitlementGuard } from '../../common/guards/entitlement.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { PublicRateLimitGuard } from '../../common/guards/public-rate-limit.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { AccessProvisioningService } from './access-provisioning.service';
 import {
   CreateProvisioningCredentialDto,
   DispatchProvisioningDto,
   ListProvisioningAttemptsDto,
-  ProvisioningCallbackDto,
 } from './dto/access-provisioning.dto';
 
 /*
