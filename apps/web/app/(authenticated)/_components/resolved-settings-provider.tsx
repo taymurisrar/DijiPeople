@@ -150,8 +150,8 @@ export function SystemPreferencesProvider({
         "USD",
       dateFormat:
         apiContext?.dateFormat ??
-        system?.dateFormat ??
         organization?.dateFormat ??
+        system?.dateFormat ??
         "MMM d, yyyy",
       timeFormat: apiContext?.timeFormat ?? system?.timeFormat ?? "24h",
       numberFormat: apiContext?.numberFormat ?? system?.locale ?? "en-US",

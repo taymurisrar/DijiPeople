@@ -6,7 +6,10 @@
 > right-to-left support**. Every finding below is from reading code or from a
 > jest-level check; nothing here was verified in a browser, because no
 > authenticated browser stack was run for this slice. Do not quote this
-> document as "RTL works".
+> document as "RTL works". The locale and timezone work (last section) *was*
+> verified in a browser: Flow AQ (`e2e/tests/flow-aq-locale-and-timezone.spec.ts`)
+> passed twice consecutively against an isolated stack with axe at 390, 768 and
+> 1280. Flow AQ does not exercise `dir="rtl"`.
 
 ## What exists today
 
@@ -90,5 +93,14 @@ Counts are `grep` totals at the commit above, not a layout audit.
   (organisation zone, then system default); it was the reverse, so a tenant with
   two different values saw one zone before the resolved-context fetch landed and
   another after. `app/(authenticated)/_lib/tenant-formatting-core.ts` owns the order.
+
+- Date format and timezone precedence is organisation first, then system, on the
+  browser provider, the server pages and the reports page, matching the API
+  (`resolveAppContext`). Seven pages and the provider had it reversed, so the
+  organisation's date format was ignored on the employee, leave, timesheet and
+  attendance screens. Flow AQ catches this with a tenant whose two settings differ.
+- Not done, recorded as ITEM-0266: 47 server-component call sites in 11 files
+  still format dates without the tenant context (the client-component ratchet
+  does not see them).
 
 Related: [settings-and-branding.md](settings-and-branding.md).

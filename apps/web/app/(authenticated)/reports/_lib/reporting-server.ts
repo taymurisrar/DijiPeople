@@ -63,8 +63,8 @@ export async function getReportingFormatting(): Promise<ReportingFormatting> {
 
   return {
     timezone:
-      resolved.system?.defaultTimezone ||
       resolved.organization?.timezone ||
+      resolved.system?.defaultTimezone ||
       FALLBACK_FORMATTING.timezone,
     currency:
       resolved.system?.defaultCurrency ||
@@ -72,8 +72,8 @@ export async function getReportingFormatting(): Promise<ReportingFormatting> {
       FALLBACK_FORMATTING.currency,
     locale: resolved.system?.locale || FALLBACK_FORMATTING.locale,
     dateFormat:
-      resolved.system?.dateFormat ||
       resolved.organization?.dateFormat ||
+      resolved.system?.dateFormat ||
       FALLBACK_FORMATTING.dateFormat,
   };
 }

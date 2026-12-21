@@ -50,8 +50,8 @@ export default async function EditAttendanceRecordPage({ params }: PageProps) {
         canOverride
         formatting={{
           dateFormat:
-            resolvedSettings.system.dateFormat ||
             resolvedSettings.organization.dateFormat ||
+            resolvedSettings.system.dateFormat ||
             "MM/dd/yyyy",
           locale: resolvedSettings.system.locale || "en-US",
           timezone:

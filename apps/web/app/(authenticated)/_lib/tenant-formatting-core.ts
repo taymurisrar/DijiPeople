@@ -21,8 +21,9 @@ export function formattingContextFromSettings(
     timezone: resolveSettingsTimezone(settings),
     locale: system?.locale || "en-US",
     currency: system?.defaultCurrency || organization?.currency || "USD",
+    // Organisation first, as `resolveAppContext` answers it.
     dateFormat:
-      system?.dateFormat || organization?.dateFormat || "MM/dd/yyyy",
+      organization?.dateFormat || system?.dateFormat || "MM/dd/yyyy",
     timeFormat: system?.timeFormat || undefined,
     numberFormat: system?.locale || "en-US",
   };

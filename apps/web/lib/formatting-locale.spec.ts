@@ -84,6 +84,14 @@ describe("settings timezone precedence", () => {
     expect(resolveSettingsTimezone(null)).toBe("UTC");
   });
 
+  it("prefers the organisation date format, as the API resolver does", () => {
+    const mixed = {
+      organization: { timezone: "UTC", currency: "USD", dateFormat: "dd/MM/yyyy" },
+      system: { dateFormat: "MM/dd/yyyy" },
+    } as never;
+    expect(formattingContextFromSettings(mixed).dateFormat).toBe("dd/MM/yyyy");
+  });
+
   it("builds a full context", () => {
     expect(formattingContextFromSettings(settings("Asia/Qatar", "UTC"))).toMatchObject({
       timezone: "Asia/Qatar",

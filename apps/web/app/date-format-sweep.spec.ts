@@ -126,6 +126,19 @@ describe("locale completeness (WP-22.S5)", () => {
     expect(found).toEqual(PINNED_LOCALE_BASELINE);
   });
 
+  it("resolves organisation before system for date format and timezone", () => {
+    // The API answers organisation first (resolveAppContext / resolveTimezone). A page
+    // that tried the system value first showed a different zone or format from the
+    // one the rest of the app settled on once the resolved context landed.
+    const wrongOrder =
+      /system\??\.dateFormat\s*\|\|\s*(?:resolved\w*\??\.)?organization|system\??\.defaultTimezone\s*\|\|\s*(?:resolved\w*\??\.)?organization\??\.timezone|system\??\.dateFormat\s*\?\?\s*organization/;
+    const offenders: string[] = [];
+    for (const file of walk(APP, /\.tsx?$/)) {
+      if (wrongOrder.test(readFileSync(file, "utf8"))) offenders.push(rel(file));
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it("never reads the UTC date as 'today'", () => {
     const offenders: string[] = [];
     for (const file of [...walk(APP, /\.tsx?$/)]) {
