@@ -5289,7 +5289,7 @@
         "WP-22.S1"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "NONE",
         "models": []
@@ -5309,7 +5309,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": false,
         "note": "No schema writer."
-      }
+      },
+      "integratedSha": "e05cf2e7",
+      "evidence": "2026-12-21: tenant locale/timezone completeness; organisation-first timezone and date-format precedence unified (first paint = post-fetch); hard-coded locales and UTC-today removed; ratchets in date-format-sweep; RTL assessment is static evidence only (no RTL claim); Flow AQ 7/7 twice with axe at 390/768/1280; 11 mutations killed. 47 server-component call sites remain: ITEM-0266. Arabic option decision pending."
     },
     {
       "id": "WP-22.S6",
