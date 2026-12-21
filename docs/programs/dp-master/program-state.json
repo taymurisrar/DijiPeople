@@ -2232,7 +2232,7 @@
         "WP-12.S4"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2256,7 +2256,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "b61f4b96",
+      "evidence": "2026-12-21: training quizzes with attempt history; migration 20261223100000; TRAINING_QUIZ_REQUIRED gate on submit; e2e 12, 12 mutations killed, browser flow twice."
     },
     {
       "id": "WP-12.S6",
@@ -2308,7 +2310,7 @@
         "WP-38.S3"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -2330,7 +2332,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed; touches work-operations assignment paths (conflicts with other work-operations sessions: run session.mjs check)."
-      }
+      },
+      "integratedSha": "b61f4b96",
+      "evidence": "2026-12-21: qualification gate on queues; migration 20261223110000; QUALIFICATION_REQUIRED on create/claim/reassign/move; e2e 9, 12 mutations killed, Flow AO 5 tests twice."
     },
     {
       "id": "WP-12.S8",
