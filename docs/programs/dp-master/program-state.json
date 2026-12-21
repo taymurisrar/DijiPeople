@@ -5650,7 +5650,7 @@
         "WP-04.S3"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "NONE",
         "models": []
@@ -5670,7 +5670,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": false,
         "note": "No schema writer; early (R3) because WP-07 depends on actions."
-      }
+      },
+      "integratedSha": "67d051aa",
+      "evidence": "2026-12-21: typed action-provider contract (configSchema, entitlement, requiredPrivileges, executionIdentity, allowedStages) and pure selection; builder-options lists only selectable actions; create/update refuse non-entitled and stage-incompatible; unit 97, e2e 6/6 and 193 neighbouring, 12 mutations killed. SEND_EMAIL only (enum needs schema; WP-19.S2 adds providers). Entitlement tie to notifications feature awaits owner confirmation. No UI action picker yet so no browser flow."
     },
     {
       "id": "WP-19.S2",
