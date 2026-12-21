@@ -1134,6 +1134,109 @@ describe('Permission propagation (e2e, DB-backed)', () => {
     });
   });
 
+  /**
+   * DP-MASTER WP-12.S6 on a REAL database: a tenant provisioned before certificates existed
+   * gets them on re-bootstrap. Every role reads and submits its own; only HR (and the
+   * administrators) manage; the run is idempotent.
+   */
+  describe('existing tenant: certifications backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            entityKey: 'certifications',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'certifications.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('certifications');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'certifications' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'certifications.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'certifications.' } },
+      });
+    });
+
+    it('gives every role read and submit, and only HR the management', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'certifications.manage',
+        'certifications.read',
+        'certifications.submit',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'CREATE:ORGANIZATION',
+        'MANAGE:ORGANIZATION',
+        'READ:ORGANIZATION',
+      ]);
+      for (const role of [
+        ROLE_KEYS.MANAGER,
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['certifications.read', 'certifications.submit'],
+        });
+      }
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([
+        'CREATE:SELF',
+        'READ:SELF',
+      ]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'certifications' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
   describe('role separation', () => {
     let tenantId: string;
 

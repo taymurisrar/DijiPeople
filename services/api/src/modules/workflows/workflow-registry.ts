@@ -253,6 +253,14 @@ export const WORKFLOW_EVENTS = {
     status: 'WIRED',
     producer: 'services/api/src/modules/onboarding/onboarding.service.ts',
   },
+  CERTIFICATION_EXPIRY_REMINDER: {
+    eventKey: 'certification.expiry.reminder',
+    moduleKey: 'certification',
+    entityType: 'employeeCertification',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/work-intelligence/certifications-sweep.service.ts',
+  },
   TRAINING_ASSIGNMENT_REMINDER: {
     eventKey: 'training.assignment.reminder',
     moduleKey: 'training',

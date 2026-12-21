@@ -83,6 +83,8 @@ export const ENTITY_KEYS = {
   SKILLS: 'skills',
   // DP-MASTER WP-12.S3: the training catalogue; READ and MANAGE (assign comes with S4).
   TRAINING: 'training',
+  // DP-MASTER WP-12.S6: employee certificates and their types.
+  CERTIFICATIONS: 'certifications',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -344,6 +346,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.TRAINING,
     label: 'Training',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.CERTIFICATIONS,
+    label: 'Certifications',
     category: 'People',
   },
   {
@@ -720,6 +727,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S1: the catalogue is not sensitive; everyone may read what skills exist.
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
     'user-preferences:READ': SecurityAccessLevel.SELF,
     'user-preferences:WRITE': SecurityAccessLevel.SELF,
     'tenant-settings-resolved:READ': SecurityAccessLevel.TENANT,
@@ -781,6 +791,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.TENANT,
     'training:READ': SecurityAccessLevel.TENANT,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.TENANT,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
     // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
     'project-costs:READ': SecurityAccessLevel.TENANT,
   }),
@@ -817,6 +830,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'training:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
     // WP-12.S4: a manager assigns and reviews training for their reporting line.
     'training:ASSIGN': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -990,6 +1006,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S1: HR owns the skill catalogue, the scale and the legacy mapping.
     'skills:READ': SecurityAccessLevel.ORGANIZATION,
     'training:READ': SecurityAccessLevel.ORGANIZATION,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.ORGANIZATION,
+    'certifications:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'certifications:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:ASSIGN': SecurityAccessLevel.ORGANIZATION,
@@ -999,6 +1019,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
     // still scoped by the data source’s own entity (candidates, employees,
     // attendance...), so this widens the surface, never the data.
@@ -1028,6 +1051,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
     // tenant logo, which is served through the documents route (DP-QA-016); this
     // was the one role holding no documents access at all.
@@ -1155,6 +1181,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'work-incidents:CREATE': SecurityAccessLevel.SELF,
     'skills:READ': SecurityAccessLevel.SELF,
     'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
     // update-feed the installed agent checks (TASK-0025). The AGENT read
     // privilege pairs with the `appDownloads.read` legacy key granted below;
@@ -1566,6 +1595,8 @@ export function matrixPrivilegeToPermissionKey(
     // WP-37.S1: the review act is named for what it is, not for the matrix action.
     'work-quality:approve': 'work-quality.review',
     // WP-37.S2: named for the act, not the matrix action.
+    // WP-12.S6: recording your own certificate is a submission.
+    'certifications:create': 'certifications.submit',
     'work-incidents:create': 'work-incidents.report',
     'work-incidents:write': 'work-incidents.investigate',
     // Self-reported downtime: named for the act, not the matrix action.

@@ -200,6 +200,9 @@ export const PERMISSION_KEYS = {
   TRAINING_READ: "training.read",
   TRAINING_MANAGE: "training.manage",
   TRAINING_ASSIGN: "training.assign",
+  CERTIFICATIONS_READ: "certifications.read",
+  CERTIFICATIONS_SUBMIT: "certifications.submit",
+  CERTIFICATIONS_MANAGE: "certifications.manage",
   /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
   PROJECT_COSTS_READ: "project-costs.read",
   PROJECT_COSTS_MANAGE: "project-costs.manage",

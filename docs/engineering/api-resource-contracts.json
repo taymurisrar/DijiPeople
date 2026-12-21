@@ -1184,6 +1184,25 @@
       "classifiedBy": "DP-MASTER WP-12.S4"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/certifications.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A certificate is revoked or superseded by a renewal, never deleted: the verification trail and the audit record stay (WP-12.S6).",
+        "update": "A certificate is changed only through submit, renew, verify and revoke; there is no free edit."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S6"
+    },
+    {
+      "controller": "services/api/src/modules/work-intelligence/certification-types.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A certificate type is archived and restored, never deleted: certificates already issued point at it (WP-12.S6)."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S6"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/training-rules.controller.ts",
       "type": "action",
       "requires": [],

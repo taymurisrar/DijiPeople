@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SecretEncryptionService } from '../../common/security/secret-encryption.service';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
 import { ProjectsModule } from '../projects/projects.module';
@@ -10,6 +11,10 @@ import { SkillsController } from './skills.controller';
 import { SkillsService } from './skills.service';
 import { SkillRequirementsController } from './skill-requirements.controller';
 import { SkillRequirementsService } from './skill-requirements.service';
+import { CertificationTypesController } from './certification-types.controller';
+import { CertificationsController } from './certifications.controller';
+import { CertificationsService } from './certifications.service';
+import { CertificationsSweepService } from './certifications-sweep.service';
 import { TrainingAssignmentsController } from './training-assignments.controller';
 import { TrainingAssignmentsService } from './training-assignments.service';
 import { TrainingRulesController } from './training-rules.controller';
@@ -58,6 +63,8 @@ import { WorkUtilizationService } from './work-utilization.service';
     TrainingCoursesController,
     TrainingAssignmentsController,
     TrainingRulesController,
+    CertificationTypesController,
+    CertificationsController,
   ],
   providers: [
     WorkUtilizationService,
@@ -72,6 +79,9 @@ import { WorkUtilizationService } from './work-utilization.service';
     TrainingAssignmentsService,
     TrainingRulesService,
     TrainingSweepService,
+    CertificationsService,
+    CertificationsSweepService,
+    SecretEncryptionService,
     WorkZoneService,
   ],
   // Digests read the aggregate headline (WP-29.S1).

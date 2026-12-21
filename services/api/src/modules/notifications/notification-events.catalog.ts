@@ -315,6 +315,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'certification.expiry.reminder',
+    name: 'Certificate expiry reminder',
+    description:
+      'Sent once at the closest configured stage before a certificate expires, and once when it has expired.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'training.assignment.reminder',
     name: 'Training assignment reminder',
     description:
