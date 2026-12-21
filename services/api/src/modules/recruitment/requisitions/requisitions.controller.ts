@@ -55,6 +55,13 @@ export class RequisitionsController {
     return this.service.list(user, q);
   }
 
+  @Get('options')
+  @Permissions('recruitment.requisition.read')
+  @RequirePermission(ENTITY_KEYS.REQUISITIONS, 'read')
+  options(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.options(user);
+  }
+
   @Get('budgets')
   @Permissions('recruitment.requisition.read')
   @RequirePermission(ENTITY_KEYS.REQUISITIONS, 'read')

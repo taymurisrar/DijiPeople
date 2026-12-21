@@ -790,6 +790,17 @@ export class RequisitionsService {
     return this.get(user, id);
   }
 
+  /** What a requisition form can choose from: this tenant's active departments. */
+  async options(user: AuthenticatedUser) {
+    const departments = await this.prisma.department.findMany({
+      where: { tenantId: user.tenantId, isActive: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: { id: true, name: true },
+      take: 500,
+    });
+    return { departments };
+  }
+
   // ---- budgets -------------------------------------------------------------------------
 
   async listBudgets(user: AuthenticatedUser, q: ListBudgetsDto) {

@@ -479,7 +479,7 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
     expect(code(res.body)).toBe('REQUISITION_BUDGET_EXCEEDED');
   });
 
-  it('12. two approvals racing for the last seats cannot both pass', async () => {
+  it('12. approvals racing for the last seats cannot overspend the budget', async () => {
     const dept = (
       await prisma.department.create({
         data: { tenantId, name: `Race ${suffix}` },
@@ -487,19 +487,23 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
       })
     ).id;
     await setBudget(3, dept);
-    const a = await submitted(mia, { departmentId: dept, headcount: 2 });
-    const b = await submitted(mia, { departmentId: dept, headcount: 2 });
-    const [ra, rb] = await Promise.all([
-      decide(dee, a.id, { decision: 'APPROVE' }),
-      decide(hana, b.id, { decision: 'APPROVE' }),
-    ]);
-    const statuses = [ra.status, rb.status].sort();
-    expect(statuses).toEqual([201, 409]);
+    const rows = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        submitted(mia, { departmentId: dept, headcount: 1 }),
+      ),
+    );
+    const results = await Promise.all(
+      rows.map((r, i) =>
+        decide(i % 2 ? dee : hana, r.id, { decision: 'APPROVE' }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 201)).toHaveLength(3);
+    expect(results.filter((r) => r.status === 409)).toHaveLength(5);
     const approved = await prisma.hiringRequisition.aggregate({
       where: { tenantId, departmentId: dept, status: 'APPROVED' },
       _sum: { headcount: true },
     });
-    expect(approved._sum.headcount).toBe(2);
+    expect(approved._sum.headcount).toBe(3);
   });
 
   it('13. a rejection needs a reason, can be reworked, and resubmits as a new version', async () => {

@@ -16,6 +16,16 @@ const only = (reach: string[]) => ({
 
 const CASES: Array<[string, string[]]> = [
   [
+    'options',
+    [
+      ...ADMINS,
+      ROLE_KEYS.CEO,
+      ROLE_KEYS.MANAGER,
+      ROLE_KEYS.HR,
+      ROLE_KEYS.RECRUITER,
+    ],
+  ],
+  [
     'list',
     [
       ...ADMINS,
