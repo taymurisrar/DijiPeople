@@ -730,7 +730,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: [resolve]
     if: needs.resolve.outputs.reuse != 'true'
-    timeout-minutes: 30
+    # 45, not 30: 133 serial suites (maxWorkers 1) take ~21.5 minutes of jest plus ~5 of setup, and
+    # the 2026-12-21 run on 1a0446f8 was cancelled at 30 minutes with 2127 tests passed. The
+    # suite grows with every delivered slice; the ceiling still exists so the job can never hold a runner for hours.
+    timeout-minutes: 45
     # `needs: [database-migration]` was removed on 2026-08-18. It bought nothing:
     # this job creates its OWN PostgreSQL service and runs verify-database.mjs
     # itself, so it never consumed anything the migration gate produced. What the
