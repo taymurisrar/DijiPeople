@@ -229,7 +229,7 @@ fail without the fix.
 
 **Owns** — the foreign key lives on the other side
 
-- **76 child relations** — too many to list usefully. See [[domain-map]] for the full model inventory, grouped by domain.
+- **77 child relations** — too many to list usefully. See [[domain-map]] for the full model inventory, grouped by domain.
 
 ### Constraints and indexes
 
