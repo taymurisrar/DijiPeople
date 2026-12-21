@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/app/components/ui/button";
 import { SectionCard } from "@/app/components/ui/section-card";
+import { TrainingQuizCard } from "./training-quiz-card";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import {
   TRAINING_CONTENT_KIND_LABELS,
@@ -181,6 +182,7 @@ export function TrainingCourseDetailView({
           version={version}
         />
       ))}
+      {canManage ? <TrainingQuizCard courseId={course.id} /> : null}
       <TrainingDialogs
         onClose={() => setPending(null)}
         onDone={() => {

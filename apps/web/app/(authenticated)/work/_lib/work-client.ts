@@ -53,6 +53,7 @@ export async function workRequest<T>(
     | "skill-requirements"
     | "training-courses"
     | "training-assignments"
+    | "training-quizzes"
     | "training-rules"
     | "certifications"
     | "certification-types"

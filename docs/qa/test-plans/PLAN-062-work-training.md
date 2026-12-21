@@ -25,7 +25,7 @@ VERIFIED_AGAINST_SHA: a12c6f99
 
 ## Scope
 
-The training catalogue (`/training/courses`): courses, immutable versions, content references (a document of the documents module, a video link or an https link), audience targeting by role, level, team and site, skill outcomes linked to the skill catalogue, archive and restore. Screens `/work/training` and `/work/training/:id` in the work-intelligence module (WP-12.S3). Also (WP-12.S4) assignments pinned to a version (`/training/assignments`), self-reported progress, submission and approval, mandatory and work-time training with recognition in the contribution ledger, auto-assignment rules (`/training/rules`) and due-soon, due-today and overdue reminders (a sweep with durable workflow enqueue, event `training.assignment.reminder`); screen `/work/training/assignments`. Excludes quizzes (S5), certifications (S6) and employee file access through the documents module (the course lists the document reference; opening it follows the documents module rules).
+The training catalogue (`/training/courses`): courses, immutable versions, content references (a document of the documents module, a video link or an https link), audience targeting by role, level, team and site, skill outcomes linked to the skill catalogue, archive and restore. Screens `/work/training` and `/work/training/:id` in the work-intelligence module (WP-12.S3). Also (WP-12.S4) assignments pinned to a version (`/training/assignments`), self-reported progress, submission and approval, mandatory and work-time training with recognition in the contribution ledger, auto-assignment rules (`/training/rules`) and due-soon, due-today and overdue reminders (a sweep with durable workflow enqueue, event `training.assignment.reminder`); screen `/work/training/assignments`. Also (WP-12.S5) one quiz per course (`/training/quizzes`, taking and history under `/training/assignments/:id/quiz`), graded on the server with no partial credit, a pass gating assignment submission, attempts kept; Flow AN. Excludes certifications (S6, PLAN-063) and employee file access through the documents module (the course lists the document reference; opening it follows the documents module rules).
 
 ## Risks
 
@@ -37,7 +37,7 @@ Tenant with WORK_MANAGEMENT; demo roles employee, manager, hr, admin; keys train
 
 ## Test Types
 
-UNIT (training-audience, role reach on the nine system roles, entitlement tiers, web helpers); API e2e on a real database (training-courses.e2e-spec, 14 tests, 10 mutations killed; permission-propagation existing-tenant backfill); tenant-erasure order spec; BROWSER_E2E (Flow AF, 6 tests, isolated stack, twice consecutively). S4: API e2e training-assignments.e2e-spec (25 tests, 12 mutations killed, fixed-clock reminder and rule arithmetic), training-dates and role-reach units, web helpers, workflow-registry and notification catalogue invariants; BROWSER_E2E Flow AG. No load test.
+UNIT (training-audience, role reach on the nine system roles, entitlement tiers, web helpers); API e2e on a real database (training-courses.e2e-spec, 14 tests, 10 mutations killed; permission-propagation existing-tenant backfill); tenant-erasure order spec; BROWSER_E2E (Flow AF, 6 tests, isolated stack, twice consecutively). S4: API e2e training-assignments.e2e-spec (25 tests, 12 mutations killed, fixed-clock reminder and rule arithmetic), training-dates and role-reach units, web helpers, workflow-registry and notification catalogue invariants; BROWSER_E2E Flow AG. S5: API e2e training-quizzes.e2e-spec (12 tests, 12 mutations killed), grading arithmetic unit spec, web helper spec; BROWSER_E2E Flow AN. No load test.
 
 ## Data Requirements
 
@@ -77,6 +77,6 @@ Scenario QA-TENANT-076. No REG entry: no defect in delivered code was found. Dur
 
 ## Related
 
-- Scenarios — [[QA-TENANT-076]], [[QA-TENANT-077]]
+- Scenarios — [[QA-TENANT-076]], [[QA-TENANT-077]], [[QA-TENANT-079]]
 
 <!-- GRAPH:END -->

@@ -20308,6 +20308,97 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#GET training/quizzes/by-course/:courseId",
+  "module": "work-intelligence",
+  "line": 37,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#PUT training/quizzes/by-course/:courseId",
+  "module": "work-intelligence",
+  "line": 47,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#POST training/quizzes/:id/archive",
+  "module": "work-intelligence",
+  "line": 58,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#POST training/quizzes/:id/restore",
+  "module": "work-intelligence",
+  "line": 68,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#GET training/assignments/:id/quiz",
+  "module": "work-intelligence",
+  "line": 78,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#POST training/assignments/:id/quiz/attempts",
+  "module": "work-intelligence",
+  "line": 88,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts#GET training/assignments/:id/quiz/attempts",
+  "module": "work-intelligence",
+  "line": 99,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-intelligence/training-rules.controller.ts#GET training/rules",
   "module": "work-intelligence",
   "line": 42,
@@ -20543,7 +20634,7 @@
  {
   "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#GET access-provisioning/providers",
   "module": "work-items",
-  "line": 46,
+  "line": 42,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20556,7 +20647,7 @@
  {
   "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#GET access-provisioning/attempts",
   "module": "work-items",
-  "line": 53,
+  "line": 49,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20569,7 +20660,7 @@
  {
   "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#POST access-provisioning/attempts",
   "module": "work-items",
-  "line": 63,
+  "line": 59,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20582,7 +20673,7 @@
  {
   "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#GET access-provisioning/credentials",
   "module": "work-items",
-  "line": 73,
+  "line": 69,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20595,7 +20686,7 @@
  {
   "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#POST access-provisioning/credentials",
   "module": "work-items",
-  "line": 80,
+  "line": 76,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",
@@ -20608,7 +20699,7 @@
  {
   "route": "services/api/src/modules/work-items/access-provisioning.controller.ts#POST access-provisioning/credentials/:id/revoke",
   "module": "work-items",
-  "line": 90,
+  "line": 86,
   "guards": [
    "JwtAuthGuard",
    "PermissionsGuard",

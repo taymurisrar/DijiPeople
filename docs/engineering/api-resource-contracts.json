@@ -1248,6 +1248,16 @@
       "classifiedBy": "DP-MASTER WP-12.S6"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/training-quizzes.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A quiz is archived and restored, never deleted: the attempt history that was graded against it stays meaningful (WP-12.S5).",
+        "update": "A quiz is replaced whole while nobody has attempted it, and frozen afterwards; an attempt is graded once and never edited."
+      },
+      "classifiedBy": "DP-MASTER WP-12.S5"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/training-rules.controller.ts",
       "type": "action",
       "requires": [],

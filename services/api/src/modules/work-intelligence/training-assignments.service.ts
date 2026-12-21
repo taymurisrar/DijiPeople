@@ -272,6 +272,22 @@ export class TrainingAssignmentsService {
     return row;
   }
 
+  /** The caller's own assignment, minimally: for the quiz service, which acts per assignment. */
+  async ownAssignment(user: AuthenticatedUser, id: string) {
+    const row = await this.prisma.trainingAssignment.findFirst({
+      where: { id, tenantId: user.tenantId, employee: { userId: user.userId } },
+      select: { id: true, courseId: true, employeeId: true, status: true },
+    });
+    if (!row) throw new NotFoundException('Assignment not found.');
+    return row;
+  }
+
+  /** An assignment the caller may see (their own, or inside an assigner's reach), minimally. */
+  async visibleAssignment(user: AuthenticatedUser, id: string) {
+    const row = await this.visible(user, id);
+    return { id: row.id, courseId: row.courseId, employeeId: row.employeeId };
+  }
+
   private async ownOrNotFound(user: AuthenticatedUser, id: string) {
     const row = await this.prisma.trainingAssignment.findFirst({
       where: { id, tenantId: user.tenantId, employee: { userId: user.userId } },
@@ -504,6 +520,26 @@ export class TrainingAssignmentsService {
       row.version.content.every((c) =>
         row.progress.some((p) => p.contentItemId === c.id),
       );
+    // A course with an active quiz is finished by passing it: an attempt that passed is required.
+    const quiz = await this.prisma.trainingQuiz.findFirst({
+      where: {
+        tenantId: user.tenantId,
+        courseId: row.courseId,
+        isArchived: false,
+      },
+      select: { id: true },
+    });
+    if (quiz) {
+      const passed = await this.prisma.trainingQuizAttempt.count({
+        where: { tenantId: user.tenantId, assignmentId: row.id, passed: true },
+      });
+      if (passed === 0) {
+        throw new ConflictException({
+          code: 'TRAINING_QUIZ_REQUIRED',
+          message: 'Pass the quiz before submitting this training.',
+        });
+      }
+    }
     const note = dto.evidenceNote?.trim() || null;
     if (!allDone && !note && !dto.evidenceDocumentId) {
       throw new BadRequestException({

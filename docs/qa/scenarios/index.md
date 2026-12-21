@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 581** · automated: 489 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 582** · automated: 490 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -570,6 +570,7 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-TENANT-076](../../../docs/qa/scenarios/QA-TENANT-076-a-training-course-version-is-immutable-once-published-audien.md) | A training course version is immutable once published, audience targeting hides a course without a leak, and the catalogue is tenant-isolated | work-training | E2E | HIGH | AUTOMATED | `services/api/test/training-courses.e2e-spec.ts` | — | — |
 | [QA-TENANT-077](../../../docs/qa/scenarios/QA-TENANT-077-a-training-assignment-is-pinned-to-its-version-work-time-tra.md) | A training assignment is pinned to its version, work-time training needs another person's approval and is recognised once, rules and reminders run exactly once, and everything is tenant- and reach-scoped | work-training | E2E | HIGH | AUTOMATED | `services/api/test/training-assignments.e2e-spec.ts` | — | — |
 | [QA-TENANT-078](../../../docs/qa/scenarios/QA-TENANT-078-certifications-record-verify-renew-revoke-and-expiry-reminde.md) | Certifications: record, verify, renew, revoke and expiry reminders | work-certifications | E2E | HIGH | AUTOMATED | `services/api/test/certifications.e2e-spec.ts` | — | — |
+| [QA-TENANT-079](../../../docs/qa/scenarios/QA-TENANT-079-quizzes-authored-per-course-graded-exactly-on-the-server-att.md) | Quizzes: authored per course, graded exactly on the server, attempt history, gate on training submission | work-training | E2E | HIGH | AUTOMATED | `services/api/test/training-quizzes.e2e-spec.ts` | — | — |
 | [QA-UI-001](../../../docs/qa/scenarios/QA-UI-001-admin-lookup-controls-are-keyboard-operable-and-expose-no-ne.md) | Admin lookup controls are keyboard-operable and expose no nested-interactive listbox | platform-admin | MANUAL_VISUAL | MEDIUM | MANUAL | `apps/admin/lib/a11y/listbox-navigation.spec.ts` | BUG-3377 | REG-418 |
 | [QA-UNIT-001](../../../docs/qa/scenarios/QA-UNIT-001-growth-demo-user-correctable-failures-are-prevented-client-s.md) | Growth demo: user-correctable failures are prevented client-side and not queued as incidents | growth-demo | UNIT | HIGH | AUTOMATED | `services/api/src/modules/error-logs/expected-protocol-outcome.spec.ts` | BUG-4427, BUG-4428, BUG-4429 | REG-686, REG-687, REG-688 |
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |
