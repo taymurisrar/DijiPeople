@@ -3,6 +3,7 @@ import { PrismaModule } from '../../common/prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { ProjectsModule } from '../projects/projects.module';
+import { WorkIntelligenceModule } from '../work-intelligence/work-intelligence.module';
 import { ProjectLifecycleController } from './project-lifecycle.controller';
 import { ProjectTemplatesController } from './project-templates.controller';
 import { ProjectLifecycleService } from './project-lifecycle.service';
@@ -56,7 +57,13 @@ import {
 import { WorkRosterService } from './work-roster.service';
 
 @Module({
-  imports: [AuditModule, NotificationsModule, PrismaModule, ProjectsModule],
+  imports: [
+    AuditModule,
+    NotificationsModule,
+    PrismaModule,
+    ProjectsModule,
+    WorkIntelligenceModule,
+  ],
   controllers: [
     WorkItemsController,
     ProjectTemplatesController,

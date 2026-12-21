@@ -362,6 +362,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.CERTIFICATIONS_READ],
   },
   {
+    href: "/work/qualifications",
+    label: "Qualifications",
+    description: "What each queue requires and whether you meet it.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.CERTIFICATIONS_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",

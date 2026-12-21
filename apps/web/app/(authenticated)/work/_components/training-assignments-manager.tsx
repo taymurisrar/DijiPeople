@@ -30,6 +30,7 @@ import {
   type TrainingRule,
 } from "../_lib/training-assignments";
 import type { TrainingCourseList } from "../_lib/training";
+import { QuizPanel } from "./training-quiz-panel";
 import { workRequest } from "../_lib/work-client";
 
 type Choice = { id: string; name: string };
@@ -496,6 +497,7 @@ function DetailDialog({
           </li>
         ))}
       </ul>
+      {open ? <QuizPanel assignmentId={item.id} onPassed={refresh} /> : null}
       {item.status === "ASSIGNED" ? (
         <div>
           <Button onClick={() => void run("start")} variant="secondary">

@@ -2451,6 +2451,11 @@ model Tenant {
   trainingReminders                      TrainingReminder[]
   certificationTypes                     CertificationType[]
   employeeCertifications                 EmployeeCertification[]
+  trainingQuizzes                        TrainingQuiz[]
+  trainingQuizQuestions                  TrainingQuizQuestion[]
+  trainingQuizOptions                    TrainingQuizOption[]
+  trainingQuizAttempts                   TrainingQuizAttempt[]
+  qualificationRequirements              QualificationRequirement[]
   certificationReminders                 CertificationReminder[]
 
   @@index([status])
@@ -5344,6 +5349,7 @@ model Employee {
   dailyUpdates                   DailyUpdate[]
   trainingAssignments            TrainingAssignment[]
   certifications                 EmployeeCertification[]
+  trainingQuizAttempts           TrainingQuizAttempt[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, employeeCode])
@@ -15874,22 +15880,23 @@ enum ContributionState {
 /// needs no Project. The SLA minutes are defaults stamped onto each item when it
 /// is queued.
 model WorkQueue {
-  id                   String     @id @default(uuid())
-  tenantId             String
+  id                        String                     @id @default(uuid())
+  tenantId                  String
   /// Stable lowercase key; what packages and integrations name.
-  key                  String
-  name                 String
-  description          String?
-  teamId               String?
-  businessUnitId       String?
-  responseSlaMinutes   Int?
-  resolutionSlaMinutes Int?
-  isActive             Boolean    @default(true)
-  createdById          String?
-  createdAt            DateTime   @default(now())
-  updatedAt            DateTime   @updatedAt
-  tenant               Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  items                WorkItem[]
+  key                       String
+  name                      String
+  description               String?
+  teamId                    String?
+  businessUnitId            String?
+  responseSlaMinutes        Int?
+  resolutionSlaMinutes      Int?
+  isActive                  Boolean                    @default(true)
+  createdById               String?
+  createdAt                 DateTime                   @default(now())
+  updatedAt                 DateTime                   @updatedAt
+  tenant                    Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items                     WorkItem[]
+  qualificationRequirements QualificationRequirement[]
 
   @@unique([tenantId, key])
   @@index([tenantId, isActive])
@@ -17511,6 +17518,7 @@ model TrainingCourse {
   publishedVersion   TrainingCourseVersion?   @relation("TrainingCoursePublished", fields: [publishedVersionId], references: [id], onDelete: SetNull)
   assignments        TrainingAssignment[]
   assignmentRules    TrainingAssignmentRule[]
+  quiz               TrainingQuiz?
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -17653,6 +17661,7 @@ model TrainingAssignment {
   rule                TrainingAssignmentRule?  @relation(fields: [ruleId], references: [id], onDelete: SetNull)
   progress            TrainingProgress[]
   reminders           TrainingReminder[]
+  quizAttempts        TrainingQuizAttempt[]
 
   @@unique([ruleId, employeeId])
   @@index([tenantId])
@@ -18111,4 +18120,109 @@ model ClearanceException {
   item       ClearanceItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+}
+
+/// WP-12.S5: the quiz of a course (one per course). Frozen once attempted; archive and replace.
+model TrainingQuiz {
+  id          String                 @id @default(uuid())
+  tenantId    String
+  courseId    String                 @unique
+  title       String
+  passPercent Int
+  maxAttempts Int?
+  isArchived  Boolean                @default(false)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course      TrainingCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions   TrainingQuizQuestion[]
+  attempts    TrainingQuizAttempt[]
+
+  @@index([tenantId])
+}
+
+model TrainingQuizQuestion {
+  id            String               @id @default(uuid())
+  tenantId      String
+  quizId        String
+  position      Int
+  prompt        String
+  points        Int                  @default(1)
+  allowMultiple Boolean              @default(false)
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quiz          TrainingQuiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options       TrainingQuizOption[]
+
+  @@unique([quizId, position])
+  @@index([tenantId])
+}
+
+model TrainingQuizOption {
+  id         String               @id @default(uuid())
+  tenantId   String
+  questionId String
+  position   Int
+  text       String
+  isCorrect  Boolean
+  tenant     Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  question   TrainingQuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, position])
+  @@index([tenantId])
+}
+
+/// One graded submission. `results` is [{questionId, optionIds, correct, awarded}]; it is
+/// history, never read back to a taker as the answer key.
+model TrainingQuizAttempt {
+  id           String             @id @default(uuid())
+  tenantId     String
+  quizId       String
+  assignmentId String
+  employeeId   String
+  attemptNo    Int
+  score        Int
+  maxScore     Int
+  percent      Int
+  passed       Boolean
+  results      Json
+  submittedAt  DateTime           @default(now())
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quiz         TrainingQuiz       @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  assignment   TrainingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  employee     Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, attemptNo])
+  @@index([tenantId])
+  @@index([tenantId, employeeId])
+  @@index([quizId])
+}
+
+enum QualificationSubjectKind {
+  CERTIFICATION_TYPE
+  TRAINING_COURSE
+}
+
+/// WP-12.S7: a queue's eligibility gate. While active, a person may be given work in the queue
+/// only when they hold a verified, unexpired certificate of the type, or have completed the
+/// course. `subjectId` names a CertificationType or TrainingCourse of the same tenant (checked
+/// by the service, one column serves both kinds).
+model QualificationRequirement {
+  id          String                   @id @default(uuid())
+  tenantId    String
+  queueId     String
+  subjectKind QualificationSubjectKind
+  subjectId   String
+  isActive    Boolean                  @default(true)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  tenant      Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  queue       WorkQueue                @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@unique([queueId, subjectKind, subjectId])
+  @@index([tenantId])
+  @@index([tenantId, queueId, isActive])
 }

@@ -146,6 +146,8 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   // `learning` key is a commercial (D04) decision, recorded as owner-gated.
   TrainingCoursesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   TrainingAssignmentsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  TrainingQuizzesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  QualificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   TrainingRulesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   CertificationTypesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   CertificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
