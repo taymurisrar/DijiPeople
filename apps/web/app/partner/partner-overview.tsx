@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/formatting-context";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -190,7 +191,7 @@ function Metric({
         {text}
       </span>
       <p className="mt-4 text-3xl font-semibold text-slate-950">
-        {value.toLocaleString()}{suffix}
+        {formatNumber(value)}{suffix}
       </p>
     </article>
   );

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { formatFixedNumber } from "@/lib/formatting-context";
 import { DataTable } from "@/app/components/data-table/data-table";
 import type { DataTableColumn } from "@/app/components/data-table/types";
 
@@ -25,7 +27,8 @@ export type PayrollPreviewEmployee = {
 };
 
 export function PayrollPreviewTable({ employees }: { employees: PayrollPreviewEmployee[] }) {
-  const money = (row: PayrollPreviewEmployee, value: number) => `${row.currencyCode} ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formattingContext = useFormattingContext();
+  const money = (row: PayrollPreviewEmployee, value: number) => `${row.currencyCode} ${formatFixedNumber(value, 2, formattingContext)}`;
   const columns: DataTableColumn<PayrollPreviewEmployee>[] = [
     { key: "employee", header: "Employee", sortable: true, searchable: true, sortAccessor: (row) => row.employee, searchAccessor: (row) => `${row.employee} ${row.employeeCode}`, render: (row) => <Link className="font-semibold text-accent hover:underline" href={`/employees/${row.employeeId}`}>{row.employee}<span className="block text-xs font-normal text-muted">{row.employeeCode}</span></Link> },
     { key: "department", header: "Department", sortable: true, filterable: true, searchable: true, sortAccessor: (row) => row.department, filterAccessor: (row) => row.department, searchAccessor: (row) => row.department, render: (row) => row.department },

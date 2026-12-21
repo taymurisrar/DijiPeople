@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import {
+  formatFixedNumber,
+  type ResolvedFormattingContext,
+} from "@/lib/formatting-context";
 
 type RuntimeRecord = Readonly<Record<string, unknown>>;
 
@@ -73,6 +78,7 @@ export function CompensationPackageAssignment({
   readonly currencyCode?: string;
   readonly payFrequency?: string;
 }) {
+  const formattingContext = useFormattingContext();
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [assignments, setAssignments] = useState<PackageAssignment[]>([]);
   const [employeeId, setEmployeeId] = useState("");
@@ -236,6 +242,7 @@ export function CompensationPackageAssignment({
                   {formatMoney(
                     assignment.grossAmount ?? assignment.baseAmount,
                     assignment.currencyCode || currencyCode,
+                    formattingContext,
                   )}
                 </td>
                 <td className="px-3 py-2">{friendlyEnum(assignment.status)}</td>
@@ -416,6 +423,7 @@ export function TaxCalculationPreview({
   readonly recordId?: string;
   readonly currencyCode?: string;
 }) {
+  const formattingContext = useFormattingContext();
   const [taxableIncome, setTaxableIncome] = useState("100000");
   const [result, setResult] = useState<TaxPreviewResponse | null>(null);
   const [error, setError] = useState("");
@@ -478,10 +486,10 @@ export function TaxCalculationPreview({
       {error ? <InlineMessage tone="error" message={error} /> : null}
       {result ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <PreviewValue label="Employee tax" value={formatMoney(result.employeeTax, currencyCode)} />
-          <PreviewValue label="Employer tax" value={formatMoney(result.employerTax, currencyCode)} />
-          <PreviewValue label="Base tax" value={formatMoney(result.baseTax, currencyCode)} />
-          <PreviewValue label="Marginal tax" value={formatMoney(result.marginalTax, currencyCode)} />
+          <PreviewValue label="Employee tax" value={formatMoney(result.employeeTax, currencyCode, formattingContext)} />
+          <PreviewValue label="Employer tax" value={formatMoney(result.employerTax, currencyCode, formattingContext)} />
+          <PreviewValue label="Base tax" value={formatMoney(result.baseTax, currencyCode, formattingContext)} />
+          <PreviewValue label="Marginal tax" value={formatMoney(result.marginalTax, currencyCode, formattingContext)} />
         </div>
       ) : null}
       {result?.warnings?.map((warning) => (
@@ -720,13 +728,14 @@ function friendlyEnum(value: unknown) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function formatMoney(value: unknown, currencyCode?: string) {
+function formatMoney(
+  value: unknown,
+  currencyCode: string | undefined,
+  context: ResolvedFormattingContext | null,
+) {
   const amount = Number(value ?? 0);
   if (!Number.isFinite(amount)) return "—";
-  return `${currencyCode || ""} ${amount.toLocaleString("en-US", {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  })}`.trim();
+  return `${currencyCode || ""} ${formatFixedNumber(amount, 2, context)}`.trim();
 }
 
 function accountLabel(account: PostingRuleSummary["debitAccount"]) {

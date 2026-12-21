@@ -1,6 +1,10 @@
 "use client";
 
-import { formatDateTime, formatTime } from "@/lib/formatting-context";
+import {
+  formatCalendarDate,
+  formatDateTime,
+  formatTime,
+} from "@/lib/formatting-context";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -202,7 +206,7 @@ export function TimesheetMONTHLYEditor({
   }
 
   async function saveWeek(week: DraftWeek) {
-    const clientError = validateWeek(week);
+    const clientError = validateWeek(week, formattingContext);
     if (clientError) {
       setError(clientError);
       return null;
@@ -577,8 +581,8 @@ export function TimesheetMONTHLYEditor({
               >
                 {lateOverrideWeeks.map((week) => (
                   <option key={week.id} value={week.id}>
-                    Week {week.weekNumber} · {shortDate(week.startDate)}–
-                    {shortDate(week.endDate)}
+                    Week {week.weekNumber} · {shortDate(week.startDate, formattingContext)}–
+                    {shortDate(week.endDate, formattingContext)}
                   </option>
                 ))}
               </select>
@@ -679,7 +683,7 @@ export function TimesheetMONTHLYEditor({
             </p>
             <h3 className="mt-1 text-xl font-semibold text-foreground">
               {timesheet.employee.fullName} ·{" "}
-              {monthLabel(timesheet.month, timesheet.year)}
+              {monthLabel(timesheet.month, timesheet.year, formattingContext)}
             </h3>
             <p className="mt-1 text-sm text-muted">
               Work schedule, holidays, approved leave, attendance variance,
@@ -741,8 +745,8 @@ export function TimesheetMONTHLYEditor({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold text-foreground">
-                    Week {week.weekNumber} · {shortDate(week.startDate)}–
-                    {shortDate(week.endDate)}
+                    Week {week.weekNumber} · {shortDate(week.startDate, formattingContext)}–
+                    {shortDate(week.endDate, formattingContext)}
                   </p>
                   <p className="mt-1 text-xs text-muted">
                     {week.enteredHours.toFixed(2)} /{" "}
@@ -1089,7 +1093,7 @@ function DayEditor({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-44">
           <p className="text-sm font-semibold text-foreground">
-            {day.dayOfWeek.slice(0, 3)} · {shortDate(day.date)}
+            {day.dayOfWeek.slice(0, 3)} · {shortDate(day.date, formattingContext)}
           </p>
           <p className="mt-1 text-xs text-muted">
             {friendly(day.dayType)}
@@ -1337,12 +1341,15 @@ function ApprovalProgress({ tracker }: { tracker: ApprovalTracker | null }) {
   );
 }
 
-function validateWeek(week: DraftWeek) {
+function validateWeek(
+  week: DraftWeek,
+  context: ReturnType<typeof useFormattingContext>,
+) {
   for (const day of week.days) {
     let total = 0;
     for (const entry of day.entries) {
       if (!entry.projectId)
-        return `${shortDate(day.date)}: select a project for every entry.`;
+        return `${shortDate(day.date, context)}: select a project for every entry.`;
       const hours = Number(entry.hours);
       if (
         !Number.isFinite(hours) ||
@@ -1350,10 +1357,10 @@ function validateWeek(week: DraftWeek) {
         hours > 24 ||
         Math.round(hours * 60) % 15 !== 0
       )
-        return `${shortDate(day.date)}: hours must be 0.25–24 in 15-minute increments.`;
+        return `${shortDate(day.date, context)}: hours must be 0.25–24 in 15-minute increments.`;
       total += hours;
     }
-    if (total > 24) return `${shortDate(day.date)} exceeds 24 hours.`;
+    if (total > 24) return `${shortDate(day.date, context)} exceeds 24 hours.`;
   }
   return null;
 }
@@ -1398,12 +1405,11 @@ function clientId() {
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random()}`;
 }
-function shortDate(value: string) {
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+function shortDate(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatCalendarDate(value, "short-day", context);
 }
 function attendanceTime(
   value: string | null | undefined,
@@ -1415,8 +1421,16 @@ function attendanceTime(
     ? "Not recorded"
     : formatTime(date, context);
 }
-function monthLabel(month: number, year: number) {
-  return `${new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })} ${year}`;
+function monthLabel(
+  month: number,
+  year: number,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatCalendarDate(
+    new Date(Date.UTC(year, month - 1, 1)),
+    "month-year",
+    context,
+  );
 }
 function friendly(value: string) {
   return value

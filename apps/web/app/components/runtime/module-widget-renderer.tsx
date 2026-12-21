@@ -45,7 +45,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/app/components/ui/form-control";
-import { formatDateTime } from "@/lib/formatting-context";
+import { formatDateTime, formatNumber } from "@/lib/formatting-context";
 import { canReadField } from "@/lib/runtime/security-runtime.resolver";
 import { Dialog, DialogCloseButton } from "@/app/components/ui/dialog";
 import {
@@ -1786,7 +1786,7 @@ function AgentLocationPanel({
         value={
           accuracyMeters === null
             ? "Not captured"
-            : `${Math.round(accuracyMeters).toLocaleString()} m${
+            : `${formatNumber(Math.round(accuracyMeters))} m${
                 isPrecise ? "" : " (not accepted)"
               }`
         }

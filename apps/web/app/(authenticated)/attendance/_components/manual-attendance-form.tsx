@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useSideToast } from "@/app/components/notifications";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { tenantToday } from "@/app/components/filters/period";
 import {
   AttendanceLocationOption,
   AttendanceMode,
@@ -16,9 +18,11 @@ type ManualAttendanceFormProps = {
   locations: AttendanceLocationOption[];
 };
 
-const initialForm = {
+// The date is supplied per render from the tenant's zone: a module-level
+// `new Date()` is frozen at import time and is the UTC date, not the tenant's.
+const buildInitialForm = (date: string) => ({
   employeeId: "",
-  date: new Date().toISOString().slice(0, 10),
+  date,
   checkInTime: "",
   checkOutTime: "",
   attendanceMode: "OFFICE" as AttendanceMode,
@@ -28,13 +32,17 @@ const initialForm = {
   checkOutNote: "",
   workSummary: "",
   adjustmentReason: "",
-};
+});
 
 export function ManualAttendanceForm({
   employees,
   locations,
 }: ManualAttendanceFormProps) {
   const router = useRouter();
+  const formattingContext = useFormattingContext();
+  const initialForm = buildInitialForm(
+    tenantToday({ timezone: formattingContext?.timezone }),
+  );
   const [form, setForm] = useState(initialForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

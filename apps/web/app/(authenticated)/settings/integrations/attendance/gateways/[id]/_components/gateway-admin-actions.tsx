@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { formatDate } from "@/lib/formatting-context";
 
 import { StatusPill } from "@/app/components/ui/status-pill";
 import { PairingCodeDialog } from "../../_components/pairing-code-dialog";
@@ -195,6 +197,7 @@ export function GatewayCredentialList({
     revokedAt: string | null;
   }>;
 }) {
+  const formattingContext = useFormattingContext();
   if (credentials.length === 0) {
     return (
       <p className="text-sm text-muted">
@@ -216,9 +219,9 @@ export function GatewayCredentialList({
             </p>
             <p className="mt-0.5 text-xs text-muted">
               {credential.label ?? "Credential"} · issued{" "}
-              {new Date(credential.createdAt).toLocaleDateString("en-GB", { timeZone: "UTC" })}
+              {formatDate(credential.createdAt, formattingContext)}
               {credential.lastUsedAt
-                ? ` · last used ${new Date(credential.lastUsedAt).toLocaleDateString("en-GB", { timeZone: "UTC" })}`
+                ? ` · last used ${formatDate(credential.lastUsedAt, formattingContext)}`
                 : " · never used"}
             </p>
           </div>

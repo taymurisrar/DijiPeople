@@ -13,6 +13,7 @@ import {
 } from "@/app/components/ui/form-control";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { tenantToday } from "@/app/components/filters/period";
 import { formatDate } from "@/lib/formatting-context";
 import {
   MAINTENANCE_TYPE_LABELS,
@@ -225,7 +226,7 @@ function PlanDialog({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tenantToday({ timezone: useFormattingContext()?.timezone });
   const [assets, setAssets] = useState<Array<{ value: string; label: string }> | null>(null);
   const [assetId, setAssetId] = useState("");
   const [type, setType] = useState<MaintenanceType>("PREVENTIVE");

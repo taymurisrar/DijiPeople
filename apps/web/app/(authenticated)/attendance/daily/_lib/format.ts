@@ -1,4 +1,8 @@
-import { formatTime as formatTenantTime } from "@/lib/formatting-context";
+import {
+  formatCalendarDate,
+  formatTime as formatTenantTime,
+  type ResolvedFormattingContext,
+} from "@/lib/formatting-context";
 /**
  * How a reconciled day is worded for a reader.
  *
@@ -92,25 +96,32 @@ export function formatWorkedMinutes(
   return reconciliationPending ? "—" : formatDuration(minutes);
 }
 
-export function formatClockTime(value: string | null): string {
+/**
+ * The context is a parameter, not read from the module default: the default is
+ * installed by an effect, so a render that relied on it produced one string on
+ * the server and another in the browser (BUG-4789).
+ */
+export function formatClockTime(
+  value: string | null,
+  context?: ResolvedFormattingContext | null,
+): string {
   if (!value) return "—";
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : formatTenantTime(parsed);
+    : formatTenantTime(parsed, context);
 }
 
-export function formatDayDate(dateKey: string): string {
+export function formatDayDate(
+  dateKey: string,
+  context?: ResolvedFormattingContext | null,
+): string {
   const parsed = new Date(`${dateKey}T00:00:00.000Z`);
+  // A day key is a calendar date, never a moment: the zone is pinned (UTC) by
+  // formatCalendarDate and only the wording follows the tenant locale.
   return Number.isNaN(parsed.getTime())
     ? dateKey
-    : // Pinned locale and zone: a day key is a calendar date, never a moment.
-      parsed.toLocaleDateString("en-US", {
-        day: "2-digit",
-        month: "short",
-        timeZone: "UTC",
-        weekday: "short",
-      });
+    : formatCalendarDate(parsed, "weekday-day", context);
 }
 
 /** YYYY-MM-DD, `days` from `dateKey`. Used for the default fortnight window. */

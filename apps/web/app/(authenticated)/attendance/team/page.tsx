@@ -8,6 +8,7 @@ import {
   shouldEnforceSelfScope,
 } from "../../_lib/business-unit-access";
 import { ROLE_KEYS } from "@/lib/security-keys";
+import { getServerTenantToday } from "../../_lib/tenant-formatting";
 import { EmployeeListResponse } from "../../employees/types";
 import { AttendanceEntriesTable } from "../_components/attendance-entries-table";
 import { AttendanceFilterBar } from "../_components/attendance-filter-bar";
@@ -70,12 +71,16 @@ export default async function TeamAttendancePage({
   const params = normalizeSearchParams(await searchParams);
   const view = parseAttendanceView(params.view);
   const queryString = buildAttendanceQueryString(params);
+  // The tenant's today, not the UTC date: for a UTC+3 tenant the UTC date is
+  // still yesterday until 03:00.
+  const summaryDate =
+    params.dateFrom || (await getServerTenantToday()).today;
 
   let attendance: AttendanceListResponse = emptyAttendanceResponse("team");
   let summary: AttendanceSummaryResponse = emptyAttendanceSummary(
     "team",
     view,
-    params.dateFrom || new Date().toISOString().slice(0, 10),
+    summaryDate,
   );
   let accessDenied = false;
 
@@ -85,9 +90,7 @@ export default async function TeamAttendancePage({
         `/attendance/team?${queryString || "pageSize=20"}`,
       ),
       apiRequestJson<AttendanceSummaryResponse>(
-        `/attendance/team/summary?view=${view}&date=${
-          params.dateFrom || new Date().toISOString().slice(0, 10)
-        }`,
+        `/attendance/team/summary?view=${view}&date=${summaryDate}`,
       ),
     ]);
   } catch (error) {

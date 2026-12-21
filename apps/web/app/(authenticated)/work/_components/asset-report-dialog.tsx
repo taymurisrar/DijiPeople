@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { tenantToday } from "@/app/components/filters/period";
 import { DateField, SelectField, TextAreaField } from "@/app/components/ui/form-control";
 import {
   REPORT_KIND_OPTIONS,
@@ -25,7 +27,7 @@ export function AssetReportDialog({
   onClose: () => void;
   onDone: () => Promise<void> | void;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = tenantToday({ timezone: useFormattingContext()?.timezone });
   const [kind, setKind] = useState<ReportKind>("DAMAGE");
   const [severity, setSeverity] = useState<ReportSeverity>("MEDIUM");
   const [occurredOn, setOccurredOn] = useState(today);
