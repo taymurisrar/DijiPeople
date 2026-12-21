@@ -4,11 +4,13 @@ import {
   buildAssignPayload,
   buildCompleteMaintenancePayload,
   buildCreateAssetPayload,
+  buildEditAssetPayload,
   buildReturnPayload,
   buildTransferPayload,
   buildPlanMaintenancePayload,
   buildReasonPayload,
   type AssetAssignment,
+  type WorkAsset,
 } from "./assets";
 
 describe("buildCreateAssetPayload", () => {
@@ -162,5 +164,68 @@ describe("holder guard on return and transfer", () => {
       expectedAssignmentId: "a-1",
     });
     expect(moved.ok && moved.body.expectedAssignmentId).toBe("a-1");
+  });
+});
+
+describe("buildEditAssetPayload", () => {
+  const before = {
+    id: "a1",
+    key: "P7",
+    name: "Press 7",
+    category: "Press",
+    locationId: "loc-1",
+    kind: "TOOL",
+    serialNumber: "SN-1",
+    condition: "GOOD",
+    purchaseDate: "2026-01-05T00:00:00.000Z",
+    warrantyExpiresOn: null,
+    purchaseCost: "1200.00",
+    currencyCode: "QAR",
+    supplier: "Acme",
+    version: 4,
+  } as unknown as WorkAsset;
+  const same = {
+    name: "Press 7",
+    category: "Press",
+    locationId: "loc-1",
+    kind: "TOOL",
+    serialNumber: "SN-1",
+    condition: "GOOD",
+    purchaseDate: "2026-01-05",
+    warrantyExpiresOn: "",
+    purchaseCost: "1200.00",
+    currencyCode: "QAR",
+    supplier: "Acme",
+  };
+
+  it("refuses an edit that changes nothing", () => {
+    expect(buildEditAssetPayload(before, same, true)).toEqual({ ok: false, message: "Nothing has changed." });
+  });
+
+  it("carries the shown version and only what changed", () => {
+    expect(buildEditAssetPayload(before, { ...same, name: "Press 8" }, true)).toEqual({
+      ok: true,
+      body: { expectedVersion: 4, name: "Press 8" },
+    });
+    expect(buildEditAssetPayload(before, { ...same, condition: "FAIR", warrantyExpiresOn: "2027-02-01" }, true)).toEqual({
+      ok: true,
+      body: { expectedVersion: 4, condition: "FAIR", warrantyExpiresOn: "2027-02-01T00:00:00.000Z" },
+    });
+  });
+
+  it("sends a cleared site as null and a new cost with its currency", () => {
+    expect(buildEditAssetPayload(before, { ...same, locationId: "" }, true)).toEqual({
+      ok: true,
+      body: { expectedVersion: 4, locationId: null },
+    });
+    expect(buildEditAssetPayload(before, { ...same, purchaseCost: "1500" }, true)).toEqual({
+      ok: true,
+      body: { expectedVersion: 4, purchaseCost: 1500, currencyCode: "QAR" },
+    });
+  });
+
+  it("never sends cost fields for someone who may not record them, and keeps the form rules", () => {
+    expect(buildEditAssetPayload(before, { ...same, purchaseCost: "1500", supplier: "X" }, false).ok).toBe(false);
+    expect(buildEditAssetPayload(before, { ...same, name: " " }, true).ok).toBe(false);
   });
 });

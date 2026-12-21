@@ -29,6 +29,7 @@ import {
   buildAssignPayload,
   buildCompleteMaintenancePayload,
   buildCreateAssetPayload,
+  buildEditAssetPayload,
   buildPlanMaintenancePayload,
   buildReasonPayload,
   maintenanceStatusTone,
@@ -46,7 +47,7 @@ export type NamedOption = { id: string; name: string };
 export type AssetPending =
   | { kind: "create" }
   | {
-      kind: "retire" | "assign" | "maintenance" | "return" | "transfer" | "history";
+      kind: "retire" | "assign" | "maintenance" | "return" | "transfer" | "history" | "edit";
       asset: WorkAsset;
     };
 
@@ -89,6 +90,16 @@ export function AssetDialogs({
     case "create":
       return (
         <CreateDialog
+          canEditCosts={canEditCosts}
+          locations={locations}
+          onClose={onClose}
+          onDone={done}
+        />
+      );
+    case "edit":
+      return (
+        <EditDialog
+          asset={pending.asset}
           canEditCosts={canEditCosts}
           locations={locations}
           onClose={onClose}
@@ -220,6 +231,100 @@ function CreateDialog({
       {canEditCosts ? (
         <>
           <TextField label="Purchase cost" onChange={setPurchaseCost} value={purchaseCost} />
+          <TextField label="Currency code" onChange={setCurrencyCode} value={currencyCode} />
+          <TextField label="Supplier" onChange={setSupplier} value={supplier} />
+        </>
+      ) : null}
+    </ActionDialog>
+  );
+}
+
+function EditDialog({
+  asset,
+  canEditCosts,
+  locations,
+  onClose,
+  onDone,
+}: {
+  asset: WorkAsset;
+  canEditCosts: boolean;
+  locations: NamedOption[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [name, setName] = useState(asset.name);
+  const [category, setCategory] = useState(asset.category ?? "");
+  const [locationId, setLocationId] = useState(asset.locationId ?? "");
+  const [kind, setKind] = useState<string>(asset.kind ?? "");
+  const [serialNumber, setSerialNumber] = useState(asset.serialNumber ?? "");
+  const [condition, setCondition] = useState<string>(asset.condition ?? "");
+  const [purchaseDate, setPurchaseDate] = useState((asset.purchaseDate ?? "").slice(0, 10));
+  const [warrantyExpiresOn, setWarrantyExpiresOn] = useState((asset.warrantyExpiresOn ?? "").slice(0, 10));
+  const [purchaseCost, setPurchaseCost] = useState(asset.purchaseCost ?? "");
+  const [currencyCode, setCurrencyCode] = useState(asset.currencyCode ?? "");
+  const [supplier, setSupplier] = useState(asset.supplier ?? "");
+  return (
+    <ActionDialog
+      confirmLabel="Save"
+      onClose={onClose}
+      onSubmit={async () => {
+        const problem = await send(
+          buildEditAssetPayload(
+            asset,
+            {
+              name,
+              category,
+              locationId,
+              kind,
+              serialNumber,
+              condition,
+              purchaseDate,
+              warrantyExpiresOn,
+              purchaseCost: String(purchaseCost ?? ""),
+              currencyCode,
+              supplier,
+            },
+            canEditCosts,
+          ),
+          (body) => workRequest("work-assets", `/${asset.id}`, { method: "PATCH", body }),
+        );
+        if (!problem) onDone();
+        return problem;
+      }}
+      title={`Edit: ${asset.name}`}
+    >
+      <TextField label="Name" onChange={setName} required value={name} />
+      <SelectField
+        label="Kind"
+        onChange={setKind}
+        options={[
+          { value: "", label: "Not classified" },
+          ...ASSET_KINDS.map((value) => ({ value, label: ASSET_KIND_LABELS[value] })),
+        ]}
+        value={kind}
+      />
+      <TextField label="Category" onChange={setCategory} value={category} />
+      <TextField label="Serial number" onChange={setSerialNumber} value={serialNumber} />
+      <SelectField
+        label="Condition"
+        onChange={setCondition}
+        options={[{ value: "", label: "Not recorded" }, ...CONDITION_OPTIONS]}
+        value={condition}
+      />
+      <SelectField
+        label="Site"
+        onChange={setLocationId}
+        options={[
+          { value: "", label: "No site" },
+          ...locations.map((l) => ({ value: l.id, label: l.name })),
+        ]}
+        value={locationId}
+      />
+      <DateField label="Purchase date" onChange={setPurchaseDate} value={purchaseDate} />
+      <DateField label="Warranty expires" onChange={setWarrantyExpiresOn} value={warrantyExpiresOn} />
+      {canEditCosts ? (
+        <>
+          <TextField label="Purchase cost" onChange={setPurchaseCost} value={String(purchaseCost ?? "")} />
           <TextField label="Currency code" onChange={setCurrencyCode} value={currencyCode} />
           <TextField label="Supplier" onChange={setSupplier} value={supplier} />
         </>
