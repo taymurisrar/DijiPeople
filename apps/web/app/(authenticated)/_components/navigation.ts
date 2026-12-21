@@ -145,14 +145,14 @@ export const dashboardNavItems: DashboardNavItem[] = [
       PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
     ],
   },
-  /* WP-38.S3 - the reusable asset register. Shares the work-downtime keys; plan-gated by `work-management`. */
+  /* WP-38.S3 / WP-14.S1 - the reusable asset register. Its own work-assets.read key; plan-gated by `work-management`. */
   {
     href: "/work/assets",
     label: "Assets",
     description: "The asset register: who has each asset, and its maintenance history.",
     hiddenForSelfService: true,
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
-    requiredAnyPermissions: [PERMISSION_KEYS.WORK_DOWNTIME_READ],
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
   },
   /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
   {

@@ -280,7 +280,10 @@ test.describe('Flow AB - work module journeys', () => {
 
     test('an employee has no register; a duplicate code and a client tenantId are refused', async () => {
       test.setTimeout(180_000);
-      expect((await ws.a.raw('employee', 'GET', '/api/work-assets')).status).toBe(403);
+      // WP-14.S1: an employee reads the register only as the assets they hold; the keeper routes stay shut.
+      const own = await ws.a.raw('employee', 'GET', '/api/work-assets');
+      expect(own.status).toBe(200);
+      expect(JSON.stringify(own.body ?? own)).not.toContain(ASSET_KEY);
       expect((await ws.a.raw('employee', 'POST', '/api/work-assets', { key: `X-${RUN}`, name: `Nope ${RUN}` })).status).toBe(403);
       const dup = await ws.a.raw('manager', 'POST', '/api/work-assets', { key: ASSET_KEY, name: `Twin ${RUN}` });
       expect(dup.status).toBeGreaterThanOrEqual(400);

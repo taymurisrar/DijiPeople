@@ -208,6 +208,14 @@ export const PERMISSION_KEYS = {
   // An employee reports their OWN downtime; it waits for review and counts for nothing until a
   // reviewer who is not named on it confirms it.
   WORK_DOWNTIME_REPORT: 'work-downtime.report',
+  // DP-MASTER WP-14.S1: the equipment register. READ lists it (an employee: only what they
+  // hold), MANAGE keeps it, ASSIGN issues, returns and transfers. The cost pair is the
+  // financial view of the same rows.
+  WORK_ASSETS_READ: 'work-assets.read',
+  WORK_ASSETS_MANAGE: 'work-assets.manage',
+  WORK_ASSETS_ASSIGN: 'work-assets.assign',
+  WORK_ASSET_COSTS_READ: 'work-asset-costs.read',
+  WORK_ASSET_COSTS_WRITE: 'work-asset-costs.write',
   // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
   // work, so it is not an ordinary work-items.write act; reading follows each
   // reader's employee access level.
@@ -2018,6 +2026,35 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage work downtime',
     description:
       'Record, close and void equipment and asset downtime events, and review their cause.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_READ,
+    name: 'Read the asset register',
+    description:
+      'See company equipment and who holds it; an employee sees only what they hold.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_MANAGE,
+    name: 'Manage the asset register',
+    description:
+      'Add, edit and retire assets and keep their maintenance records.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_ASSIGN,
+    name: 'Issue, return and transfer assets',
+    description:
+      'Hand equipment to a person, team or site, take it back and move it on.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSET_COSTS_READ,
+    name: 'Read asset purchase cost',
+    description: 'See what an asset cost, its currency and its supplier.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSET_COSTS_WRITE,
+    name: 'Record asset purchase cost',
+    description:
+      'Enter or correct the purchase cost, currency and supplier of an asset.',
   },
   {
     key: PERMISSION_KEYS.WORK_DOWNTIME_REPORT,

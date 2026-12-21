@@ -16138,6 +16138,37 @@ enum WorkAssetAssigneeKind {
   LOCATION
 }
 
+/// WP-14.S1: what a register entry is. Null on an operational (downtime) asset that was
+/// registered before workforce equipment existed; one register, not two models.
+enum WorkAssetKind {
+  OPERATIONAL_EQUIPMENT
+  LAPTOP
+  MOBILE_DEVICE
+  PERIPHERAL
+  VEHICLE
+  TOOL
+  UNIFORM_PPE
+  ACCESS_CARD
+  OTHER
+}
+
+/// Physical condition, recorded at issue, at return and when an asset is inspected.
+enum WorkAssetCondition {
+  NEW
+  GOOD
+  FAIR
+  POOR
+  DAMAGED
+}
+
+/// Why an assignment closed. Null while open and on rows closed before WP-14.S1.
+enum WorkAssetAssignmentEnd {
+  RETURNED
+  TRANSFERRED
+  RETIRED
+  ENDED
+}
+
 enum WorkAssetMaintenanceType {
   PREVENTIVE
   CORRECTIVE
@@ -16158,61 +16189,90 @@ enum WorkAssetMaintenanceStatus {
 /// The site, owner and team are plain ids checked by the service, as WorkDowntimeEvent
 /// does for its schedule, so the register adds no relation to the large Employee model.
 model WorkAsset {
-  id              String                 @id @default(uuid())
-  tenantId        String
+  id                String                 @id @default(uuid())
+  tenantId          String
   /// Stable per-tenant code. Unique with the tenant, never reused (assets are retired).
-  key             String
-  name            String
+  key               String
+  name              String
   /// A free tag, not an enum: tenants name their own categories.
-  category        String?
-  description     String?
-  status          WorkAssetStatus        @default(ACTIVE)
+  category          String?
+  description       String?
+  status            WorkAssetStatus        @default(ACTIVE)
   /// Location (work site) the asset normally sits at.
-  locationId      String?
-  ownerEmployeeId String?
-  retiredAt       DateTime?
-  retiredById     String?
-  retireReason    String?
+  locationId        String?
+  ownerEmployeeId   String?
+  retiredAt         DateTime?
+  retiredById       String?
+  retireReason      String?
+  /// WP-14.S1 workforce equipment. All optional so a downtime-only asset is unchanged.
+  kind              WorkAssetKind?
+  serialNumber      String?
+  condition         WorkAssetCondition?
+  purchaseDate      DateTime?
+  /// Cost fields are returned only to a caller holding work-asset-costs.read.
+  purchaseCost      Decimal?               @db.Decimal(14, 2)
+  currencyCode      String?
+  supplier          String?
+  warrantyExpiresOn DateTime?
   /// Compare-and-set counter for editing and retiring.
-  version         Int                    @default(0)
-  createdById     String?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
-  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  assignments     WorkAssetAssignment[]
-  maintenance     WorkAssetMaintenance[]
-  downtimeEvents  WorkDowntimeEvent[]
-  incidents       WorkIncident[]
+  version           Int                    @default(0)
+  createdById       String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignments       WorkAssetAssignment[]
+  maintenance       WorkAssetMaintenance[]
+  downtimeEvents    WorkDowntimeEvent[]
+  incidents         WorkIncident[]
 
   @@unique([tenantId, key])
+  @@unique([tenantId, serialNumber])
   @@index([tenantId])
   @@index([tenantId, status])
   @@index([tenantId, locationId])
+  @@index([tenantId, kind])
 }
 
 /// Who or where an asset is assigned over a period. At most ONE open assignment
 /// (endsAt null) per asset, enforced by a partial unique index in the migration, which
 /// Prisma cannot express; the service maps the violation to 409.
 model WorkAssetAssignment {
-  id           String                @id @default(uuid())
-  tenantId     String
-  assetId      String
-  assigneeKind WorkAssetAssigneeKind
+  id                  String                  @id @default(uuid())
+  tenantId            String
+  assetId             String
+  assigneeKind        WorkAssetAssigneeKind
   /// Employee, Team or Location id, matching assigneeKind (validated by the service).
-  assigneeId   String
-  startsAt     DateTime
+  assigneeId          String
+  startsAt            DateTime
   /// Null while the assignment is open.
-  endsAt       DateTime?
-  note         String?
-  assignedById String?
-  endedById    String?
-  createdAt    DateTime              @default(now())
-  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  asset        WorkAsset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  endsAt              DateTime?
+  note                String?
+  assignedById        String?
+  endedById           String?
+  /// WP-14.S1 issue, return and transfer. The row is the append-only history.
+  issuedCondition     WorkAssetCondition?
+  returnedCondition   WorkAssetCondition?
+  returnNote          String?
+  endReason           WorkAssetAssignmentEnd?
+  /// The assignment this one replaced when the asset was transferred.
+  transferFromId      String?
+  /// The holder confirms receipt (WP-14.S2); stamped once.
+  acknowledgedAt      DateTime?
+  acknowledgedById    String?
+  /// The holder asks for it to be collected (WP-14.S2); cleared by the return.
+  returnRequestedAt   DateTime?
+  returnRequestedById String?
+  returnRequestNote   String?
+  createdAt           DateTime                @default(now())
+  tenant              Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset               WorkAsset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  transferFrom        WorkAssetAssignment?    @relation("WorkAssetTransfer", fields: [transferFromId], references: [id], onDelete: SetNull)
+  transferredTo       WorkAssetAssignment[]   @relation("WorkAssetTransfer")
 
   @@index([tenantId])
   @@index([tenantId, assetId, startsAt])
   @@index([tenantId, assigneeKind, assigneeId])
+  @@index([transferFromId])
 }
 
 /// Planned and performed maintenance on an asset. Never deleted: a completed record is

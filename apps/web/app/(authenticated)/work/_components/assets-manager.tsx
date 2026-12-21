@@ -10,6 +10,8 @@ import { StatusPill } from "@/app/components/ui/status-pill";
 import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import { formatDate } from "@/lib/formatting-context";
 import {
+  ASSET_CONDITION_LABELS,
+  ASSET_KIND_LABELS,
   ASSET_STATUSES,
   assetStatusTone,
   assigneeLabel,
@@ -35,12 +37,16 @@ const STATUS_OPTIONS = [
  * allowed. Assets are retired, never deleted.
  */
 export function AssetsManager({
+  canAssign,
+  canEditCosts,
   canManage,
   initialPage,
   locations,
   people,
   teams,
 }: {
+  canAssign: boolean;
+  canEditCosts: boolean;
   canManage: boolean;
   initialPage: AssetPage;
   locations: NamedOption[];
@@ -96,18 +102,30 @@ export function AssetsManager({
       header: "Asset",
       sortable: true,
       sortAccessor: (row) => row.key,
-      searchAccessor: (row) => `${row.key} ${row.name} ${row.category ?? ""}`,
+      searchAccessor: (row) =>
+        `${row.key} ${row.name} ${row.category ?? ""} ${row.serialNumber ?? ""}`,
       render: (row) => (
         <div className="grid gap-1">
           <span className="font-medium text-foreground">{row.name}</span>
-          <span className="text-xs text-muted">{row.key}</span>
+          <span className="text-xs text-muted">
+            {row.serialNumber ? `${row.key} / ${row.serialNumber}` : row.key}
+          </span>
         </div>
       ),
     },
     {
       key: "category",
-      header: "Category",
-      render: (row) => row.category ?? <span className="text-muted">None</span>,
+      header: "Kind",
+      render: (row) => (
+        <div className="grid gap-1 text-sm">
+          <span>
+            {row.kind ? ASSET_KIND_LABELS[row.kind] : (row.category ?? <span className="text-muted">None</span>)}
+          </span>
+          {row.condition ? (
+            <span className="text-xs text-muted">{ASSET_CONDITION_LABELS[row.condition]}</span>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: "site",
@@ -149,9 +167,36 @@ export function AssetsManager({
           >
             Maintenance
           </Button>
-          {canManage && row.status === "ACTIVE" ? (
-            <>
-              {row.currentAssignment ? (
+          <Button
+            aria-label={`History: ${row.name}`}
+            disabled={loading}
+            onClick={() => setPending({ kind: "history", asset: row })}
+            size="xs"
+            variant="outline"
+          >
+            History
+          </Button>
+          {canAssign && row.status === "ACTIVE" ? (
+            row.currentAssignment ? (
+              <>
+                <Button
+                  aria-label={`Return asset: ${row.name}`}
+                  disabled={loading}
+                  onClick={() => setPending({ kind: "return", asset: row })}
+                  size="xs"
+                  variant="primary"
+                >
+                  Return
+                </Button>
+                <Button
+                  aria-label={`Transfer asset: ${row.name}`}
+                  disabled={loading}
+                  onClick={() => setPending({ kind: "transfer", asset: row })}
+                  size="xs"
+                  variant="outline"
+                >
+                  Transfer
+                </Button>
                 <Button
                   aria-label={`End assignment: ${row.name}`}
                   disabled={loading}
@@ -161,17 +206,21 @@ export function AssetsManager({
                 >
                   Release
                 </Button>
-              ) : (
-                <Button
-                  aria-label={`Assign asset: ${row.name}`}
-                  disabled={loading}
-                  onClick={() => setPending({ kind: "assign", asset: row })}
-                  size="xs"
-                  variant="primary"
-                >
-                  Assign
-                </Button>
-              )}
+              </>
+            ) : (
+              <Button
+                aria-label={`Assign asset: ${row.name}`}
+                disabled={loading}
+                onClick={() => setPending({ kind: "assign", asset: row })}
+                size="xs"
+                variant="primary"
+              >
+                Assign
+              </Button>
+            )
+          ) : null}
+          {canManage && row.status === "ACTIVE" ? (
+            <>
               <Button
                 aria-label={`Retire asset: ${row.name}`}
                 disabled={loading}
@@ -248,6 +297,8 @@ export function AssetsManager({
       </div>
 
       <AssetDialogs
+        canAssign={canAssign}
+        canEditCosts={canEditCosts}
         canManage={canManage}
         locations={locations}
         onClose={() => setPending(null)}

@@ -54,7 +54,13 @@ describeWithDatabase()('Asset register (e2e)', () => {
     return body ? req.send(body) : req;
   };
   const workKeys = ['work-items.read', 'work-items.write'];
-  const downtimeKeys = ['work-downtime.read', 'work-downtime.manage'];
+  const downtimeKeys = [
+    'work-downtime.read',
+    'work-downtime.manage',
+    'work-assets.read',
+    'work-assets.manage',
+    'work-assets.assign',
+  ];
   const rw = [SecurityPrivilege.READ, SecurityPrivilege.WRITE];
   const at = (day: string, hhmm: string) => `${day}T${hhmm}:00.000Z`;
   const PERIOD = `from=${at('2026-03-02', '00:00')}&to=${at('2026-03-09', '00:00')}`;
@@ -83,15 +89,28 @@ describeWithDatabase()('Asset register (e2e)', () => {
         select: { id: true },
       });
       await prisma.rolePrivilege.createMany({
-        data: [SecurityPrivilege.READ, SecurityPrivilege.MANAGE].map(
-          (privilege) => ({
+        data: [
+          ...[SecurityPrivilege.READ, SecurityPrivilege.MANAGE].map(
+            (privilege) => ({
+              tenantId: forTenant,
+              roleId: role.id,
+              entityKey: ENTITY_KEYS.WORK_DOWNTIME,
+              privilege,
+              accessLevel: level,
+            }),
+          ),
+          ...[
+            SecurityPrivilege.READ,
+            SecurityPrivilege.MANAGE,
+            SecurityPrivilege.ASSIGN,
+          ].map((privilege) => ({
             tenantId: forTenant,
             roleId: role.id,
-            entityKey: ENTITY_KEYS.WORK_DOWNTIME,
+            entityKey: ENTITY_KEYS.WORK_ASSETS,
             privilege,
             accessLevel: level,
-          }),
-        ),
+          })),
+        ],
       });
     }
     return made.actor;

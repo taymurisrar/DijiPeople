@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 574** · automated: 482 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 575** · automated: 483 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -586,5 +586,6 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-WORK-013](../../../docs/qa/scenarios/QA-WORK-013-blocker-routing-offers-each-role-only-the-teams-in-its-reach.md) | Blocker routing offers each role only the teams in its reach and only the actions the server allows | work-management | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-aa-downtime-routing-planning-quality.spec.ts` | BUG-4786 | REG-750 |
 | [QA-WORK-014](../../../docs/qa/scenarios/QA-WORK-014-operations-alerts-follow-the-tenant-thresholds-and-the-tenan.md) | Operations alerts follow the tenant thresholds and the tenant wall-clock day window | work-management | API | MEDIUM | AUTOMATED | `services/api/test/work-operations.e2e-spec.ts` | BUG-4800 | REG-752 |
 | [QA-WORK-015](../../../docs/qa/scenarios/QA-WORK-015-operations-alert-thresholds-are-edited-bounded-audited-and-r.md) | Operations alert thresholds are edited, bounded, audited and resettable on their own settings screen | work-management | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-af-labels-and-operations-thresholds.spec.ts` | — | — |
+| [QA-WORK-016](../../../docs/qa/scenarios/QA-WORK-016-workforce-equipment-on-the-one-asset-register-issue-transfer.md) | Workforce equipment on the one asset register: issue, transfer and return keep an append-only history, cost is a separate financial privilege, an employee sees only what they hold, and everything is tenant-scoped | work-management | E2E | HIGH | AUTOMATED | `services/api/test/work-asset-equipment.e2e-spec.ts` | — | — |
 | [QA-WORKFLOW-001](../../../docs/qa/scenarios/QA-WORKFLOW-001-workflow-run-history-renders-for-a-workflow-that-has-runs-se.md) | Workflow run history renders for a workflow that has runs (server component boundary) | approvals | BROWSER_E2E | HIGH | PARTIAL | `apps/web/app/(authenticated)/settings/approvals/_components/workflow-run-history.spec.ts` | BUG-4775 | REG-731 |
 | [QA-WORKFLOW-002](../../../docs/qa/scenarios/QA-WORKFLOW-002-workflow-event-commits-or-rolls-back-with-the-producer-trans.md) | Workflow event commits or rolls back with the producer transaction | outbox | INTEGRATION | MEDIUM | AUTOMATED | `services/api/test/workflow-transactional-enqueue.e2e-spec.ts` | BUG-4783 | REG-741 |
