@@ -530,6 +530,20 @@ export const ERROR_CATALOG = {
     'warning',
     'database',
   ),
+  TRAINING_QUIZ_REQUIRED: entry(
+    409,
+    'Quiz required',
+    'Pass the course quiz before submitting this training assignment.',
+    'warning',
+    'validation',
+  ),
+  QUALIFICATION_REQUIRED: entry(
+    409,
+    'Qualification required',
+    'The worker does not hold every qualification this queue requires.',
+    'warning',
+    'validation',
+  ),
   DATABASE_CONSTRAINT_FAILED: entry(
     409,
     'Database constraint failed',

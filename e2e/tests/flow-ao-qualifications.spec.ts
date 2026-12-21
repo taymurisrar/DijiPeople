@@ -234,6 +234,7 @@ test.describe('Flow AO - qualification gate', () => {
     await expect(page.getByRole('button', { name: /Add requirement|Archive|Restore/ })).toHaveCount(0);
     const refused = await giveWork('Pallet');
     expect(refused.status).toBe(409);
+    expect(refused.body.errorCode).toBe('QUALIFICATION_REQUIRED');
     expect(String(refused.body.message)).toContain(`${TYPE} (not held)`);
     expect(String(refused.body.message)).toContain(`${COURSE} (not held)`);
     noConsoleProblems('qualification employee view');
