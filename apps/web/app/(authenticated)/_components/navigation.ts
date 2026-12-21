@@ -187,6 +187,22 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
     requiredAnyPermissions: [PERMISSION_KEYS.CLEARANCE_READ],
   },
+  /* WP-14.S5 - loss and damage reports, and recurring maintenance plans for the equipment register. */
+  {
+    href: "/work/asset-reports",
+    label: "Asset reports",
+    description: "Equipment reported lost or damaged, and what became of it.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_READ],
+  },
+  {
+    href: "/work/asset-schedules",
+    label: "Maintenance plans",
+    description: "Recurring maintenance for equipment, planned ahead with reminders.",
+    hiddenForSelfService: true,
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.WORK_ASSETS_MANAGE],
+  },
   /* WP-37.S1 - quality review of sampled work. Its own work-quality.read key; plan-gated by `work-management`. */
   {
     href: "/work/quality",

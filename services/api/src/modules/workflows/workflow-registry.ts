@@ -301,8 +301,28 @@ export const WORKFLOW_EVENTS = {
     moduleKey: 'work',
     entityType: 'clearanceCase',
     status: 'WIRED',
-    producer:
-      'services/api/src/modules/work-items/clearance.service.ts',
+    producer: 'services/api/src/modules/work-items/clearance.service.ts',
+  },
+  WORK_ASSET_WARRANTY_EXPIRING: {
+    eventKey: 'work.asset.warranty.expiring',
+    moduleKey: 'work',
+    entityType: 'workAsset',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/work-asset-care.service.ts',
+  },
+  WORK_ASSET_MAINTENANCE_DUE: {
+    eventKey: 'work.asset.maintenance.due',
+    moduleKey: 'work',
+    entityType: 'workAssetMaintenance',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/work-asset-care.service.ts',
+  },
+  WORK_ASSET_REPORT_FILED: {
+    eventKey: 'work.asset.report.filed',
+    moduleKey: 'work',
+    entityType: 'workAssetReport',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/work-items/work-asset-care.service.ts',
   },
   WORK_ASSET_RETURN_REQUESTED: {
     eventKey: 'work.asset.return.requested',

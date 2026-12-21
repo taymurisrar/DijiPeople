@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 578** · automated: 486 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 579** · automated: 487 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -590,5 +590,6 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-WORK-017](../../../docs/qa/scenarios/QA-WORK-017-a-holder-confirms-receiving-an-asset-once-and-asks-for-its-r.md) | A holder confirms receiving an asset once and asks for its return once, the keepers are notified, unconfirmed assets surface by age, and a holder reaches only their own assignment | work-management | E2E | HIGH | AUTOMATED | `services/api/test/work-asset-holder.e2e-spec.ts` | — | — |
 | [QA-WORK-018](../../../docs/qa/scenarios/QA-WORK-018-access-requests-move-through-approval-and-manual-confirmatio.md) | Access requests move through approval and manual-confirmation provisioning with separation of duties: the resource owner decides, a named provisioner confirms, nothing is inferred, and every step is an immutable event | work-management | E2E | HIGH | AUTOMATED | `services/api/test/access-requests.e2e-spec.ts` | — | — |
 | [QA-WORK-019](../../../docs/qa/scenarios/QA-WORK-019-clearance-of-equipment-and-access-when-someone-leaves-or-mov.md) | Clearance lists what a leaver or mover still holds and can reach, each item clears only when its source says so, a waiver is HR-only with a reason, and the case completes once | work-management | E2E | HIGH | AUTOMATED | `services/api/test/clearance.e2e-spec.ts` | — | — |
+| [QA-WORK-020](../../../docs/qa/scenarios/QA-WORK-020-equipment-care.md) | Recurring maintenance plans each due date once, warranty and maintenance reminders are sent once to the people who keep the asset, and loss or damage reports route to the keepers and raise an incident when serious without ever touching pay | work-management | E2E | HIGH | AUTOMATED | `services/api/test/work-asset-care.e2e-spec.ts` | — | — |
 | [QA-WORKFLOW-001](../../../docs/qa/scenarios/QA-WORKFLOW-001-workflow-run-history-renders-for-a-workflow-that-has-runs-se.md) | Workflow run history renders for a workflow that has runs (server component boundary) | approvals | BROWSER_E2E | HIGH | PARTIAL | `apps/web/app/(authenticated)/settings/approvals/_components/workflow-run-history.spec.ts` | BUG-4775 | REG-731 |
 | [QA-WORKFLOW-002](../../../docs/qa/scenarios/QA-WORKFLOW-002-workflow-event-commits-or-rolls-back-with-the-producer-trans.md) | Workflow event commits or rolls back with the producer transaction | outbox | INTEGRATION | MEDIUM | AUTOMATED | `services/api/test/workflow-transactional-enqueue.e2e-spec.ts` | BUG-4783 | REG-741 |

@@ -1165,6 +1165,15 @@
       "classifiedBy": "DP-MASTER WP-14.S4 clearance"
     },
     {
+      "controller": "services/api/src/modules/work-items/work-asset-care.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A maintenance plan is switched off and a loss or damage report is closed with an outcome; neither is deleted, because planned maintenance, incidents and the audit trail point at them (WP-14.S5 equipment care)."
+      },
+      "classifiedBy": "DP-MASTER WP-14.S5 equipment care"
+    },
+    {
       "controller": "services/api/src/modules/work-items/work-downtime.controller.ts",
       "type": "action",
       "requires": [],

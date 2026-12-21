@@ -387,6 +387,33 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'work.asset.warranty.expiring',
+    name: 'Asset warranty expiring',
+    description:
+      'Sent once to the asset owner and the register keepers when an asset warranty is about to end.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.maintenance.due',
+    name: 'Asset maintenance due',
+    description:
+      'Sent once to the asset owner and the register keepers when scheduled maintenance is coming due.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.report.filed',
+    name: 'Asset loss or damage reported',
+    description:
+      'Sent to the asset owner and the register keepers when a holder or keeper reports an asset lost or damaged.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'recruitment.application.stage.changed',
     name: 'Recruitment application stage changed',
     description:

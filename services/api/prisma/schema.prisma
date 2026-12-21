@@ -2141,6 +2141,9 @@ model Tenant {
   clearanceCases                         ClearanceCase[]
   clearanceItems                         ClearanceItem[]
   clearanceExceptions                    ClearanceException[]
+  workAssetSchedules                     WorkAssetMaintenanceSchedule[]
+  workAssetReminders                     WorkAssetReminder[]
+  workAssetReports                       WorkAssetReport[]
   workBlockerReroutes                    WorkBlockerReroute[]
   workQualityRubrics                     WorkQualityRubric[]
   workQualityRubricVersions              WorkQualityRubricVersion[]
@@ -16195,7 +16198,7 @@ enum WorkAssetMaintenanceStatus {
 /// The site, owner and team are plain ids checked by the service, as WorkDowntimeEvent
 /// does for its schedule, so the register adds no relation to the large Employee model.
 model WorkAsset {
-  id                String                 @id @default(uuid())
+  id                String                         @id @default(uuid())
   tenantId          String
   /// Stable per-tenant code. Unique with the tenant, never reused (assets are retired).
   key               String
@@ -16203,7 +16206,7 @@ model WorkAsset {
   /// A free tag, not an enum: tenants name their own categories.
   category          String?
   description       String?
-  status            WorkAssetStatus        @default(ACTIVE)
+  status            WorkAssetStatus                @default(ACTIVE)
   /// Location (work site) the asset normally sits at.
   locationId        String?
   ownerEmployeeId   String?
@@ -16216,18 +16219,21 @@ model WorkAsset {
   condition         WorkAssetCondition?
   purchaseDate      DateTime?
   /// Cost fields are returned only to a caller holding work-asset-costs.read.
-  purchaseCost      Decimal?               @db.Decimal(14, 2)
+  purchaseCost      Decimal?                       @db.Decimal(14, 2)
   currencyCode      String?
   supplier          String?
   warrantyExpiresOn DateTime?
   /// Compare-and-set counter for editing and retiring.
-  version           Int                    @default(0)
+  version           Int                            @default(0)
   createdById       String?
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
-  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt         DateTime                       @default(now())
+  updatedAt         DateTime                       @updatedAt
+  tenant            Tenant                         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   assignments       WorkAssetAssignment[]
   maintenance       WorkAssetMaintenance[]
+  schedules         WorkAssetMaintenanceSchedule[]
+  reminders         WorkAssetReminder[]
+  reports           WorkAssetReport[]
   downtimeEvents    WorkDowntimeEvent[]
   incidents         WorkIncident[]
 
@@ -16283,30 +16289,131 @@ model WorkAssetAssignment {
 
 /// Planned and performed maintenance on an asset. Never deleted: a completed record is
 /// immutable and an error is voided with a reason.
+enum WorkAssetReminderKind {
+  WARRANTY_EXPIRING
+  MAINTENANCE_DUE
+}
+
+enum WorkAssetReportKind {
+  LOSS
+  DAMAGE
+}
+
+enum WorkAssetReportStatus {
+  OPEN
+  CLOSED
+}
+
+enum WorkAssetReportOutcome {
+  REPAIRED
+  RECOVERED
+  REPLACED
+  WRITTEN_OFF
+  NO_ACTION
+}
+
+/// A recurring maintenance plan for one asset (DP-MASTER WP-14.S5). Planning creates ordinary
+/// WorkAssetMaintenance rows; a completed one stays immutable. Never deleted: deactivated.
+model WorkAssetMaintenanceSchedule {
+  id           String                   @id @default(uuid())
+  tenantId     String
+  assetId      String
+  type         WorkAssetMaintenanceType
+  title        String
+  intervalDays Int
+  /// The next date maintenance is due; advanced by the interval each time one is planned.
+  nextDueOn    DateTime                 @db.Date
+  /// How many days before the due date the work is planned and the owner is told.
+  leadDays     Int                      @default(7)
+  isActive     Boolean                  @default(true)
+  version      Int                      @default(0)
+  createdById  String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  tenant       Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset        WorkAsset                @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  planned      WorkAssetMaintenance[]
+
+  @@index([tenantId])
+  @@index([tenantId, assetId])
+  @@index([tenantId, isActive, nextDueOn])
+}
+
+/// A reminder already sent, so it is sent once however often the pass runs.
+model WorkAssetReminder {
+  id         String                @id @default(uuid())
+  tenantId   String
+  assetId    String
+  kind       WorkAssetReminderKind
+  /// The date being reminded about (the warranty end or the maintenance due date).
+  dueOn      DateTime              @db.Date
+  notifiedAt DateTime              @default(now())
+  tenant     Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset      WorkAsset             @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, assetId, kind, dueOn])
+  @@index([tenantId])
+}
+
+/// A loss or damage report on an asset. It records and routes; it never deducts pay.
+model WorkAssetReport {
+  id                   String                  @id @default(uuid())
+  tenantId             String
+  assetId              String
+  kind                 WorkAssetReportKind
+  severity             WorkIncidentSeverity
+  description          String
+  occurredOn           DateTime                @db.Date
+  reportedByEmployeeId String
+  /// Who held the asset when it was reported, if anyone.
+  holderEmployeeId     String?
+  status               WorkAssetReportStatus   @default(OPEN)
+  outcome              WorkAssetReportOutcome?
+  closureNote          String?
+  closedAt             DateTime?
+  closedById           String?
+  /// Raised when the severity warrants an investigation (HIGH or CRITICAL).
+  incidentId           String?
+  version              Int                     @default(0)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  tenant               Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset                WorkAsset               @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  incident             WorkIncident?           @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, assetId])
+  @@index([tenantId, status])
+}
+
 model WorkAssetMaintenance {
-  id                    String                     @id @default(uuid())
+  id                    String                        @id @default(uuid())
   tenantId              String
   assetId               String
   type                  WorkAssetMaintenanceType
-  status                WorkAssetMaintenanceStatus @default(PLANNED)
+  status                WorkAssetMaintenanceStatus    @default(PLANNED)
   plannedFor            DateTime?
   performedAt           DateTime?
   performedByEmployeeId String?
   notes                 String?
   /// The outage this maintenance followed or caused, when there was one.
   downtimeEventId       String?
+  /// The recurring schedule that planned this one (WP-14.S5). Unique with plannedFor so a schedule never plans the same date twice.
+  scheduleId            String?
   completedById         String?
   voidedAt              DateTime?
   voidedById            String?
   voidReason            String?
-  version               Int                        @default(0)
+  version               Int                           @default(0)
   createdById           String?
-  createdAt             DateTime                   @default(now())
-  updatedAt             DateTime                   @updatedAt
-  tenant                Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  asset                 WorkAsset                  @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  downtimeEvent         WorkDowntimeEvent?         @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+  tenant                Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  asset                 WorkAsset                     @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  downtimeEvent         WorkDowntimeEvent?            @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  schedule              WorkAssetMaintenanceSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
 
+  @@unique([scheduleId, plannedFor])
   @@index([tenantId])
   @@index([tenantId, assetId, status])
   @@index([tenantId, status, plannedFor])
@@ -16557,6 +16664,7 @@ model WorkIncident {
   workItem                 WorkItem?             @relation(fields: [workItemId], references: [id], onDelete: SetNull)
   asset                    WorkAsset?            @relation(fields: [assetId], references: [id], onDelete: SetNull)
   downtimeEvent            WorkDowntimeEvent?    @relation(fields: [downtimeEventId], references: [id], onDelete: SetNull)
+  assetReports             WorkAssetReport[]
   actions                  WorkIncidentAction[]
   feedback                 WorkServiceFeedback[]
 

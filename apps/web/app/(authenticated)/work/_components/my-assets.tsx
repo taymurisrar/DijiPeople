@@ -25,6 +25,7 @@ import {
 } from "../_lib/my-assets";
 import { workRequest } from "../_lib/work-client";
 import { ActionDialog, send } from "./blocker-dialogs";
+import { AssetReportDialog } from "./asset-report-dialog";
 
 /**
  * The equipment the signed-in person holds. They confirm receiving it and ask for it to be
@@ -44,6 +45,7 @@ export function MyAssets({
   const [error, setError] = useState<string | null>(null);
   const [returning, setReturning] = useState<WorkAsset | null>(null);
   const [note, setNote] = useState("");
+  const [reporting, setReporting] = useState<WorkAsset | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -148,6 +150,17 @@ export function MyAssets({
               Request return
             </Button>
           ) : null}
+          {mayAcknowledge ? (
+            <Button
+              aria-label={`Report a problem: ${row.name}`}
+              disabled={loading}
+              onClick={() => setReporting(row)}
+              size="xs"
+              variant="outline"
+            >
+              Report a problem
+            </Button>
+          ) : null}
         </div>
       ),
     },
@@ -181,6 +194,16 @@ export function MyAssets({
           searchPlaceholder="Search my assets"
         />
       </div>
+      {reporting ? (
+        <AssetReportDialog
+          asset={reporting}
+          onClose={() => setReporting(null)}
+          onDone={async () => {
+            setReporting(null);
+            await reload();
+          }}
+        />
+      ) : null}
       {returning ? (
         <ActionDialog
           confirmLabel="Request return"

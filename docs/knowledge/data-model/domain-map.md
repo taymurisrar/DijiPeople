@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**414 models · 387 enums · 339 tenant-scoped · 13 with an entity note**
+**417 models · 391 enums · 342 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 82 models
+## People — 85 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -97,6 +97,9 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkAsset` | yes | `work-items` | — |
 | `WorkAssetAssignment` | yes | `work-items` | — |
 | `WorkAssetMaintenance` | yes | `work-items` | — |
+| `WorkAssetMaintenanceSchedule` | yes | `work-items` | — |
+| `WorkAssetReminder` | yes | `work-items` | — |
+| `WorkAssetReport` | yes | `work-items` | — |
 | `WorkBlockerReroute` | yes | `work-items` | — |
 | `WorkDecision` | yes | `work-items` | — |
 | `WorkDiscussionMessage` | yes | `work-items` | — |
