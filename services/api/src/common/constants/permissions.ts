@@ -265,6 +265,13 @@ export const PERMISSION_KEYS = {
   DEVELOPMENT_READ: 'development.read',
   DEVELOPMENT_SUBMIT: 'development.submit',
   DEVELOPMENT_MANAGE: 'development.manage',
+  // WP-07.S1: hiring requisitions. READ sees your own and your reach's; CREATE drafts and submits one;
+  // APPROVE decides one you are the approver of; MANAGE sets headcount budgets, overrides the approver
+  // and approves a headcount exception.
+  RECRUITMENT_REQUISITION_READ: 'recruitment.requisition.read',
+  RECRUITMENT_REQUISITION_CREATE: 'recruitment.requisition.create',
+  RECRUITMENT_REQUISITION_APPROVE: 'recruitment.requisition.approve',
+  RECRUITMENT_REQUISITION_MANAGE: 'recruitment.requisition.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2215,6 +2222,28 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Submit development plans',
     description:
       'Draft your own development plan, submit it for review, and apply for internal opportunities.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_READ,
+    name: 'Read hiring requisitions',
+    description: 'See hiring requisitions you raised, manage, or can reach.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_CREATE,
+    name: 'Raise hiring requisitions',
+    description: 'Draft, edit, submit and cancel a hiring requisition.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_APPROVE,
+    name: 'Decide hiring requisitions',
+    description:
+      'Approve or reject a requisition raised by someone who reports to you.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,
+    name: 'Manage hiring requisitions',
+    description:
+      'Set headcount budgets, decide any requisition and approve a headcount exception.',
   },
   {
     key: PERMISSION_KEYS.DEVELOPMENT_MANAGE,

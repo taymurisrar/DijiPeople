@@ -13,6 +13,8 @@ import { RecruitmentPipelinesController } from './recruitment-pipelines.controll
 import { RecruitmentRepository } from './recruitment.repository';
 import { RecruitmentScoringService } from './recruitment-scoring.service';
 import { RecruitmentService } from './recruitment.service';
+import { RequisitionsController } from './requisitions/requisitions.controller';
+import { RequisitionsService } from './requisitions/requisitions.service';
 
 @Module({
   imports: [JwtModule.register({}), TenantSettingsModule, NotificationsModule],
@@ -21,10 +23,12 @@ import { RecruitmentService } from './recruitment.service';
     RecruitmentPipelinesController,
     CandidatesController,
     ApplicationsController,
+    RequisitionsController,
   ],
   providers: [
     RecruitmentRepository,
     RecruitmentService,
+    RequisitionsService,
     RecruitmentScoringService,
     CandidateIdentityResolutionService,
     DocumentParsingService,

@@ -2457,6 +2457,9 @@ model Tenant {
   trainingQuizAttempts                   TrainingQuizAttempt[]
   qualificationRequirements              QualificationRequirement[]
   developmentPlans                       DevelopmentPlan[]
+  headcountBudgets                       HeadcountBudget[]
+  hiringRequisitions                     HiringRequisition[]
+  hiringRequisitionEvents                HiringRequisitionEvent[]
   developmentPlanItems                   DevelopmentPlanItem[]
   internalOpportunities                  InternalOpportunity[]
   opportunityApplications                OpportunityApplication[]
@@ -4834,6 +4837,7 @@ model BusinessUnit {
   salaryPackageRules         SalaryPackageRule[]
   locations                  Location[]
   attendanceDeviceScopes     AttendanceDeviceScope[]
+  hiringRequisitions         HiringRequisition[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, code])
@@ -5354,6 +5358,7 @@ model Employee {
   trainingAssignments            TrainingAssignment[]
   certifications                 EmployeeCertification[]
   developmentPlans               DevelopmentPlan[]
+  hiredRequisitions              HiringRequisition[]             @relation("RequisitionHiringManager")
   opportunityApplications        OpportunityApplication[]
   trainingQuizAttempts           TrainingQuizAttempt[]
 
@@ -5554,6 +5559,8 @@ model Department {
   updatedBy              User?                   @relation("DepartmentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   defaultWorkSchedule    WorkSchedule?           @relation("DepartmentDefaultWorkSchedule", fields: [defaultWorkScheduleId], references: [id], onDelete: SetNull)
   holidayCalendar        HolidayCalendar?        @relation("DepartmentHolidayCalendar", fields: [holidayCalendarId], references: [id], onDelete: SetNull)
+  headcountBudgets       HeadcountBudget[]
+  hiringRequisitions     HiringRequisition[]
   employees              Employee[]
   teams                  Team[]
   holidays               Holiday[]
@@ -7100,6 +7107,8 @@ model JobOpening {
   pipeline       RecruitmentPipeline? @relation(fields: [pipelineId], references: [id], onDelete: SetNull)
   applications   Application[]
   draftEmployees Employee[]           @relation("JobOpeningDraftEmployees")
+  requisitionId  String?              @unique
+  requisition    HiringRequisition?   @relation(fields: [requisitionId], references: [id], onDelete: SetNull)
 
   @@unique([tenantId, title])
   @@unique([tenantId, code])
@@ -18340,4 +18349,105 @@ model OpportunityApplication {
   @@unique([opportunityId, employeeId])
   @@index([tenantId])
   @@index([tenantId, employeeId])
+}
+
+enum HiringRequisitionStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum HiringRequisitionAction {
+  SUBMITTED
+  APPROVED
+  APPROVED_WITH_EXCEPTION
+  REJECTED
+  CANCELLED
+  OPENING_CREATED
+}
+
+/// WP-07.S1: how many people a department may hire in a period. A requisition counts against the
+/// budget whose period holds its needed-by date; approving past it takes an explicit exception.
+model HeadcountBudget {
+  id                String              @id @default(uuid())
+  tenantId          String
+  departmentId      String
+  periodStart       DateTime            @db.Date
+  periodEnd         DateTime            @db.Date
+  approvedHeadcount Int
+  createdById       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  tenant            Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department        Department          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  requisitions      HiringRequisition[]
+
+  @@unique([tenantId, departmentId, periodStart])
+  @@index([tenantId])
+  @@index([tenantId, departmentId])
+}
+
+/// WP-07.S1: a request to hire. A hiring manager (or their delegate) drafts and submits it; the
+/// hiring manager's own manager decides it (HR may override); nobody decides their own. One approved
+/// requisition yields exactly one job opening (JobOpening.requisitionId is unique).
+model HiringRequisition {
+  id                      String                   @id @default(uuid())
+  tenantId                String
+  positionTitle           String
+  headcount               Int
+  departmentId            String
+  businessUnitId          String?
+  site                    String?
+  neededBy                DateTime                 @db.Date
+  budgetBandMin           Decimal?                 @db.Decimal(14, 2)
+  budgetBandMax           Decimal?                 @db.Decimal(14, 2)
+  currencyCode            String?
+  justification           String
+  hiringManagerEmployeeId String
+  requestedById           String
+  status                  HiringRequisitionStatus  @default(DRAFT)
+  approvalVersion         Int                      @default(0)
+  submittedAt             DateTime?
+  decidedById             String?
+  decidedAt               DateTime?
+  decisionNote            String?
+  budgetId                String?
+  exceptionRequested      Boolean                  @default(false)
+  exceptionNote           String?
+  exceptionApproved       Boolean                  @default(false)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  tenant                  Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  department              Department               @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  businessUnit            BusinessUnit?            @relation(fields: [businessUnitId], references: [id], onDelete: SetNull)
+  hiringManager           Employee                 @relation("RequisitionHiringManager", fields: [hiringManagerEmployeeId], references: [id], onDelete: Restrict)
+  budget                  HeadcountBudget?         @relation(fields: [budgetId], references: [id], onDelete: SetNull)
+  events                  HiringRequisitionEvent[]
+  jobOpening              JobOpening?
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, departmentId])
+  @@index([tenantId, hiringManagerEmployeeId])
+  @@index([budgetId])
+}
+
+/// WP-07.S1: the versioned approval chain. Every submit starts a new version; every decision on it is
+/// one row, so the history of who asked, who decided and why is never overwritten.
+model HiringRequisitionEvent {
+  id            String                  @id @default(uuid())
+  tenantId      String
+  requisitionId String
+  version       Int
+  action        HiringRequisitionAction
+  actorUserId   String?
+  note          String?
+  createdAt     DateTime                @default(now())
+  tenant        Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  requisition   HiringRequisition       @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([requisitionId, version])
 }
