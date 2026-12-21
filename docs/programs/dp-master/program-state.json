@@ -2416,7 +2416,7 @@
         "WP-14.S1"
       ],
       "workstream": "B",
-      "status": "IN_PROGRESS",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "NONE",
         "models": []
@@ -2437,7 +2437,8 @@
         "schemaWriterNeeded": false,
         "note": "No schema writer; runs in the UI lane beside any schema slice."
       },
-      "evidence": "2026-12-21: asset register and my-assets delivered (6090f583); keeper-side edit dialog with expectedVersion conflict and unconfirmed filter outstanding."
+      "evidence": "2026-12-21: asset register, my-assets, keeper edit dialog with expectedVersion conflict, unconfirmed view, provider credentials page; Flow AN 4/4 twice; web jest 189 suites.",
+      "integratedSha": "a898cb99"
     },
     {
       "id": "WP-14.S3",
