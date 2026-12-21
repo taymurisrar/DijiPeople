@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**428 models · 395 enums · 353 tenant-scoped · 13 with an entity note**
+**432 models · 398 enums · 357 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 96 models
+## People — 100 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -57,6 +57,8 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DecisionAction` | yes | `work-items` | — |
 | `Department` | yes | `organization` | — |
 | `Designation` | yes | `organization` | — |
+| `DevelopmentPlan` | yes | `work-intelligence` | — |
+| `DevelopmentPlanItem` | yes | `work-intelligence` | — |
 | `DigestRun` | yes | `work-digests` | — |
 | `DigestSubscription` | yes | `work-digests` | — |
 | `DocumentVersion` | yes | `employees` | — |
@@ -74,11 +76,13 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `EmployeeSkill` | yes | `work-intelligence` | — |
 | `EmployeeWorkProfileAssignment` | yes | `work-profiles` | — |
 | `EmploymentType` | yes | `employment-types` | — |
+| `InternalOpportunity` | yes | `work-intelligence` | — |
 | `LaborRate` | yes | `work-intelligence` | — |
 | `Location` | yes | `organization` | — |
 | `MeetingAttendee` | yes | `work-items` | — |
 | `MeetingRecord` | yes | `work-items` | — |
 | `OpenShift` | yes | `work-items` | — |
+| `OpportunityApplication` | yes | `work-intelligence` | — |
 | `Organization` | yes | `organization` | — |
 | `ProjectClosure` | yes | `work-items` | — |
 | `ProjectRetainer` | yes | `work-intelligence` | — |

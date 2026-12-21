@@ -133,7 +133,7 @@ test.describe('Flow AP - development plans and opportunities', () => {
     snapshots.push(await snapshotEntitlements(A_SLUG));
     await setTenantPlan(A_SLUG, 'enterprise');
     ws.a = new Workspace(WEB, newTenantTarget(A_SLUG));
-    await ws.a.signIn(browser, ['employee', 'manager', 'hr', 'admin']);
+    await ws.a.signIn(browser, ['employee', 'manager', 'hr']);
     // The employee reports to the manager for this run; the original line is put back afterwards.
     await withGuiDb(async (db) => {
       const row = await db.query('select "managerEmployeeId" from "Employee" where id = $1', [ws.a.employeeIds.employee]);
@@ -228,7 +228,7 @@ test.describe('Flow AP - development plans and opportunities', () => {
     expect(own.status).toBe(403);
     expect(own.body.errorCode).toBe('DEVELOPMENT_SELF_REVIEW');
 
-    const manager = await openAs('manager', PATH);
+    let manager = await openAs('manager', PATH);
     const region = manager.getByRole('region', { name: 'Plans to review' });
     await expect(region).toBeVisible({ timeout: 60_000 });
     await region.getByRole('row').filter({ hasText: PLAN }).getByRole('button', { name: 'Send back', exact: true }).click();
@@ -238,6 +238,7 @@ test.describe('Flow AP - development plans and opportunities', () => {
     await field(dialog, 'Note').fill('Add a target date');
     await dialog.getByRole('button', { name: 'Send back', exact: true }).click();
     await expect(manager.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
+    await ws.a.release(manager);
 
     const employee = await openAs('employee', PATH);
     const row = planRow(employee, PLAN);
@@ -250,15 +251,17 @@ test.describe('Flow AP - development plans and opportunities', () => {
     await expect(employee.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
     await planRow(employee, PLAN).getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(planRow(employee, PLAN)).toContainText('Awaiting review', { timeout: 30_000 });
+    await ws.a.release(employee);
 
-    await manager.reload();
+    manager = await openAs('manager', PATH);
     const again = manager.getByRole('region', { name: 'Plans to review' });
     await again.getByRole('row').filter({ hasText: PLAN }).getByRole('button', { name: 'Approve', exact: true }).click();
     const approve = await dialogOf(manager, /^Approve/);
     await approve.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(manager.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
-    await employee.reload();
-    await expect(planRow(employee, PLAN)).toContainText('Approved', { timeout: 60_000 });
+    await ws.a.release(manager);
+    const after = await openAs('employee', PATH);
+    await expect(planRow(after, PLAN)).toContainText('Approved', { timeout: 60_000 });
     const stored = (await ws.a.api('employee', 'GET', `/api/development/plans/${planId}`)) as { status: string; items: Array<{ targetDate: string | null }> };
     expect(stored.status).toBe('APPROVED');
     expect(stored.items[0].targetDate).toBe('2027-06-01');
@@ -289,8 +292,11 @@ test.describe('Flow AP - development plans and opportunities', () => {
     const approve = await dialogOf(manager, /^Approve/);
     await approve.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(manager.getByRole('dialog')).toBeHidden({ timeout: 30_000 });
-    await employee.reload();
-    await expect(planRow(employee, OPP)).toContainText('Approved', { timeout: 60_000 });
+    await ws.a.release(manager);
+    await ws.a.release(employee);
+    const after = await openAs('employee', PATH);
+    await expect(planRow(after, OPP)).toContainText('Approved', { timeout: 60_000 });
+    await ws.a.release(after);
     const apps = (await ws.a.api('employee', 'GET', '/api/development/applications?mine=true')) as { items: Array<{ id: string; opportunityTitle: string; status: string }> };
     const mineApp = apps.items.find((a) => a.opportunityTitle === OPP);
     expect(mineApp?.status).toBe('APPROVED');
@@ -318,6 +324,8 @@ test.describe('Flow AP - development plans and opportunities', () => {
       for (const pass of [1, 2]) {
         await checkWidths(page, `${PATH} (${role}, pass ${pass})`, async () => {
           await expect(heading).toBeVisible();
+          // The tables reflow on the next frame after a resize; measure once that has happened.
+          await page.waitForTimeout(600);
         });
       }
       noConsoleProblems(`${PATH} ${role}`);

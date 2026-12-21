@@ -18,7 +18,7 @@
 | Open HIGH | 53 |
 | Awaiting Architect triage | 5 |
 | Owner decisions pending | 17 |
-| QA coverage gaps | 219 |
+| QA coverage gaps | 227 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -362,6 +362,14 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-064-work-qualifications|work-qualifications]] | BROWSER |
 | [[PLAN-064-work-qualifications|work-qualifications]] | SECURITY |
 | [[PLAN-064-work-qualifications|work-qualifications]] | PERFORMANCE |
+| [[PLAN-065-work-development|work-development]] | UNIT |
+| [[PLAN-065-work-development|work-development]] | API |
+| [[PLAN-065-work-development|work-development]] | DATABASE |
+| [[PLAN-065-work-development|work-development]] | INTEGRATION |
+| [[PLAN-065-work-development|work-development]] | E2E |
+| [[PLAN-065-work-development|work-development]] | BROWSER |
+| [[PLAN-065-work-development|work-development]] | SECURITY |
+| [[PLAN-065-work-development|work-development]] | PERFORMANCE |
 
 ## Backlog Health
 
