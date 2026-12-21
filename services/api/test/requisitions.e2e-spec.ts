@@ -107,7 +107,8 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
   });
   type Req = { id: string; status: string; [key: string]: any };
   const draft = async (actor: HttpActor, extra: object = {}) =>
-    (await call(actor, 'post', '/hiring-requisitions', fields(extra))).body as Req;
+    (await call(actor, 'post', '/hiring-requisitions', fields(extra)))
+      .body as Req;
   const submitted = async (actor: HttpActor, extra: object = {}) => {
     const r = await draft(actor, extra);
     await call(actor, 'post', `/hiring-requisitions/${r.id}/submit`, {});
@@ -149,7 +150,10 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
         select: { id: true },
       })
     ).id;
-    const mine = ['recruitment.requisition.read', 'recruitment.requisition.create'];
+    const mine = [
+      'recruitment.requisition.read',
+      'recruitment.requisition.create',
+    ];
     hana = await mk(
       'hana',
       unit,
@@ -326,17 +330,19 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
       (await call(outsider, 'get', `/hiring-requisitions/${r.id}`)).status,
     ).toBe(404);
     expect(
-      (await call(outsider, 'post', `/hiring-requisitions/${r.id}/decision`, {
-        decision: 'APPROVE',
-      })).status,
+      (
+        await call(outsider, 'post', `/hiring-requisitions/${r.id}/decision`, {
+          decision: 'APPROVE',
+        })
+      ).status,
     ).toBe(404);
   });
 
   it('4. scopes reading: someone with only their own reach does not see it', async () => {
     const r = await draft(mia);
-    expect(
-      (await call(cy, 'get', `/hiring-requisitions/${r.id}`)).status,
-    ).toBe(404);
+    expect((await call(cy, 'get', `/hiring-requisitions/${r.id}`)).status).toBe(
+      404,
+    );
     const list = await call(cy, 'get', '/hiring-requisitions');
     expect(list.body.items.map((i: Req) => i.id)).not.toContain(r.id);
     const seen = await call(dee, 'get', `/hiring-requisitions/${r.id}`);
@@ -345,23 +351,43 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
 
   it('5. submits as a new version and freezes the requisition while it waits', async () => {
     const r = await draft(mia);
-    const res = await call(mia, 'post', `/hiring-requisitions/${r.id}/submit`, {});
+    const res = await call(
+      mia,
+      'post',
+      `/hiring-requisitions/${r.id}/submit`,
+      {},
+    );
     expect(res.body).toMatchObject({
       status: 'SUBMITTED',
       approvalVersion: 1,
       canEdit: false,
     });
     expect(res.body.history).toHaveLength(1);
-    const edit = await call(mia, 'put', `/hiring-requisitions/${r.id}`, fields());
+    const edit = await call(
+      mia,
+      'put',
+      `/hiring-requisitions/${r.id}`,
+      fields(),
+    );
     expect(edit.status).toBe(409);
     expect(code(edit.body)).toBe('REQUISITION_NOT_EDITABLE');
-    const twice = await call(mia, 'post', `/hiring-requisitions/${r.id}/submit`, {});
+    const twice = await call(
+      mia,
+      'post',
+      `/hiring-requisitions/${r.id}/submit`,
+      {},
+    );
     expect(code(twice.body)).toBe('REQUISITION_BAD_STATE');
   });
 
   it('6. only the requester can change, submit or cancel', async () => {
     const r = await draft(mia);
-    const res = await call(hana, 'post', `/hiring-requisitions/${r.id}/submit`, {});
+    const res = await call(
+      hana,
+      'post',
+      `/hiring-requisitions/${r.id}/submit`,
+      {},
+    );
     expect(res.status).toBe(403);
     expect(code(res.body)).toBe('REQUISITION_NOT_REQUESTER');
   });
@@ -376,14 +402,16 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
     expect(byHana.status).toBe(403);
     expect(code(byHana.body)).toBe('REQUISITION_SELF_DECISION');
     // Raised by hana on mia's behalf: hana raised it, so hana cannot decide it either.
-    const onBehalf = await submitted(hana, { hiringManagerEmployeeId: emp.mia });
+    const onBehalf = await submitted(hana, {
+      hiringManagerEmployeeId: emp.mia,
+    });
     expect(
       code((await decide(hana, onBehalf.id, { decision: 'APPROVE' })).body),
     ).toBe('REQUISITION_SELF_DECISION');
     // ...and the hiring manager, who holds no approve right, is stopped at the door.
-    expect((await decide(mia, onBehalf.id, { decision: 'APPROVE' })).status).toBe(
-      403,
-    );
+    expect(
+      (await decide(mia, onBehalf.id, { decision: 'APPROVE' })).status,
+    ).toBe(403);
   });
 
   it("8. a peer who is not the hiring manager's manager cannot decide", async () => {
@@ -430,7 +458,10 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
       approveException: true,
       note: 'Contract win',
     });
-    expect(ok.body).toMatchObject({ status: 'APPROVED', exceptionApproved: true });
+    expect(ok.body).toMatchObject({
+      status: 'APPROVED',
+      exceptionApproved: true,
+    });
     expect(ok.body.history.map((h: { action: string }) => h.action)).toContain(
       'APPROVED_WITH_EXCEPTION',
     );
@@ -474,9 +505,9 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
   it('13. a rejection needs a reason, can be reworked, and resubmits as a new version', async () => {
     await setBudget(20);
     const r = await submitted(mia);
-    expect(
-      code((await decide(dee, r.id, { decision: 'REJECT' })).body),
-    ).toBe('REQUISITION_REJECT_NOTE');
+    expect(code((await decide(dee, r.id, { decision: 'REJECT' })).body)).toBe(
+      'REQUISITION_REJECT_NOTE',
+    );
     const rejected = await decide(dee, r.id, {
       decision: 'REJECT',
       note: 'Not this quarter',
@@ -495,11 +526,16 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
       fields({ headcount: 1 }),
     );
     expect(reworked.body.status).toBe('DRAFT');
-    const again = await call(mia, 'post', `/hiring-requisitions/${r.id}/submit`, {});
+    const again = await call(
+      mia,
+      'post',
+      `/hiring-requisitions/${r.id}/submit`,
+      {},
+    );
     expect(again.body.approvalVersion).toBe(2);
-    expect(again.body.history.map((h: { version: number }) => h.version)).toEqual([
-      1, 1, 2,
-    ]);
+    expect(
+      again.body.history.map((h: { version: number }) => h.version),
+    ).toEqual([1, 1, 2]);
     expect(again.body.decisionNote).toBeNull();
   });
 
@@ -507,7 +543,9 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
     await setBudget(50);
     const r = await submitted(mia, { headcount: 1 });
     expect(
-      code((await call(hana, 'post', `/hiring-requisitions/${r.id}/opening`)).body),
+      code(
+        (await call(hana, 'post', `/hiring-requisitions/${r.id}/opening`)).body,
+      ),
     ).toBe('REQUISITION_NOT_APPROVED');
     await decide(dee, r.id, { decision: 'APPROVE' });
     const results = await Promise.all(
@@ -537,7 +575,11 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
     ).toBe('CANCELLED');
     const done = await submitted(mia, { headcount: 1 });
     await decide(dee, done.id, { decision: 'APPROVE' });
-    const late = await call(mia, 'post', `/hiring-requisitions/${done.id}/cancel`);
+    const late = await call(
+      mia,
+      'post',
+      `/hiring-requisitions/${done.id}/cancel`,
+    );
     expect(late.status).toBe(409);
     expect(code(late.body)).toBe('REQUISITION_BAD_STATE');
   });
@@ -546,7 +588,11 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
     await setBudget(50);
     const mine = await submitted(mia);
     const own = await submitted(dee);
-    const waiting = await call(dee, 'get', '/hiring-requisitions?awaitingMe=true');
+    const waiting = await call(
+      dee,
+      'get',
+      '/hiring-requisitions?awaitingMe=true',
+    );
     const ids = waiting.body.items.map((i: Req) => i.id);
     expect(ids).toContain(mine.id);
     expect(ids).not.toContain(own.id);
@@ -560,12 +606,16 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
       approvedHeadcount: 4,
     });
     expect(asMia.status).toBe(403);
-    expect((await call(hana, 'put', '/hiring-requisitions/budgets', {
-      departmentId: deptId,
-      periodStart: '2028-01-01',
-      periodEnd: '2028-12-31',
-      approvedHeadcount: 4,
-    })).status).toBe(200);
+    expect(
+      (
+        await call(hana, 'put', '/hiring-requisitions/budgets', {
+          departmentId: deptId,
+          periodStart: '2028-01-01',
+          periodEnd: '2028-12-31',
+          approvedHeadcount: 4,
+        })
+      ).status,
+    ).toBe(200);
     const overlap = await call(hana, 'put', '/hiring-requisitions/budgets', {
       departmentId: deptId,
       periodStart: '2028-06-01',

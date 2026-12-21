@@ -16,6 +16,8 @@ import {
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
+const upper = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().toUpperCase() : value;
 const bool = ({ value }: { value: unknown }) =>
   value === 'true' ? true : value === 'false' ? false : value;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -63,9 +65,7 @@ export class RequisitionFieldsDto {
   budgetBandMax?: number;
 
   @IsOptional()
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  )
+  @Transform(upper)
   @Matches(/^[A-Z]{3}$/)
   currencyCode?: string;
 

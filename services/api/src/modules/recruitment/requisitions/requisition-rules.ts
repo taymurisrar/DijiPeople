@@ -71,6 +71,7 @@ export function budgetVerdict(
 ): BudgetVerdict {
   const ceiling = approvedHeadcount ?? 0;
   const remaining = ceiling - alreadyApproved;
-  if (requested <= remaining) return { fits: true, remaining: remaining - requested };
+  if (requested <= remaining)
+    return { fits: true, remaining: remaining - requested };
   return { fits: false, over: requested - remaining, remaining };
 }

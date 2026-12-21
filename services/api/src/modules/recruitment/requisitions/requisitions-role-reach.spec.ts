@@ -45,22 +45,10 @@ const CASES: Array<[string, string[]]> = [
       ROLE_KEYS.RECRUITER,
     ],
   ],
-  [
-    'create',
-    [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER],
-  ],
-  [
-    'update',
-    [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER],
-  ],
-  [
-    'submit',
-    [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER],
-  ],
-  [
-    'cancel',
-    [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER],
-  ],
+  ['create', [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER]],
+  ['update', [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER]],
+  ['submit', [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER]],
+  ['cancel', [...ADMINS, ROLE_KEYS.MANAGER, ROLE_KEYS.HR, ROLE_KEYS.RECRUITER]],
   ['decide', [...ADMINS, ROLE_KEYS.CEO, ROLE_KEYS.MANAGER, ROLE_KEYS.HR]],
   ['upsertBudget', [...ADMINS, ROLE_KEYS.HR]],
 ];
@@ -69,12 +57,16 @@ describe('requisitions role reach', () => {
   it.each(CASES)('%s', (handler, reach) => {
     const { yes, no } = only(reach);
     for (const role of yes) {
-      expect({ role, ok: roleCanReach(role, RequisitionsController, handler) })
-        .toEqual({ role, ok: true });
+      expect({
+        role,
+        ok: roleCanReach(role, RequisitionsController, handler),
+      }).toEqual({ role, ok: true });
     }
     for (const role of no) {
-      expect({ role, ok: roleCanReach(role, RequisitionsController, handler) })
-        .toEqual({ role, ok: false });
+      expect({
+        role,
+        ok: roleCanReach(role, RequisitionsController, handler),
+      }).toEqual({ role, ok: false });
     }
   });
 
