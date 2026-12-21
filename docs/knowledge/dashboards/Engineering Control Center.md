@@ -18,7 +18,7 @@
 | Open HIGH | 52 |
 | Awaiting Architect triage | 5 |
 | Owner decisions pending | 18 |
-| QA coverage gaps | 203 |
+| QA coverage gaps | 211 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -32,7 +32,7 @@ survives every review by being unfalsifiable.
 | Ownerless actionable records | 0 |
 | No acceptance criteria | 268 |
 | No next action | 268 |
-| Aging — 7d / 30d / 90d | 247 / 228 / 146 |
+| Aging — 7d / 30d / 90d | 248 / 232 / 146 |
 | Architecture and technical debt | 13 |
 | Security gaps | 39 |
 | Database gaps | 20 |
@@ -347,6 +347,14 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-062-work-training|work-training]] | BROWSER |
 | [[PLAN-062-work-training|work-training]] | SECURITY |
 | [[PLAN-062-work-training|work-training]] | PERFORMANCE |
+| [[PLAN-063-work-certifications|work-certifications]] | UNIT |
+| [[PLAN-063-work-certifications|work-certifications]] | API |
+| [[PLAN-063-work-certifications|work-certifications]] | DATABASE |
+| [[PLAN-063-work-certifications|work-certifications]] | INTEGRATION |
+| [[PLAN-063-work-certifications|work-certifications]] | E2E |
+| [[PLAN-063-work-certifications|work-certifications]] | BROWSER |
+| [[PLAN-063-work-certifications|work-certifications]] | SECURITY |
+| [[PLAN-063-work-certifications|work-certifications]] | PERFORMANCE |
 
 ## Backlog Health
 

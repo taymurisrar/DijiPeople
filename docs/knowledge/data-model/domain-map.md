@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**408 models · 379 enums · 333 tenant-scoped · 13 with an entity note**
+**411 models · 380 enums · 336 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,11 +32,13 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 76 models
+## People — 79 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
 | `BusinessUnit` | yes | `organization` | [[entity-business-unit|documented]] |
+| `CertificationReminder` | yes | `work-intelligence` | — |
+| `CertificationType` | yes | `work-intelligence` | — |
 | `ContributionEntry` | yes | `contributions` | — |
 | `DailyUpdate` | yes | `daily-updates` | — |
 | `DailyUpdateEscalation` | yes | `daily-updates` | — |
@@ -55,6 +57,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DutyOccurrenceCheck` | yes | `work-items` | — |
 | `DutyTemplate` | yes | `work-items` | — |
 | `Employee` | yes | `employees` | [[entity-employee|documented]] |
+| `EmployeeCertification` | yes | `work-intelligence` | — |
 | `EmployeeEducation` | yes | `employees` | — |
 | `EmployeeHistory` | yes | `employees` | — |
 | `EmployeeLevel` | yes | `employee-levels` | — |

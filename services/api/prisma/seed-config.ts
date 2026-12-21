@@ -200,6 +200,13 @@ const DEFAULT_NOTIFICATION_TEMPLATES = [
     '{{message}}',
     'Open your training assignments to continue.',
   ],
+  [
+    'certification.expiry.reminder',
+    'certification',
+    'Certificate reminder',
+    '{{message}}',
+    'Open your certificates to renew.',
+  ],
 ] as const;
 
 const DEFAULT_NOTIFICATION_RULES = [
@@ -348,6 +355,16 @@ const DEFAULT_NOTIFICATION_RULES = [
     'training.assignment.reminder',
     NotificationRecipientResolverType.CUSTOM_USER,
     'training.assignment.reminder',
+    NotificationDisplayMode.BELL_ONLY,
+    2,
+    true,
+    {},
+  ],
+  [
+    'certification',
+    'certification.expiry.reminder',
+    NotificationRecipientResolverType.CUSTOM_USER,
+    'certification.expiry.reminder',
     NotificationDisplayMode.BELL_ONLY,
     2,
     true,

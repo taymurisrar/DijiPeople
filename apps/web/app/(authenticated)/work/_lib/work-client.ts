@@ -48,6 +48,8 @@ export async function workRequest<T>(
     | "training-courses"
     | "training-assignments"
     | "training-rules"
+    | "certifications"
+    | "certification-types"
     | "contributions"
     | "daily-updates",
   path: string,

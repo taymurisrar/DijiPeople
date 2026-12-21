@@ -2437,6 +2437,9 @@ model Tenant {
   trainingProgress                       TrainingProgress[]
   trainingAssignmentRules                TrainingAssignmentRule[]
   trainingReminders                      TrainingReminder[]
+  certificationTypes                     CertificationType[]
+  employeeCertifications                 EmployeeCertification[]
+  certificationReminders                 CertificationReminder[]
 
   @@index([status])
   @@index([slug])
@@ -5328,6 +5331,7 @@ model Employee {
   contributionEntries            ContributionEntry[]
   dailyUpdates                   DailyUpdate[]
   trainingAssignments            TrainingAssignment[]
+  certifications                 EmployeeCertification[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, employeeCode])
@@ -17536,6 +17540,91 @@ model TrainingReminder {
   assignment   TrainingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
 
   @@unique([assignmentId, kind])
+  @@index([tenantId])
+}
+
+enum CertificationVerification {
+  PENDING
+  VERIFIED
+  REVOKED
+}
+
+/// WP-12.S6: a kind of certificate the tenant tracks (first aid, forklift licence). Archived,
+/// never deleted, because certificates already issued point at it. `reminderOffsetsDays` are the
+/// days before expiry at which the holder is reminded; the closest one still ahead fires once.
+model CertificationType {
+  id                  String                  @id @default(uuid())
+  tenantId            String
+  key                 String
+  name                String
+  validityMonths      Int?
+  reminderOffsetsDays Int[]                   @default([60, 30, 7])
+  requiresEvidence    Boolean                 @default(false)
+  isArchived          Boolean                 @default(false)
+  archivedAt          DateTime?
+  createdById         String?
+  updatedById         String?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  tenant              Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  certifications      EmployeeCertification[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+/// WP-12.S6: a person's certificate. Submitted by the holder (or HR) as PENDING; only someone
+/// other than the holder verifies it. The number is encrypted at rest and shown in full only to
+/// the holder and to certification managers. A renewal is a NEW record linked by `renewedFromId`
+/// that is verified like any other: nothing renews silently, and an expired or revoked
+/// certificate stays visible as such.
+model EmployeeCertification {
+  id                 String                    @id @default(uuid())
+  tenantId           String
+  employeeId         String
+  typeId             String
+  issuer             String?
+  numberEnc          String?
+  numberLast4        String?
+  issuedOn           DateTime                  @db.Date
+  expiresOn          DateTime?                 @db.Date
+  verification       CertificationVerification @default(PENDING)
+  verifiedById       String?
+  verifiedAt         DateTime?
+  revokedById        String?
+  revokedAt          DateTime?
+  revokeReason       String?
+  evidenceDocumentId String?
+  renewedFromId      String?                   @unique
+  supersededAt       DateTime?
+  createdById        String?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  tenant             Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee           Employee                  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type               CertificationType         @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  renewedFrom        EmployeeCertification?    @relation("CertificationRenewal", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewal            EmployeeCertification?    @relation("CertificationRenewal")
+  reminders          CertificationReminder[]
+
+  @@index([tenantId])
+  @@index([tenantId, employeeId])
+  @@index([tenantId, typeId])
+  @@index([tenantId, verification, expiresOn])
+}
+
+/// WP-12.S6: a reminder already sent (offsetDays -1 means "has expired"), unique per
+/// certificate and stage so the sweep sends each at most once.
+model CertificationReminder {
+  id              String                @id @default(uuid())
+  tenantId        String
+  certificationId String
+  offsetDays      Int
+  sentAt          DateTime              @default(now())
+  tenant          Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  certification   EmployeeCertification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+
+  @@unique([certificationId, offsetDays])
   @@index([tenantId])
 }
 

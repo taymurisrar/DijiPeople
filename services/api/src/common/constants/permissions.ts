@@ -232,6 +232,11 @@ export const PERMISSION_KEYS = {
   TRAINING_MANAGE: 'training.manage',
   // WP-12.S4: assign courses, review completions, author auto-assignment rules.
   TRAINING_ASSIGN: 'training.assign',
+  // WP-12.S6: certificates. READ sees your own (and your line's); SUBMIT records your own;
+  // MANAGE defines types and verifies or revokes.
+  CERTIFICATIONS_READ: 'certifications.read',
+  CERTIFICATIONS_SUBMIT: 'certifications.submit',
+  CERTIFICATIONS_MANAGE: 'certifications.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2071,6 +2076,22 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Assign training',
     description:
       'Assign courses to people in reach, review completions and manage auto-assignment rules.',
+  },
+  {
+    key: PERMISSION_KEYS.CERTIFICATIONS_READ,
+    name: 'Read certificates',
+    description:
+      'See your own certificates and those of the people in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.CERTIFICATIONS_SUBMIT,
+    name: 'Submit certificates',
+    description: 'Record and renew your own certificates for verification.',
+  },
+  {
+    key: PERMISSION_KEYS.CERTIFICATIONS_MANAGE,
+    name: 'Manage certifications',
+    description: 'Define certificate types, verify and revoke certificates.',
   },
   {
     key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,

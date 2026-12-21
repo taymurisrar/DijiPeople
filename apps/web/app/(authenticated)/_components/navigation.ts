@@ -298,6 +298,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.TRAINING_READ],
   },
   {
+    href: "/work/certifications",
+    label: "Certifications",
+    description: "Your certificates, renewals and expiry dates.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.CERTIFICATIONS_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",
