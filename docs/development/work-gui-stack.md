@@ -27,7 +27,7 @@ Configuration (environment, all optional): `GUI_PG_ADMIN_URL` (default:
 `dp_master_utf8_gui`), `GUI_STACK_DIR` (logs, `pids.json`, `state.json`; default
 `<os tmp>/dijipeople-gui-stack`), `GUI_NODE` (else `$N22`, else the running
 node), `GUI_API_PORT` (4099), `GUI_WEB_PORT` (3011), `GUI_TENANT_SLUG`
-(`dijipeople-demo`), `GUI_DEMO_PASSWORD` (`DemoUser@12345`, the seed's own
+(`dijipeople-demo`), `GUI_WEB_ARGS` (extra `next dev` flags; `--webpack` in a worktree whose `node_modules` is a junction, which Turbopack cannot resolve through), `GUI_DEMO_PASSWORD` (`DemoUser@12345`, the seed's own
 default; throwaway database only).
 
 ## What `up` does

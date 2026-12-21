@@ -223,6 +223,10 @@ export const PERMISSION_KEYS = {
   DEVELOPMENT_READ: "development.read",
   DEVELOPMENT_SUBMIT: "development.submit",
   DEVELOPMENT_MANAGE: "development.manage",
+  RECRUITMENT_REQUISITION_READ: "recruitment.requisition.read",
+  RECRUITMENT_REQUISITION_CREATE: "recruitment.requisition.create",
+  RECRUITMENT_REQUISITION_APPROVE: "recruitment.requisition.approve",
+  RECRUITMENT_REQUISITION_MANAGE: "recruitment.requisition.manage",
   /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
   PROJECT_COSTS_READ: "project-costs.read",
   PROJECT_COSTS_MANAGE: "project-costs.manage",

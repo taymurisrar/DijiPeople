@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**413 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**414 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-305 screens, 36 runtime-driven.
+306 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -159,6 +159,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/recruitment/jobs/[jobId]/edit` | `apps/web/app/(authenticated)/recruitment/jobs/[jobId]/edit/page.tsx` | _bespoke_ | — |
 | `/recruitment/jobs/new` | `apps/web/app/(authenticated)/recruitment/jobs/new/page.tsx` | _bespoke_ | — |
 | `/recruitment/pipelines` | `apps/web/app/(authenticated)/recruitment/pipelines/page.tsx` | _bespoke_ | — |
+| `/recruitment/requisitions` | `apps/web/app/(authenticated)/recruitment/requisitions/page.tsx` | _bespoke_ | — |
 | `/recruitment/talent-pool` | `apps/web/app/(authenticated)/recruitment/talent-pool/page.tsx` | _bespoke_ | — |
 | `/reports` | `apps/web/app/(authenticated)/reports/page.tsx` | _bespoke_ | — |
 | `/reports/analytics/[surface]` | `apps/web/app/(authenticated)/reports/analytics/[surface]/page.tsx` | _bespoke_ | — |

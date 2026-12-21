@@ -34,6 +34,13 @@ const recruitmentLinks = [
     cta: "Open Jobs",
   },
   {
+    href: "/recruitment/requisitions",
+    title: "Hiring Requisitions",
+    description:
+      "Request headcount, track approval against the department budget, and open the position.",
+    cta: "Open Requisitions",
+  },
+  {
     href: "/recruitment/pipelines",
     title: "Recruitment Pipelines",
     description:

@@ -1341,6 +1341,116 @@ describe('Permission propagation (e2e, DB-backed)', () => {
   });
 
   /**
+   * DP-MASTER WP-07.S1 on a REAL database: a tenant provisioned before hiring requisitions existed
+   * gets them on re-bootstrap. HR holds all four rights, a manager reads, raises and approves, the CEO
+   * reads and approves, a recruiter reads and raises its own, everyone else holds none; the run is
+   * idempotent.
+   */
+  describe('existing tenant: hiring requisitions backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            entityKey: 'requisitions',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'recruitment.requisition.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('requisitions');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'requisitions' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'recruitment.requisition.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'recruitment.requisition.' } },
+      });
+    });
+
+    it('gives each role exactly its requisition rights', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'recruitment.requisition.approve',
+        'recruitment.requisition.create',
+        'recruitment.requisition.manage',
+        'recruitment.requisition.read',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.MANAGER)).toEqual([
+        'recruitment.requisition.approve',
+        'recruitment.requisition.create',
+        'recruitment.requisition.read',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.CEO)).toEqual([
+        'recruitment.requisition.approve',
+        'recruitment.requisition.read',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.RECRUITER)).toEqual([
+        'recruitment.requisition.create',
+        'recruitment.requisition.read',
+      ]);
+      for (const role of [ROLE_KEYS.EMPLOYEE, ROLE_KEYS.PAYROLL_MANAGER]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: [],
+        });
+      }
+      expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'APPROVE:ORGANIZATION',
+        'CREATE:ORGANIZATION',
+        'MANAGE:ORGANIZATION',
+        'READ:ORGANIZATION',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual([]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'requisitions' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
+  /**
    * DP-MASTER WP-14.S1 on a REAL database: a tenant provisioned before the equipment
    * register had its own keys has no `work-assets` or `work-asset-costs` rows. Re-running
    * bootstrap gives HR and managers the register, HR (and the CEO, read only) the cost

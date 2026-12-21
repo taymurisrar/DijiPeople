@@ -25,6 +25,8 @@
  *   GUI_NODE           node binary for children (default $N22, else this node)
  *   GUI_API_PORT       default 4099        GUI_WEB_PORT   default 3011
  *   GUI_TENANT_SLUG    default dijipeople-demo
+ *   GUI_WEB_ARGS       extra `next dev` flags, e.g. --webpack for a worktree whose node_modules is a
+ *                      junction (Turbopack refuses to resolve through one)
  *   GUI_DEMO_PASSWORD  default DemoUser@12345 (the seed's own documented default)
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -328,7 +330,7 @@ async function up(flags) {
   const apiPid = startDetached('api', [...tsNode, '-r', 'tsconfig-paths/register', 'src/main.ts'], API_DIR, { ...env, PORT: String(cfg.apiPort), TS_NODE_TRANSPILE_ONLY: 'true' });
   log(`api pid ${apiPid} (port ${cfg.apiPort})`);
   const nextBin = webRequire.resolve('next/dist/bin/next');
-  const webPid = startDetached('web', [nextBin, 'dev', '-p', String(cfg.webPort)], WEB_DIR, { ...env, PORT: String(cfg.webPort) });
+  const webPid = startDetached('web', [nextBin, 'dev', ...(process.env.GUI_WEB_ARGS ?? '').split(' ').filter(Boolean), '-p', String(cfg.webPort)], WEB_DIR, { ...env, PORT: String(cfg.webPort) });
   log(`web pid ${webPid} (port ${cfg.webPort})`);
 
   writeFileSync(STATE_FILE, JSON.stringify({ db: cfg.dbName, encoding: identity.encoding, apiPort: cfg.apiPort, webPort: cfg.webPort, slug: cfg.slug, startedAt: new Date().toISOString() }, null, 2));
