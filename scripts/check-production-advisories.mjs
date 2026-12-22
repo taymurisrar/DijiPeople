@@ -52,6 +52,8 @@ const asJson = process.argv.includes('--json');
  */
 const EXPIRES = new Map([
   ['effect', '2027-01-31'],
+  // 2026-12-22: owner accepted GHSA-f763-mv98-7rv9 on mysql2, time-bound to this date.
+  ['mysql2', '2027-01-31'],
   // 2026-12-13 dispositions (docs/engineering/security-advisory-review-2026-12-13.md).
   // Individual and time-bound by owner condition: past this date each stops
   // counting and the gate goes red until it is fixed or re-argued.
@@ -84,7 +86,7 @@ const DISPOSITIONED = new Map([
   ],
   [
     'mysql2',
-    "Transitive through the prisma CLI (@prisma/client -> prisma -> mysql2), which bundles a driver per supported database. This product never opens a MySQL connection: the datasource provider is `postgresql` (schema.prisma), the runtime adapter is `PrismaPg` from @prisma/adapter-pg (common/prisma/prisma.service.ts), and the only occurrence of the string 'mysql' in application source is a CV skill keyword in recruitment/document-parsing.service.ts. Both advisories require connecting to a MySQL server — an auth-plugin downgrade that leaks the password to a malicious server, and unbounded zlib inflate in the compressed protocol — so neither is reachable without a connection this product cannot make. npm's only fix is a downgrade to prisma@6.19.3, which cannot run the driver-adapter data layer, exactly as for `prisma` above. ITEM-0122.",
+    "Transitive through the prisma CLI (@prisma/client -> prisma -> mysql2), which bundles a driver per supported database. This product never opens a MySQL connection: the datasource provider is `postgresql` (schema.prisma), the runtime adapter is `PrismaPg` from @prisma/adapter-pg (common/prisma/prisma.service.ts), and the only occurrence of the string 'mysql' in application source is a CV skill keyword in recruitment/document-parsing.service.ts. Both advisories require connecting to a MySQL server — an auth-plugin downgrade that leaks the password to a malicious server, and unbounded zlib inflate in the compressed protocol — so neither is reachable without a connection this product cannot make. npm's only fix is a downgrade to prisma@6.19.3, which cannot run the driver-adapter data layer, exactly as for `prisma` above. ITEM-0122. Extended 2026-12-22 by the owner (interactive decision) to GHSA-f763-mv98-7rv9 (high, SQL injection under the MySQL server NO_BACKSLASH_ESCAPES mode, mysql2 <=3.24.6), scoped to that id only: it too needs a live MySQL connection, which this product cannot make; the pinned mysql2 3.15.3 comes from prisma 7.10.0 and an npm override does not move it. Time-bound to 2027-01-31; remove once a Prisma release ships a fixed driver or drops mysql2.",
   ],
   [
     'xlsx',

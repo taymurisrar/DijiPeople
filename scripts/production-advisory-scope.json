@@ -66,7 +66,8 @@
     "mysql2": {
       "advisories": [
         "GHSA-3f6p-5ww8-9rcr|mysql2|<3.22.0",
-        "GHSA-rgwj-5xj2-c3m3|mysql2|<=3.23.0"
+        "GHSA-rgwj-5xj2-c3m3|mysql2|<=3.23.0",
+        "GHSA-f763-mv98-7rv9|mysql2|<=3.24.6"
       ],
       "via": []
     },
