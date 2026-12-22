@@ -3064,7 +3064,7 @@
         "WP-13.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3087,7 +3087,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "92436e3f",
+      "evidence": "2026-12-22: policy acknowledgement campaigns with content-hash snapshot and typed/drawn e-signature; migration 20261225110000; one acknowledgement per user per campaign; statement text is a PLACEHOLDER pending legal review (statementIsPlaceholder, no enforceability claim); e2e 27 with S2, 15 mutations killed, Flow AT twice with axe. Past due dates currently allowed."
     },
     {
       "id": "WP-13.S4",
@@ -3099,7 +3101,7 @@
         "WP-35.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3122,7 +3124,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "c76a4c59",
+      "evidence": "2026-12-22: service catalogue and request types with forms; migration 20261225120000; minimal ServiceRequest (SUBMITTED/CANCELLED), routing/SLA are references only (WP-13.S5 owns cases); e2e 13, 16 mutations killed, Flow AU twice with axe."
     },
     {
       "id": "WP-13.S5",
