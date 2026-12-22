@@ -3027,7 +3027,7 @@
         "WP-13.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3051,7 +3051,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "ed563658",
+      "evidence": "2026-12-22: announcements with audience targeting (all, department, team, role) and per-person read receipts; migration 20261225100000; HR/admin author; WORK_MANAGEMENT entitlement (dedicated key undecided); API e2e 13, 14 mutations killed, Flow AS 5/5 twice with axe; full API unit 608 suites, web 195 suites. Site/level targeting deferred."
     },
     {
       "id": "WP-13.S3",

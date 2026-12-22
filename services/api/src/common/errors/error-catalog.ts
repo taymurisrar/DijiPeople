@@ -2218,6 +2218,34 @@ export const ERROR_CATALOG = {
     'warning',
     'validation',
   ),
+  ANNOUNCEMENT_NOT_FOUND: entry(
+    404,
+    'Announcement not found',
+    'The announcement does not exist, is not published, has expired, or is not addressed to you.',
+    'warning',
+    'validation',
+  ),
+  ANNOUNCEMENT_AUDIENCE_TARGET_INVALID: entry(
+    400,
+    'Audience not valid',
+    'A department, team or role in the audience is missing or does not exist for this organisation.',
+    'warning',
+    'validation',
+  ),
+  ANNOUNCEMENT_SCHEDULE_INVALID: entry(
+    400,
+    'Schedule not valid',
+    'The publish time or expiry is not a real date, is in the past, or the expiry is not after the publish time.',
+    'warning',
+    'validation',
+  ),
+  ANNOUNCEMENT_STATE_CONFLICT: entry(
+    409,
+    'Not allowed in this state',
+    'The announcement is not in a state that allows this action.',
+    'warning',
+    'validation',
+  ),
 } as const satisfies Record<string, ErrorCatalogEntry>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

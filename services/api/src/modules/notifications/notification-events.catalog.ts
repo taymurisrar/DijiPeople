@@ -378,6 +378,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'announcement.published',
+    name: 'Announcement published',
+    description:
+      'Sent to the people an announcement is addressed to when it is published, or when its scheduled time arrives.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'access.request.revoked',
     name: 'Access revoked',
     description:

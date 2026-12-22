@@ -114,7 +114,7 @@ fail without the fix.
 | Prisma accessor | `prisma.employee` |
 | Owning module | `services/api/src/modules/employees` |
 | Domain | People |
-| Also touched by | `work-items` (reads), `onboarding`, `attendance-integrations`, `dashboard` (reads), `users`, `work-intelligence` (reads), `recruitment`, `attendance-engine` (reads), and 34 more |
+| Also touched by | `work-items` (reads), `onboarding`, `attendance-integrations`, `dashboard` (reads), `users`, `work-intelligence` (reads), `recruitment`, `attendance-engine` (reads), and 35 more |
 
 ### Fields
 

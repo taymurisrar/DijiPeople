@@ -73,6 +73,7 @@ import { PayslipsModule } from './modules/payslips/payslips.module';
 import { PoliciesModule } from './modules/policies/policies.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { RecruitmentModule } from './modules/recruitment/recruitment.module';
+import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
 import { RolesModule } from './modules/roles/roles.module';
@@ -151,6 +152,7 @@ import { SupportCasesModule } from './modules/support-cases/support-cases.module
     PayslipsModule,
     PoliciesModule,
     ProjectsModule,
+    AnnouncementsModule,
     RecruitmentModule,
     ReportsModule,
     ReportingModule,

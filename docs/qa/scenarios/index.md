@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 586** · automated: 494 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 588** · automated: 496 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -575,6 +575,8 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-TENANT-081](../../../docs/qa/scenarios/QA-TENANT-081-development-plans-and-opportunities-are-decided-by-the-manager-or-hr-never-by-the-owner.md) | Development plans and opportunities are decided by the manager or HR, never by the owner | work-development | E2E | HIGH | AUTOMATED | `services/api/test/development.e2e-spec.ts` | — | — |
 | [QA-TENANT-082](../../../docs/qa/scenarios/QA-TENANT-082-a-hiring-requisition-is-decided-by-the-hiring-manager-s-mana.md) | A hiring requisition is decided by the hiring manager's manager or HR, never by the requester, and never past the headcount budget without an explicit exception | recruitment-requisitions | E2E | HIGH | AUTOMATED | `services/api/test/requisitions.e2e-spec.ts` | — | — |
 | [QA-TENANT-083](../../../docs/qa/scenarios/QA-TENANT-083-requisition-to-approved-position-through-the-browser-with-th.md) | Requisition to approved position through the browser, with the budget exception and one opening only | recruitment-requisitions | BROWSER_E2E | HIGH | AUTOMATED | `e2e/tests/flow-ar-hiring-requisitions.spec.ts` | — | — |
+| [QA-TENANT-084](../../../docs/qa/scenarios/QA-TENANT-084-an-announcement-reaches-exactly-its-audience-and-never-anoth.md) | An announcement reaches exactly its audience and never another tenant | announcements | SECURITY | HIGH | AUTOMATED | `services/api/test/announcements.e2e-spec.ts` | — | — |
+| [QA-TENANT-085](../../../docs/qa/scenarios/QA-TENANT-085-announcement-publish-to-read-receipt-through-the-browser-wit.md) | Announcement publish to read receipt through the browser, with the audience boundary | announcements | BROWSER_E2E | HIGH | AUTOMATED | `e2e/tests/flow-as-announcements.spec.ts` | — | — |
 | [QA-UI-001](../../../docs/qa/scenarios/QA-UI-001-admin-lookup-controls-are-keyboard-operable-and-expose-no-ne.md) | Admin lookup controls are keyboard-operable and expose no nested-interactive listbox | platform-admin | MANUAL_VISUAL | MEDIUM | MANUAL | `apps/admin/lib/a11y/listbox-navigation.spec.ts` | BUG-3377 | REG-418 |
 | [QA-UNIT-001](../../../docs/qa/scenarios/QA-UNIT-001-growth-demo-user-correctable-failures-are-prevented-client-s.md) | Growth demo: user-correctable failures are prevented client-side and not queued as incidents | growth-demo | UNIT | HIGH | AUTOMATED | `services/api/src/modules/error-logs/expected-protocol-outcome.spec.ts` | BUG-4427, BUG-4428, BUG-4429 | REG-686, REG-687, REG-688 |
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |

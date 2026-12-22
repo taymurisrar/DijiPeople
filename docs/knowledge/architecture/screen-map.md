@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**414 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**415 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-306 screens, 36 runtime-driven.
+307 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/access-denied` | `apps/web/app/(authenticated)/access-denied/page.tsx` | _bespoke_ | — |
 | `/activate` | `apps/web/app/(public)/activate/page.tsx` | _bespoke_ | — |
 | `/activate-account` | `apps/web/app/activate-account/page.tsx` | _bespoke_ | — |
+| `/announcements` | `apps/web/app/(authenticated)/announcements/page.tsx` | _bespoke_ | — |
 | `/approvals` | `apps/web/app/(authenticated)/approvals/page.tsx` | `/api/approvals` | `approval` |
 | `/approvals/[approvalId]` | `apps/web/app/(authenticated)/approvals/[approvalId]/page.tsx` | `/api/approvals` | `approval` |
 | `/attendance` | `apps/web/app/(authenticated)/attendance/page.tsx` | `/api/attendance` | `attendanceEntry` |

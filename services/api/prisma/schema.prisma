@@ -2459,6 +2459,9 @@ model Tenant {
   developmentPlans                       DevelopmentPlan[]
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
+  announcements                          Announcement[]
+  announcementAudiences                  AnnouncementAudience[]
+  announcementReads                      AnnouncementRead[]
   hiringRequisitionEvents                HiringRequisitionEvent[]
   developmentPlanItems                   DevelopmentPlanItem[]
   internalOpportunities                  InternalOpportunity[]
@@ -18450,4 +18453,85 @@ model HiringRequisitionEvent {
 
   @@index([tenantId])
   @@index([requisitionId, version])
+}
+
+// ---------------------------------------------------------------------------
+// WP-13.S2: announcements with audience targeting and read receipts.
+// ---------------------------------------------------------------------------
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AnnouncementAudienceType {
+  ALL
+  DEPARTMENT
+  TEAM
+  ROLE
+}
+
+/// A notice HR or communications publishes to an audience. The audience rows decide who may fetch
+/// it; the read rows are per person and written only for the caller. Delivery goes through the
+/// notification catalogue, never direct email.
+model Announcement {
+  id          String                 @id @default(uuid())
+  tenantId    String
+  title       String
+  body        String
+  status      AnnouncementStatus     @default(DRAFT)
+  pinned      Boolean                @default(false)
+  /// Not visible to the audience before this instant; null means from publication.
+  publishAt   DateTime?
+  /// Not visible after this instant; null means it does not expire.
+  expiresAt   DateTime?
+  publishedAt DateTime?
+  /// Set once the publication notification has been queued, so a scheduled notice announces itself exactly once.
+  notifiedAt  DateTime?
+  /// Bumped on every edit, so "edits recorded" has a countable trail beside the audit rows.
+  revision    Int                    @default(1)
+  createdById String
+  updatedById String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  audiences   AnnouncementAudience[]
+  reads       AnnouncementRead[]
+
+  @@index([tenantId])
+  @@index([tenantId, status, publishAt])
+  @@index([tenantId, status, pinned])
+}
+
+model AnnouncementAudience {
+  id             String                   @id @default(uuid())
+  tenantId       String
+  announcementId String
+  type           AnnouncementAudienceType
+  /// Department, team or role id; null only for ALL.
+  targetId       String?
+  createdAt      DateTime                 @default(now())
+  tenant         Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  announcement   Announcement             @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([announcementId])
+  @@index([tenantId, type, targetId])
+}
+
+/// One person's acknowledgement that they opened an announcement. Unique per person, so a second
+/// open changes nothing and nobody can record a read for someone else.
+model AnnouncementRead {
+  id             String       @id @default(uuid())
+  tenantId       String
+  announcementId String
+  userId         String
+  readAt         DateTime     @default(now())
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([tenantId])
+  @@index([tenantId, userId])
 }
