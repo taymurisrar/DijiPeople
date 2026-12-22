@@ -2460,6 +2460,9 @@ model Tenant {
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
   announcements                          Announcement[]
+  policyAcknowledgementCampaigns         PolicyAcknowledgementCampaign[]
+  policyCampaignAudiences                PolicyCampaignAudience[]
+  policyAcknowledgements                 PolicyAcknowledgement[]
   announcementAudiences                  AnnouncementAudience[]
   announcementReads                      AnnouncementRead[]
   hiringRequisitionEvents                HiringRequisitionEvent[]
@@ -10971,22 +10974,23 @@ model ErrorLogOccurrence {
 }
 
 model Policy {
-  id            String             @id @default(uuid())
+  id            String                          @id @default(uuid())
   tenantId      String
   policyType    PolicyType
   name          String
   description   String?
   version       Int
-  status        PolicyStatus       @default(DRAFT)
+  status        PolicyStatus                    @default(DRAFT)
   effectiveFrom DateTime
   effectiveTo   DateTime?
-  isActive      Boolean            @default(true)
+  isActive      Boolean                         @default(true)
   createdBy     String?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt     DateTime                        @default(now())
+  updatedAt     DateTime                        @updatedAt
+  tenant        Tenant                          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   assignments   PolicyAssignment[]
   snapshots     PolicySnapshot[]
+  campaigns     PolicyAcknowledgementCampaign[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, policyType, name, version])
@@ -18532,6 +18536,97 @@ model AnnouncementRead {
   announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
 
   @@unique([announcementId, userId])
+  @@index([tenantId])
+  @@index([tenantId, userId])
+}
+
+enum PolicyCampaignStatus {
+  ACTIVE
+  CLOSED
+  SUPERSEDED
+}
+
+enum PolicyAcknowledgementMethod {
+  TYPED
+  DRAWN
+}
+
+/// DP-MASTER WP-13.S3. A request that a named audience acknowledge one version of one policy. The
+/// campaign carries what people are shown (policyData + summary) and its hash, so the acknowledgement
+/// can be tied to exactly that content even if the policy is edited afterwards. A new version is a new
+/// campaign that supersedes this one; nothing here is rewritten. This is an internal record, not a
+/// legally qualified signature.
+model PolicyAcknowledgementCampaign {
+  id                 String                   @id @default(uuid())
+  tenantId           String
+  policyId           String
+  title              String
+  summary            String
+  policyVersion      Int
+  policyName         String
+  /// The policy as it stood at launch: what people were shown.
+  policyData         Json
+  contentHash        String
+  status             PolicyCampaignStatus     @default(ACTIVE)
+  /// A calendar day (UTC), not an instant.
+  dueOn              DateTime?
+  previousCampaignId String?
+  launchedAt         DateTime                 @default(now())
+  closedAt           DateTime?
+  lastRemindedAt     DateTime?
+  reminderCount      Int                      @default(0)
+  createdById        String
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  tenant             Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  policy             Policy                   @relation(fields: [policyId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  audiences          PolicyCampaignAudience[]
+  acknowledgements   PolicyAcknowledgement[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, policyId])
+}
+
+model PolicyCampaignAudience {
+  id         String                        @id @default(uuid())
+  tenantId   String
+  campaignId String
+  type       AnnouncementAudienceType
+  /// Department, team or role id; null only for ALL.
+  targetId   String?
+  createdAt  DateTime                      @default(now())
+  tenant     Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign   PolicyAcknowledgementCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([campaignId])
+  @@index([tenantId, type, targetId])
+}
+
+/// One person's acknowledgement of one campaign. Unique per person, written only for the caller. The
+/// version, hash and statement are copied in so the row stands on its own as evidence of what was accepted.
+model PolicyAcknowledgement {
+  id             String                        @id @default(uuid())
+  tenantId       String
+  campaignId     String
+  userId         String
+  employeeId     String?
+  policyId       String
+  policyVersion  Int
+  contentHash    String
+  statement      String
+  signerName     String
+  method         PolicyAcknowledgementMethod
+  /// PNG data URL for a drawn signature; null for a typed one.
+  signatureImage String?
+  acknowledgedAt DateTime                      @default(now())
+  ipAddress      String?
+  userAgent      String?
+  tenant         Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign       PolicyAcknowledgementCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, userId])
   @@index([tenantId])
   @@index([tenantId, userId])
 }

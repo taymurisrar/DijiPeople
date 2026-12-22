@@ -387,6 +387,24 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'policy.acknowledgement.requested',
+    name: 'Policy acknowledgement requested',
+    description:
+      'Sent to the people a policy acknowledgement campaign is addressed to when it is launched.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'policy.acknowledgement.reminder',
+    name: 'Policy acknowledgement reminder',
+    description:
+      'Sent to the people who have not yet acknowledged a policy when HR sends a reminder.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'access.request.revoked',
     name: 'Access revoked',
     description:

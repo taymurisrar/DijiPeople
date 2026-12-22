@@ -852,6 +852,15 @@
       "classifiedBy": "DP-MASTER WP-13.S2"
     },
     {
+      "controller": "services/api/src/modules/policies/acknowledgements/policy-acknowledgements.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "An acknowledgement campaign is closed or superseded, never deleted: who accepted which version of a policy stays explainable from the record and the audit trail (WP-13.S3)."
+      },
+      "classifiedBy": "DP-MASTER WP-13.S3"
+    },
+    {
       "controller": "services/api/src/modules/recruitment/requisitions/requisitions.controller.ts",
       "type": "action",
       "requires": [],

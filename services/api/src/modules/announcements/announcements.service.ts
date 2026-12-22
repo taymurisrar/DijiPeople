@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { resolveCaller, resolveRecipients } from './audience-resolver';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   buildWiredWorkflowEvent,
@@ -48,7 +49,6 @@ const AUDIT = {
   READ: 'ANNOUNCEMENT_READ',
 } as const;
 
-const RECIPIENT_CAP = 5000;
 const fullName = (p: { firstName: string; lastName: string }) =>
   `${p.firstName} ${p.lastName}`.trim();
 
@@ -87,26 +87,8 @@ export class AnnouncementsService {
   }
 
   /** Who the caller is for targeting: department, teams and roles, all from the session's tenant. */
-  private async callerOf(user: AuthenticatedUser): Promise<AnnouncementCaller> {
-    const [employee, teams] = await Promise.all([
-      this.prisma.employee.findFirst({
-        where: {
-          tenantId: user.tenantId,
-          userId: user.userId,
-          isDeleted: false,
-        },
-        select: { departmentId: true },
-      }),
-      this.prisma.teamMember.findMany({
-        where: { tenantId: user.tenantId, userId: user.userId },
-        select: { teamId: true },
-      }),
-    ]);
-    return {
-      departmentId: employee?.departmentId ?? null,
-      teamIds: teams.map((t) => t.teamId),
-      roleIds: user.roleIds ?? [],
-    };
+  private callerOf(user: AuthenticatedUser): Promise<AnnouncementCaller> {
+    return resolveCaller(this.prisma, user);
   }
 
   private async labels(tenantId: string, audiences: AudienceRow[]) {
@@ -440,52 +422,8 @@ export class AnnouncementsService {
   }
 
   /** Everyone the audience reaches in this tenant who can sign in, as user ids. */
-  async recipientsOf(tenantId: string, audiences: AudienceRow[]) {
-    const targets = (type: AudienceType) =>
-      audiences
-        .filter((a) => a.type === type && a.targetId)
-        .map((a) => a.targetId as string);
-    const ids = new Set<string>();
-    if (audiences.some((a) => a.type === 'ALL')) {
-      const all = await this.prisma.user.findMany({
-        where: { tenantId, status: 'ACTIVE' },
-        select: { id: true },
-        take: RECIPIENT_CAP,
-      });
-      all.forEach((u) => ids.add(u.id));
-    } else {
-      const [byDept, byTeam, byRole] = await Promise.all([
-        this.prisma.employee.findMany({
-          where: {
-            tenantId,
-            isDeleted: false,
-            userId: { not: null },
-            departmentId: { in: targets('DEPARTMENT') },
-          },
-          select: { userId: true },
-          take: RECIPIENT_CAP,
-        }),
-        this.prisma.teamMember.findMany({
-          where: { tenantId, teamId: { in: targets('TEAM') } },
-          select: { userId: true },
-          take: RECIPIENT_CAP,
-        }),
-        this.prisma.userRole.findMany({
-          where: { tenantId, roleId: { in: targets('ROLE') } },
-          select: { userId: true },
-          take: RECIPIENT_CAP,
-        }),
-      ]);
-      byDept.forEach((e) => e.userId && ids.add(e.userId));
-      byTeam.forEach((m) => ids.add(m.userId));
-      byRole.forEach((m) => ids.add(m.userId));
-    }
-    if (!ids.size) return [];
-    const active = await this.prisma.user.findMany({
-      where: { tenantId, status: 'ACTIVE', id: { in: [...ids] } },
-      select: { id: true },
-    });
-    return active.map((u) => u.id);
+  recipientsOf(tenantId: string, audiences: AudienceRow[]) {
+    return resolveRecipients(this.prisma, tenantId, audiences);
   }
 
   private async buildEvent(

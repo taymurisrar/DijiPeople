@@ -12,9 +12,9 @@ only scenarios that cannot run here, fails `node scripts/rebuild-qa.mjs`.
 **part of that task's scope** — or, when that is too large, a `TEST_GAP` backlog
 item. See [`README.md`](README.md).
 
-**Areas: 41** · scenarios: 588 · automated: 496 · blocked by infrastructure: 0
+**Areas: 42** · scenarios: 590 · automated: 498 · blocked by infrastructure: 0
 
-**Open gaps: 243** · partial: 32
+**Open gaps: 251** · partial: 32
 
 | Area | UNIT | API | DATABASE | INTEGRATION | E2E | BROWSER | SECURITY | PERFORMANCE |
 |---|---|---|---|---|---|---|---|---|
@@ -41,6 +41,7 @@ item. See [`README.md`](README.md).
 | [partner-lifecycle](../../docs/qa/test-plans/PLAN-006-partner-lifecycle.md) | **GAP** | GOOD | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | n/a |
 | [payroll](../../docs/qa/test-plans/PLAN-010-payroll.md) | GOOD | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** |
 | [platform-admin](../../docs/qa/test-plans/PLAN-019-platform-admin.md) | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
+| [policy-acknowledgements](../../docs/qa/test-plans/PLAN-068-policy-acknowledgements.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [recruitment-requisitions](../../docs/qa/test-plans/PLAN-066-recruitment-requisitions.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [reports](../../docs/qa/test-plans/PLAN-034-reports.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [routing](../../docs/qa/test-plans/PLAN-031-routing.md) | GOOD | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |

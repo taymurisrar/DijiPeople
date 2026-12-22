@@ -275,6 +275,22 @@ export const WORKFLOW_EVENTS = {
     status: 'WIRED',
     producer: 'services/api/src/modules/announcements/announcements.service.ts',
   },
+  POLICY_ACKNOWLEDGEMENT_REQUESTED: {
+    eventKey: 'policy.acknowledgement.requested',
+    moduleKey: 'policyAcknowledgement',
+    entityType: 'policyAcknowledgementCampaign',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/policies/acknowledgements/policy-acknowledgements.service.ts',
+  },
+  POLICY_ACKNOWLEDGEMENT_REMINDER: {
+    eventKey: 'policy.acknowledgement.reminder',
+    moduleKey: 'policyAcknowledgement',
+    entityType: 'policyAcknowledgementCampaign',
+    status: 'WIRED',
+    producer:
+      'services/api/src/modules/policies/acknowledgements/policy-acknowledgements.service.ts',
+  },
   TRAINING_ASSIGNMENT_REMINDER: {
     eventKey: 'training.assignment.reminder',
     moduleKey: 'training',

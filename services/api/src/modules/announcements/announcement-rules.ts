@@ -16,10 +16,13 @@ export type AnnouncementCaller = {
 export const AUDIENCE_TYPES = ['ALL', 'DEPARTMENT', 'TEAM', 'ROLE'] as const;
 export type AudienceType = (typeof AUDIENCE_TYPES)[number];
 
-export function audienceWhere(
-  caller: AnnouncementCaller,
-): Prisma.AnnouncementAudienceWhereInput {
-  const or: Prisma.AnnouncementAudienceWhereInput[] = [{ type: 'ALL' }];
+/** The audience rows that address this person; one definition for announcements and policy campaigns. */
+export type AudienceClause = {
+  type: AudienceType;
+  targetId?: string | { in: string[] };
+};
+export function audienceClauses(caller: AnnouncementCaller): AudienceClause[] {
+  const or: AudienceClause[] = [{ type: 'ALL' }];
   if (caller.departmentId) {
     or.push({ type: 'DEPARTMENT', targetId: caller.departmentId });
   }
@@ -29,7 +32,13 @@ export function audienceWhere(
   if (caller.roleIds.length) {
     or.push({ type: 'ROLE', targetId: { in: caller.roleIds } });
   }
-  return { OR: or };
+  return or;
+}
+
+export function audienceWhere(
+  caller: AnnouncementCaller,
+): Prisma.AnnouncementAudienceWhereInput {
+  return { OR: audienceClauses(caller) };
 }
 
 /** The announcements this person may see at `now`. Always tenant-scoped from the session. */

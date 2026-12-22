@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**438 models · 402 enums · 363 tenant-scoped · 13 with an entity note**
+**441 models · 404 enums · 366 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -243,7 +243,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `TravelAllowancePolicy` | yes | `business-trips` | — |
 | `TravelAllowanceRule` | yes | `business-trips` | — |
 
-## Talent — 29 models
+## Talent — 31 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -271,6 +271,8 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `OnboardingTask` | yes | `onboarding` | — |
 | `OnboardingTemplate` | yes | `onboarding` | — |
 | `Policy` | yes | `policies` | — |
+| `PolicyAcknowledgement` | yes | `policies` | — |
+| `PolicyAcknowledgementCampaign` | yes | `policies` | — |
 | `PolicyAssignment` | yes | `policies` | — |
 | `Project` | yes | `projects` | — |
 | `ProjectAssignment` | yes | `projects` | — |
@@ -485,7 +487,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 15 models
+## Unattributed — 16 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -494,6 +496,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DataMappingProfile` | yes | **none** | — |
 | `EmergencyContact` | yes | **none** | — |
 | `PlatformNumberSequence` | no | **none** | — |
+| `PolicyCampaignAudience` | yes | **none** | — |
 | `PolicySnapshot` | yes | **none** | — |
 | `ProcessingCycle` | yes | **none** | — |
 | `ProjectRole` | yes | **none** | — |

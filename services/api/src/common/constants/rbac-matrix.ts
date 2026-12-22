@@ -97,6 +97,8 @@ export const ENTITY_KEYS = {
   REQUISITIONS: 'requisitions',
   // DP-MASTER WP-13.S2: announcements; READ is the notices addressed to you, MANAGE authors them.
   ANNOUNCEMENTS: 'announcements',
+  // DP-MASTER WP-13.S3: a person's own acknowledgements of policy campaigns; managing campaigns is policies:MANAGE.
+  POLICY_ACKNOWLEDGEMENTS: 'policy-acknowledgements',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -398,6 +400,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.ANNOUNCEMENTS,
     label: 'Announcements',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.POLICY_ACKNOWLEDGEMENTS,
+    label: 'Policy acknowledgements',
     category: 'People',
   },
   {
@@ -862,6 +869,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.TENANT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.TENANT,
     'requisitions:APPROVE': SecurityAccessLevel.TENANT,
@@ -918,6 +927,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'requisitions:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -1117,6 +1128,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.ORGANIZATION,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.ORGANIZATION,
+    'policy-acknowledgements:READ': SecurityAccessLevel.ORGANIZATION,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.ORGANIZATION,
     'announcements:MANAGE': SecurityAccessLevel.ORGANIZATION,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
@@ -1149,6 +1162,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
     'requisitions:CREATE': SecurityAccessLevel.SELF,
@@ -1196,6 +1211,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
@@ -1338,6 +1355,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
@@ -1760,6 +1779,8 @@ export function matrixPrivilegeToPermissionKey(
     'requisitions:create': 'recruitment.requisition.create',
     'requisitions:approve': 'recruitment.requisition.approve',
     'requisitions:manage': 'recruitment.requisition.manage',
+    // WP-13.S3: acknowledging is the act; the matrix CREATE is only its carrier.
+    'policy-acknowledgements:create': 'policy-acknowledgements.acknowledge',
     'work-incidents:create': 'work-incidents.report',
     'work-incidents:write': 'work-incidents.investigate',
     // Self-reported downtime: named for the act, not the matrix action.

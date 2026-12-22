@@ -229,6 +229,8 @@ export const PERMISSION_KEYS = {
   RECRUITMENT_REQUISITION_MANAGE: "recruitment.requisition.manage",
   ANNOUNCEMENTS_READ: "announcements.read",
   ANNOUNCEMENTS_MANAGE: "announcements.manage",
+  POLICY_ACKNOWLEDGEMENTS_READ: "policy-acknowledgements.read",
+  POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: "policy-acknowledgements.acknowledge",
   /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
   PROJECT_COSTS_READ: "project-costs.read",
   PROJECT_COSTS_MANAGE: "project-costs.manage",

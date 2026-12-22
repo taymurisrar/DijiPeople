@@ -58,6 +58,7 @@ export async function workRequest<T>(
     | "development"
     | "hiring-requisitions"
     | "announcements"
+    | "policy-acknowledgements"
     | "training-rules"
     | "certifications"
     | "certification-types"

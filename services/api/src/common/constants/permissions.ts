@@ -275,6 +275,9 @@ export const PERMISSION_KEYS = {
   // WP-13.S2: READ is the notices addressed to you; MANAGE authors, publishes and archives them.
   ANNOUNCEMENTS_READ: 'announcements.read',
   ANNOUNCEMENTS_MANAGE: 'announcements.manage',
+  // WP-13.S3: READ is your own acknowledgement requests; ACKNOWLEDGE is your own acknowledgement.
+  POLICY_ACKNOWLEDGEMENTS_READ: 'policy-acknowledgements.read',
+  POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: 'policy-acknowledgements.acknowledge',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2252,6 +2255,16 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage announcements',
     description:
       'Write, target, schedule, publish and archive announcements, and see who has read them.',
+  },
+  {
+    key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_READ,
+    name: 'Read policy acknowledgement requests',
+    description: 'See the policies you have been asked to acknowledge.',
+  },
+  {
+    key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE,
+    name: 'Acknowledge policies',
+    description: 'Record your own acknowledgement of a policy you were asked to read.',
   },
   {
     key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,
