@@ -272,6 +272,9 @@ export const PERMISSION_KEYS = {
   RECRUITMENT_REQUISITION_CREATE: 'recruitment.requisition.create',
   RECRUITMENT_REQUISITION_APPROVE: 'recruitment.requisition.approve',
   RECRUITMENT_REQUISITION_MANAGE: 'recruitment.requisition.manage',
+  // WP-13.S2: READ is the notices addressed to you; MANAGE authors, publishes and archives them.
+  ANNOUNCEMENTS_READ: 'announcements.read',
+  ANNOUNCEMENTS_MANAGE: 'announcements.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2238,6 +2241,17 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Decide hiring requisitions',
     description:
       'Approve or reject a requisition raised by someone who reports to you.',
+  },
+  {
+    key: PERMISSION_KEYS.ANNOUNCEMENTS_READ,
+    name: 'Read announcements',
+    description: 'See the announcements addressed to you.',
+  },
+  {
+    key: PERMISSION_KEYS.ANNOUNCEMENTS_MANAGE,
+    name: 'Manage announcements',
+    description:
+      'Write, target, schedule, publish and archive announcements, and see who has read them.',
   },
   {
     key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,

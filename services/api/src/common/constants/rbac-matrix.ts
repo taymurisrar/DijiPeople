@@ -95,6 +95,8 @@ export const ENTITY_KEYS = {
   DEVELOPMENT: 'development',
   // DP-MASTER WP-07.S1: hiring requisitions and headcount budgets; READ, CREATE, APPROVE and MANAGE.
   REQUISITIONS: 'requisitions',
+  // DP-MASTER WP-13.S2: announcements; READ is the notices addressed to you, MANAGE authors them.
+  ANNOUNCEMENTS: 'announcements',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -392,6 +394,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
     key: ENTITY_KEYS.REQUISITIONS,
     label: 'Hiring Requisitions',
     category: 'Recruitment',
+  },
+  {
+    key: ENTITY_KEYS.ANNOUNCEMENTS,
+    label: 'Announcements',
+    category: 'People',
   },
   {
     key: ENTITY_KEYS.PROJECT_COSTS,
@@ -853,6 +860,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.TENANT,
     'development:READ': SecurityAccessLevel.TENANT,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.TENANT,
     'requisitions:APPROVE': SecurityAccessLevel.TENANT,
@@ -907,6 +916,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'requisitions:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -1104,6 +1115,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.ORGANIZATION,
     'development:READ': SecurityAccessLevel.ORGANIZATION,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.ORGANIZATION,
+    'announcements:MANAGE': SecurityAccessLevel.ORGANIZATION,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
     'requisitions:CREATE': SecurityAccessLevel.ORGANIZATION,
@@ -1133,6 +1147,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
     'requisitions:CREATE': SecurityAccessLevel.SELF,
@@ -1178,6 +1194,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
@@ -1318,6 +1336,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated

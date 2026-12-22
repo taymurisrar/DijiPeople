@@ -387,6 +387,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     ],
   },
   {
+    href: "/announcements",
+    label: "Announcements",
+    description: "Notices addressed to you and who has read them.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.ANNOUNCEMENTS_READ],
+  },
+  {
     href: "/approvals",
     label: "Approvals",
     description: "Approval requests, step progress, and audit history.",

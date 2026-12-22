@@ -265,6 +265,7 @@ describe('workflow event codes are a public contract', () => {
         'attendance.correction.cancelled.approver',
         'attendance.correction.rejected.employee',
         'certification.expiry.reminder',
+        'announcement.published',
         'attendance.correction.submitted.approver',
         'employee.document.uploaded.hr',
         'employee.onboarding.task.assigned',

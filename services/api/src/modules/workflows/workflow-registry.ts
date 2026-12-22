@@ -268,6 +268,13 @@ export const WORKFLOW_EVENTS = {
     producer:
       'services/api/src/modules/work-intelligence/certifications-sweep.service.ts',
   },
+  ANNOUNCEMENT_PUBLISHED: {
+    eventKey: 'announcement.published',
+    moduleKey: 'announcement',
+    entityType: 'announcement',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/announcements/announcements.service.ts',
+  },
   TRAINING_ASSIGNMENT_REMINDER: {
     eventKey: 'training.assignment.reminder',
     moduleKey: 'training',

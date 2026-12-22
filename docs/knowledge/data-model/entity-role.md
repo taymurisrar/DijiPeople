@@ -114,7 +114,7 @@ server-side.
 | Prisma accessor | `prisma.role` |
 | Owning module | `services/api/src/modules/roles` |
 | Domain | Identity |
-| Also touched by | `permissions`, `approvals` (reads), `dashboard` (reads), `tenant-settings` (reads), `work-intelligence` (reads) |
+| Also touched by | `permissions`, `approvals` (reads), `announcements` (reads), `dashboard` (reads), `tenant-settings` (reads), `work-intelligence` (reads) |
 
 ### Fields
 

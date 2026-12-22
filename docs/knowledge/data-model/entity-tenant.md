@@ -165,7 +165,7 @@ exists to prevent.
 
 **Owns** — the foreign key lives on the other side
 
-- **332 child relations** — too many to list usefully. See [[domain-map]] for the full model inventory, grouped by domain.
+- **335 child relations** — too many to list usefully. See [[domain-map]] for the full model inventory, grouped by domain.
 
 ### Constraints and indexes
 

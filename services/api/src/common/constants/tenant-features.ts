@@ -152,6 +152,8 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   TrainingRulesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   CertificationTypesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   CertificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S2: sold with work management (Growth and Enterprise); a dedicated key is an owner decision.
+  AnnouncementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */

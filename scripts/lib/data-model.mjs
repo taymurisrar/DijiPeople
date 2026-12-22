@@ -108,6 +108,7 @@ export const MODULE_DOMAINS = new Map(
     'platform-runtime': 'Configuration',
 
     notifications: 'Messaging',
+    announcements: 'Messaging',
 
     'platform-auth': 'Platform ops',
     'platform-users': 'Platform ops',

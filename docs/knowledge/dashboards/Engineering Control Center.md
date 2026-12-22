@@ -18,7 +18,7 @@
 | Open HIGH | 53 |
 | Awaiting Architect triage | 5 |
 | Owner decisions pending | 17 |
-| QA coverage gaps | 235 |
+| QA coverage gaps | 243 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -32,7 +32,7 @@ survives every review by being unfalsifiable.
 | Ownerless actionable records | 0 |
 | No acceptance criteria | 273 |
 | No next action | 273 |
-| Aging — 7d / 30d / 90d | 248 / 232 / 146 |
+| Aging — 7d / 30d / 90d | 248 / 236 / 146 |
 | Architecture and technical debt | 13 |
 | Security gaps | 39 |
 | Database gaps | 24 |
@@ -378,6 +378,14 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | BROWSER |
 | [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | SECURITY |
 | [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | PERFORMANCE |
+| [[PLAN-067-announcements|announcements]] | UNIT |
+| [[PLAN-067-announcements|announcements]] | API |
+| [[PLAN-067-announcements|announcements]] | DATABASE |
+| [[PLAN-067-announcements|announcements]] | INTEGRATION |
+| [[PLAN-067-announcements|announcements]] | E2E |
+| [[PLAN-067-announcements|announcements]] | BROWSER |
+| [[PLAN-067-announcements|announcements]] | SECURITY |
+| [[PLAN-067-announcements|announcements]] | PERFORMANCE |
 
 ## Backlog Health
 

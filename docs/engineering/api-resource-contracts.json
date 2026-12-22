@@ -843,6 +843,15 @@
       "classifiedBy": "init-heuristic (review me)"
     },
     {
+      "controller": "services/api/src/modules/announcements/announcements.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "An announcement is archived, never deleted: who was told what, and who read it, stays explainable from the audit trail (WP-13.S2)."
+      },
+      "classifiedBy": "DP-MASTER WP-13.S2"
+    },
+    {
       "controller": "services/api/src/modules/recruitment/requisitions/requisitions.controller.ts",
       "type": "action",
       "requires": [],

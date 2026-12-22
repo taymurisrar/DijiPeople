@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**435 models · 400 enums · 360 tenant-scoped · 13 with an entity note**
+**438 models · 402 enums · 363 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -423,10 +423,13 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkSchedule` | yes | `tenant-settings` | — |
 | `WorkScheduleDay` | yes | `tenant-settings` | — |
 
-## Messaging — 10 models
+## Messaging — 13 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
+| `Announcement` | yes | `announcements` | — |
+| `AnnouncementAudience` | yes | `announcements` | — |
+| `AnnouncementRead` | yes | `announcements` | — |
 | `EmailDeliveryLog` | yes | `notifications` | — |
 | `EmailProviderSetting` | yes | `notifications` | — |
 | `EmailTemplate` | yes | `notifications` | — |
