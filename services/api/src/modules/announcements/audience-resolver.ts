@@ -112,3 +112,40 @@ export async function audienceTargetsExist(
     r === ids('ROLE').length
   );
 }
+
+/** Display names for the departments, teams and roles an audience names, within the tenant. */
+export async function audienceLabels(
+  prisma: PrismaService,
+  tenantId: string,
+  audiences: ReadonlyArray<{ type: AudienceType; targetId: string | null }>,
+) {
+  const ids = (type: AudienceType) =>
+    audiences
+      .filter((a) => a.type === type && a.targetId)
+      .map((a) => a.targetId as string);
+  const [departments, teams, roles] = await Promise.all([
+    prisma.department.findMany({
+      where: { tenantId, id: { in: ids('DEPARTMENT') } },
+      select: { id: true, name: true },
+    }),
+    prisma.team.findMany({
+      where: { tenantId, id: { in: ids('TEAM') } },
+      select: { id: true, name: true },
+    }),
+    prisma.role.findMany({
+      where: { tenantId, id: { in: ids('ROLE') } },
+      select: { id: true, name: true },
+    }),
+  ]);
+  const names = new Map<string, string>(
+    [...departments, ...teams, ...roles].map((r) => [r.id, r.name]),
+  );
+  return audiences.map((a) => ({
+    type: a.type,
+    targetId: a.targetId,
+    label:
+      a.type === 'ALL'
+        ? 'Everyone'
+        : (names.get(a.targetId ?? '') ?? 'Removed target'),
+  }));
+}

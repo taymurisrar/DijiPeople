@@ -275,6 +275,9 @@ export const PERMISSION_KEYS = {
   // WP-13.S2: READ is the notices addressed to you; MANAGE authors, publishes and archives them.
   ANNOUNCEMENTS_READ: 'announcements.read',
   ANNOUNCEMENTS_MANAGE: 'announcements.manage',
+  // WP-13.S7: READ is the articles addressed to you; MANAGE writes, versions, targets and publishes them.
+  KNOWLEDGE_READ: 'knowledge.read',
+  KNOWLEDGE_MANAGE: 'knowledge.manage',
   // WP-13.S3: READ is your own acknowledgement requests; ACKNOWLEDGE is your own acknowledgement.
   POLICY_ACKNOWLEDGEMENTS_READ: 'policy-acknowledgements.read',
   POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: 'policy-acknowledgements.acknowledge',
@@ -2255,6 +2258,17 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     description: 'See the announcements addressed to you.',
   },
   {
+    key: PERMISSION_KEYS.KNOWLEDGE_READ,
+    name: 'Read knowledge articles',
+    description: 'Search and read the knowledge articles addressed to you.',
+  },
+  {
+    key: PERMISSION_KEYS.KNOWLEDGE_MANAGE,
+    name: 'Manage knowledge articles',
+    description:
+      'Write, version, target, publish, archive and link knowledge articles.',
+  },
+  {
     key: PERMISSION_KEYS.ANNOUNCEMENTS_MANAGE,
     name: 'Manage announcements',
     description:
@@ -2268,7 +2282,8 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
   {
     key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE,
     name: 'Acknowledge policies',
-    description: 'Record your own acknowledgement of a policy you were asked to read.',
+    description:
+      'Record your own acknowledgement of a policy you were asked to read.',
   },
   {
     key: PERMISSION_KEYS.SERVICE_CATALOG_READ,
@@ -2283,7 +2298,8 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
   {
     key: PERMISSION_KEYS.SERVICE_CATALOG_MANAGE,
     name: 'Manage the service catalogue',
-    description: 'Create and hide catalogue items, define request types and their forms, and see every request.',
+    description:
+      'Create and hide catalogue items, define request types and their forms, and see every request.',
   },
   {
     key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,

@@ -1,7 +1,7 @@
 # Component Index
 
 > **Last verified:** 2026-12-22
-> **Verified against commit:** 8e3d5402
+> **Verified against commit:** 8c58d185
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -246,7 +246,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `WorkspaceEnvironmentBanner` | component | 1 | `apps/web/app/components/workspace-environment-banner.tsx`:38 | A persistent marker on non-production workspaces. |
 | `CommandRequestError` | component | 0 | `apps/web/lib/runtime/command-failure-message.ts`:77 | An adapter's failed request, carrying the response it failed with. |
 | `WorkspaceContextLabel` | component | 0 | `apps/web/app/components/workspace-environment-banner.tsx`:66 | The workspace label for the app shell. |
-| `useFormattingContext` | function | 114 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
+| `useFormattingContext` | function | 115 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
 | `withRouteCustomFields` | function | 21 | `apps/web/lib/runtime/custom-fields-server.ts`:63 | A generic record page's runtime, with its tenant's custom fields merged in. |
 | `useDialogBehavior` | function | 16 | `apps/web/app/components/ui/dialog.tsx`:130 | The behaviour half of {@link Dialog}, on its own. |
 | `useSideToast` | function | 12 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |

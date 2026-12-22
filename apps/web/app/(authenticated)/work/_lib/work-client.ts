@@ -60,6 +60,7 @@ export async function workRequest<T>(
     | "announcements"
     | "policy-acknowledgements"
     | "service-catalog"
+    | "knowledge"
     | "training-rules"
     | "certifications"
     | "certification-types"

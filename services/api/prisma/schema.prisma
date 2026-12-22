@@ -2466,6 +2466,10 @@ model Tenant {
   serviceCatalogItems                    ServiceCatalogItem[]
   serviceRequestTypes                    ServiceRequestType[]
   serviceRequests                        ServiceRequest[]
+  knowledgeArticles                      KnowledgeArticle[]
+  knowledgeArticleVersions               KnowledgeArticleVersion[]
+  knowledgeArticleAudiences              KnowledgeArticleAudience[]
+  knowledgeArticleLinks                  KnowledgeArticleLink[]
   announcementAudiences                  AnnouncementAudience[]
   announcementReads                      AnnouncementRead[]
   hiringRequisitionEvents                HiringRequisitionEvent[]
@@ -18722,4 +18726,106 @@ model ServiceRequest {
   @@index([tenantId])
   @@index([tenantId, requesterUserId, submittedAt])
   @@index([tenantId, status, submittedAt])
+}
+
+// ---------------------------------------------------------------------------
+// WP-13.S7: knowledge base. Versioned articles with audience targeting.
+// ---------------------------------------------------------------------------
+
+enum KnowledgeArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum KnowledgeVersionState {
+  DRAFT
+  PUBLISHED
+  SUPERSEDED
+}
+
+enum KnowledgeLinkTarget {
+  CATALOG_ITEM
+  REQUEST_TYPE
+}
+
+/// An article readers find by search. What readers see is always the latest PUBLISHED version; edits
+/// go to a single open DRAFT version and a published version is never rewritten. The audience rows
+/// decide who may fetch it, exactly as for announcements; the body is plain text, never HTML.
+model KnowledgeArticle {
+  id               String                     @id @default(uuid())
+  tenantId         String
+  category         String?
+  status           KnowledgeArticleStatus     @default(DRAFT)
+  /// The version number readers see; null until first publication.
+  publishedVersion Int?
+  /// Highest version number issued, so the next draft is always max + 1.
+  latestVersion    Int                        @default(1)
+  createdById      String
+  updatedById      String?
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  tenant           Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions         KnowledgeArticleVersion[]
+  audiences        KnowledgeArticleAudience[]
+  links            KnowledgeArticleLink[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+model KnowledgeArticleVersion {
+  id            String                @id @default(uuid())
+  tenantId      String
+  articleId     String
+  versionNo     Int
+  title         String
+  summary       String?
+  body          String
+  state         KnowledgeVersionState @default(DRAFT)
+  publishedAt   DateTime?
+  publishedById String?
+  createdById   String
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  article       KnowledgeArticle      @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, versionNo])
+  @@index([tenantId])
+  @@index([tenantId, state])
+}
+
+model KnowledgeArticleAudience {
+  id        String                   @id @default(uuid())
+  tenantId  String
+  articleId String
+  type      AnnouncementAudienceType
+  /// Department, team or role id; null only for ALL.
+  targetId  String?
+  createdAt DateTime                 @default(now())
+  tenant    Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  article   KnowledgeArticle         @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([articleId])
+  @@index([tenantId, type, targetId])
+}
+
+/// An article offered beside a service catalogue item or request type. Targets are checked to belong to
+/// the tenant when linked; the link grants no access, the article's own audience still decides.
+model KnowledgeArticleLink {
+  id          String              @id @default(uuid())
+  tenantId    String
+  articleId   String
+  targetType  KnowledgeLinkTarget
+  targetId    String
+  createdById String
+  createdAt   DateTime            @default(now())
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  article     KnowledgeArticle    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, targetType, targetId])
+  @@index([tenantId])
+  @@index([tenantId, targetType, targetId])
 }

@@ -1582,6 +1582,247 @@ describe('Permission propagation (e2e, DB-backed)', () => {
   });
 
   /**
+   * DP-MASTER WP-13.S7 on a REAL database: a tenant provisioned before the knowledge base existed gets
+   * them on re-bootstrap. HR holds read and manage, every other employee-facing role reads, the system
+   * customizer holds nothing; the run is idempotent.
+   */
+  describe('existing tenant: knowledge backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'knowledge.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('knowledge');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'knowledge' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'knowledge.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'knowledge.' } },
+      });
+    });
+
+    it('gives each role exactly its knowledge rights', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'knowledge.manage',
+        'knowledge.read',
+      ]);
+      for (const role of [
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.MANAGER,
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['knowledge.read'],
+        });
+      }
+      expect(await grantsOf(ROLE_KEYS.SYSTEM_CUSTOMIZER)).toEqual([]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'knowledge' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
+  /**
+   * DP-MASTER WP-13.S3 on a REAL database: a tenant provisioned before policy acknowledgements existed
+   * gets them on re-bootstrap. Every employee-facing role reads its own requests and acknowledges its
+   * own; the system customizer holds nothing; the run is idempotent.
+   */
+  describe('existing tenant: policy acknowledgements backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'policy-acknowledgements.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('policyack');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'policy-acknowledgements' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'policy-acknowledgements.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'policy-acknowledgements.' } },
+      });
+    });
+
+    it('gives each role exactly its acknowledgement rights', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      for (const role of [
+        ROLE_KEYS.HR,
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.MANAGER,
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: [
+            'policy-acknowledgements.acknowledge',
+            'policy-acknowledgements.read',
+          ],
+        });
+      }
+      expect(await grantsOf(ROLE_KEYS.SYSTEM_CUSTOMIZER)).toEqual([]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'policy-acknowledgements' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
+  /**
+   * DP-MASTER WP-13.S4 on a REAL database: a tenant provisioned before the service catalogue existed
+   * gets it on re-bootstrap. HR holds read, request and manage, every other employee-facing role reads
+   * and requests, the system customizer holds nothing; the run is idempotent.
+   */
+  describe('existing tenant: service catalogue backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'service-catalog.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('svccat');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'service-catalog' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'service-catalog.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'service-catalog.' } },
+      });
+    });
+
+    it('gives each role exactly its catalogue rights', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'service-catalog.manage',
+        'service-catalog.read',
+        'service-catalog.request',
+      ]);
+      for (const role of [
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.MANAGER,
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['service-catalog.read', 'service-catalog.request'],
+        });
+      }
+      expect(await grantsOf(ROLE_KEYS.SYSTEM_CUSTOMIZER)).toEqual([]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'service-catalog' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
+  /**
    * DP-MASTER WP-07.S1 on a REAL database: a tenant provisioned before hiring requisitions existed
    * gets them on re-bootstrap. HR holds all four rights, a manager reads, raises and approves, the CEO
    * reads and approves, a recruiter reads and raises its own, everyone else holds none; the run is

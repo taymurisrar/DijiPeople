@@ -74,6 +74,7 @@ import { PoliciesModule } from './modules/policies/policies.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { RecruitmentModule } from './modules/recruitment/recruitment.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { KnowledgeModule } from './modules/knowledge/knowledge.module';
 import { ServiceCatalogModule } from './modules/service-catalog/service-catalog.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { ReportingModule } from './modules/reporting/reporting.module';
@@ -154,6 +155,7 @@ import { SupportCasesModule } from './modules/support-cases/support-cases.module
     PoliciesModule,
     ProjectsModule,
     AnnouncementsModule,
+    KnowledgeModule,
     ServiceCatalogModule,
     RecruitmentModule,
     ReportsModule,

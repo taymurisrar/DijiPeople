@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**417 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**418 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-309 screens, 36 runtime-driven.
+310 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -75,6 +75,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/hr/dashboard` | `apps/web/app/(authenticated)/hr/dashboard/page.tsx` | _bespoke_ | — |
 | `/inbox` | `apps/web/app/(authenticated)/inbox/page.tsx` | _bespoke_ | — |
 | `/inbox/[notificationId]` | `apps/web/app/(authenticated)/inbox/[notificationId]/page.tsx` | _bespoke_ | — |
+| `/knowledge` | `apps/web/app/(authenticated)/knowledge/page.tsx` | _bespoke_ | — |
 | `/leaves` | `apps/web/app/(authenticated)/leaves/page.tsx` | `/api/leave-requests` | `leaveRequest` |
 | `/leaves/[id]` | `apps/web/app/(authenticated)/leaves/[id]/page.tsx` | `/api/leave-requests` | `leaveRequest` |
 | `/leaves/approvals` | `apps/web/app/(authenticated)/leaves/approvals/page.tsx` | `/api/leave-requests` | `leaveRequest` |

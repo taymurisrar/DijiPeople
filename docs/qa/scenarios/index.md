@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 592** · automated: 500 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 594** · automated: 502 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -581,6 +581,8 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-TENANT-087](../../../docs/qa/scenarios/QA-TENANT-087-policy-acknowledgement-request-to-signed-acknowledgement-throug.md) | Policy acknowledgement request to typed and drawn acknowledgement through the browser | policy-acknowledgements | BROWSER_E2E | HIGH | AUTOMATED | `e2e/tests/flow-at-policy-acknowledgements.spec.ts` | — | — |
 | [QA-TENANT-088](../../../docs/qa/scenarios/QA-TENANT-088-a-hidden-catalogue-item-is-invisible-on-every-path-and-a-requ.md) | A hidden catalogue item is invisible on every path and a request is only ever its requester's | service-catalog | SECURITY | HIGH | AUTOMATED | `services/api/test/service-catalog.e2e-spec.ts` | — | — |
 | [QA-TENANT-089](../../../docs/qa/scenarios/QA-TENANT-089-service-request-from-catalogue-search-to-cancelled-request-thr.md) | Service request from catalogue search to cancelled request through the browser | service-catalog | BROWSER_E2E | HIGH | AUTOMATED | `e2e/tests/flow-au-service-catalogue.spec.ts` | — | — |
+| [QA-TENANT-090](../../../docs/qa/scenarios/QA-TENANT-090-a-knowledge-article-reaches-exactly-its-audience-and-a-publi.md) | A knowledge article reaches exactly its audience and a published version is never rewritten | knowledge | SECURITY | HIGH | AUTOMATED | `services/api/test/knowledge.e2e-spec.ts` | — | — |
+| [QA-TENANT-091](../../../docs/qa/scenarios/QA-TENANT-091-author-to-employee-search-through-the-browser-with-versions-.md) | Author to employee search through the browser with versions and plain-text rendering | knowledge | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-av-knowledge.spec.ts` | — | — |
 | [QA-UI-001](../../../docs/qa/scenarios/QA-UI-001-admin-lookup-controls-are-keyboard-operable-and-expose-no-ne.md) | Admin lookup controls are keyboard-operable and expose no nested-interactive listbox | platform-admin | MANUAL_VISUAL | MEDIUM | MANUAL | `apps/admin/lib/a11y/listbox-navigation.spec.ts` | BUG-3377 | REG-418 |
 | [QA-UNIT-001](../../../docs/qa/scenarios/QA-UNIT-001-growth-demo-user-correctable-failures-are-prevented-client-s.md) | Growth demo: user-correctable failures are prevented client-side and not queued as incidents | growth-demo | UNIT | HIGH | AUTOMATED | `services/api/src/modules/error-logs/expected-protocol-outcome.spec.ts` | BUG-4427, BUG-4428, BUG-4429 | REG-686, REG-687, REG-688 |
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |

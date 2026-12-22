@@ -18,7 +18,7 @@
 | Open HIGH | 53 |
 | Awaiting Architect triage | 5 |
 | Owner decisions pending | 17 |
-| QA coverage gaps | 259 |
+| QA coverage gaps | 267 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -402,6 +402,14 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-069-service-catalogue|service-catalog]] | BROWSER |
 | [[PLAN-069-service-catalogue|service-catalog]] | SECURITY |
 | [[PLAN-069-service-catalogue|service-catalog]] | PERFORMANCE |
+| [[PLAN-070-knowledge|knowledge]] | UNIT |
+| [[PLAN-070-knowledge|knowledge]] | API |
+| [[PLAN-070-knowledge|knowledge]] | DATABASE |
+| [[PLAN-070-knowledge|knowledge]] | INTEGRATION |
+| [[PLAN-070-knowledge|knowledge]] | E2E |
+| [[PLAN-070-knowledge|knowledge]] | BROWSER |
+| [[PLAN-070-knowledge|knowledge]] | SECURITY |
+| [[PLAN-070-knowledge|knowledge]] | PERFORMANCE |
 
 ## Backlog Health
 

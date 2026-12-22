@@ -231,6 +231,8 @@ export const PERMISSION_KEYS = {
   ANNOUNCEMENTS_MANAGE: "announcements.manage",
   POLICY_ACKNOWLEDGEMENTS_READ: "policy-acknowledgements.read",
   POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: "policy-acknowledgements.acknowledge",
+  KNOWLEDGE_READ: "knowledge.read",
+  KNOWLEDGE_MANAGE: "knowledge.manage",
   SERVICE_CATALOG_READ: "service-catalog.read",
   SERVICE_CATALOG_REQUEST: "service-catalog.request",
   SERVICE_CATALOG_MANAGE: "service-catalog.manage",

@@ -97,6 +97,8 @@ export const ENTITY_KEYS = {
   REQUISITIONS: 'requisitions',
   // DP-MASTER WP-13.S2: announcements; READ is the notices addressed to you, MANAGE authors them.
   ANNOUNCEMENTS: 'announcements',
+  // DP-MASTER WP-13.S7: the knowledge base; READ is the articles addressed to you, MANAGE writes, versions and publishes them.
+  KNOWLEDGE: 'knowledge',
   // DP-MASTER WP-13.S3: a person's own acknowledgements of policy campaigns; managing campaigns is policies:MANAGE.
   POLICY_ACKNOWLEDGEMENTS: 'policy-acknowledgements',
   // DP-MASTER WP-13.S4: the service catalogue; READ is the visible catalogue and your own requests, CREATE submits your own, MANAGE shapes it.
@@ -402,6 +404,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.ANNOUNCEMENTS,
     label: 'Announcements',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.KNOWLEDGE,
+    label: 'Knowledge base',
     category: 'People',
   },
   {
@@ -876,6 +883,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.TENANT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
@@ -936,6 +944,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
@@ -1139,12 +1148,14 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.ORGANIZATION,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.ORGANIZATION,
+    'knowledge:READ': SecurityAccessLevel.ORGANIZATION,
     'service-catalog:READ': SecurityAccessLevel.ORGANIZATION,
     'service-catalog:CREATE': SecurityAccessLevel.ORGANIZATION,
     'service-catalog:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'policy-acknowledgements:READ': SecurityAccessLevel.ORGANIZATION,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.ORGANIZATION,
     'announcements:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'knowledge:MANAGE': SecurityAccessLevel.ORGANIZATION,
     // WP-07.S1: hiring requisitions.
     'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
     'requisitions:CREATE': SecurityAccessLevel.ORGANIZATION,
@@ -1176,6 +1187,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
@@ -1227,6 +1239,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
@@ -1373,6 +1386,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,

@@ -2316,6 +2316,34 @@ export const ERROR_CATALOG = {
     'warning',
     'validation',
   ),
+  KNOWLEDGE_ARTICLE_NOT_FOUND: entry(
+    404,
+    'Article not found',
+    'The article does not exist, is not published, or is not addressed to you.',
+    'warning',
+    'validation',
+  ),
+  KNOWLEDGE_AUDIENCE_TARGET_INVALID: entry(
+    400,
+    'Audience not valid',
+    'A department, team or role in the audience is missing or does not exist for this organisation.',
+    'warning',
+    'validation',
+  ),
+  KNOWLEDGE_STATE_CONFLICT: entry(
+    409,
+    'Not allowed in this state',
+    'The article is not in a state that allows this action.',
+    'warning',
+    'validation',
+  ),
+  KNOWLEDGE_LINK_TARGET_INVALID: entry(
+    400,
+    'Link target not valid',
+    'The catalogue item or request type does not exist for this organisation.',
+    'warning',
+    'validation',
+  ),
 } as const satisfies Record<string, ErrorCatalogEntry>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

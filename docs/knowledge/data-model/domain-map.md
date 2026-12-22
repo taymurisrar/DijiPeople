@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**444 models · 405 enums · 369 tenant-scoped · 13 with an entity note**
+**448 models · 408 enums · 373 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -425,7 +425,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkSchedule` | yes | `tenant-settings` | — |
 | `WorkScheduleDay` | yes | `tenant-settings` | — |
 
-## Messaging — 17 models
+## Messaging — 21 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -436,6 +436,10 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `EmailProviderSetting` | yes | `notifications` | — |
 | `EmailTemplate` | yes | `notifications` | — |
 | `EmailTemplateRevision` | yes | `notifications` | — |
+| `KnowledgeArticle` | yes | `knowledge` | — |
+| `KnowledgeArticleAudience` | yes | `knowledge` | — |
+| `KnowledgeArticleLink` | yes | `knowledge` | — |
+| `KnowledgeArticleVersion` | yes | `knowledge` | — |
 | `Notification` | yes | `notifications` | — |
 | `NotificationEvent` | no | `notifications` | — |
 | `NotificationPreference` | yes | `notifications` | — |

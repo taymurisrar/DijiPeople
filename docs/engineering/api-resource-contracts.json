@@ -870,6 +870,15 @@
       "classifiedBy": "DP-MASTER WP-13.S4"
     },
     {
+      "controller": "services/api/src/modules/knowledge/knowledge.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "An article is archived, never deleted, and a published version is immutable: what readers were told stays explainable from the version history and the audit trail (WP-13.S7). A link to a catalogue item is the one hard delete, and it is audited."
+      },
+      "classifiedBy": "DP-MASTER WP-13.S7"
+    },
+    {
       "controller": "services/api/src/modules/recruitment/requisitions/requisitions.controller.ts",
       "type": "action",
       "requires": [],
