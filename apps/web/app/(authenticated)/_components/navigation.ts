@@ -394,6 +394,20 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.ANNOUNCEMENTS_READ],
   },
   {
+    href: "/policy-acknowledgements",
+    label: "Policy acknowledgements",
+    description: "Policies you are asked to read and acknowledge.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_READ],
+  },
+  {
+    href: "/service-catalog",
+    label: "Service catalogue",
+    description: "Ask for a service and follow your requests.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.SERVICE_CATALOG_READ],
+  },
+  {
     href: "/approvals",
     label: "Approvals",
     description: "Approval requests, step progress, and audit history.",

@@ -224,11 +224,13 @@ export type CalendarDateStyle =
   | "short-day"
   | "weekday-day"
   | "month-year"
-  | "month-short";
+  | "month-short"
+  | "day-year";
 
 const CALENDAR_DATE_OPTIONS: Record<CalendarDateStyle, Intl.DateTimeFormatOptions> =
   {
     "short-day": { month: "short", day: "numeric" },
+    "day-year": { year: "numeric", month: "short", day: "numeric" },
     "weekday-day": { weekday: "short", day: "2-digit", month: "short" },
     "month-year": { month: "long", year: "numeric" },
     "month-short": { month: "short" },

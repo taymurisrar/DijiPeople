@@ -2460,6 +2460,12 @@ model Tenant {
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
   announcements                          Announcement[]
+  policyAcknowledgementCampaigns         PolicyAcknowledgementCampaign[]
+  policyCampaignAudiences                PolicyCampaignAudience[]
+  policyAcknowledgements                 PolicyAcknowledgement[]
+  serviceCatalogItems                    ServiceCatalogItem[]
+  serviceRequestTypes                    ServiceRequestType[]
+  serviceRequests                        ServiceRequest[]
   announcementAudiences                  AnnouncementAudience[]
   announcementReads                      AnnouncementRead[]
   hiringRequisitionEvents                HiringRequisitionEvent[]
@@ -8418,6 +8424,8 @@ model SlaPolicy {
   rules       SlaRule[]
   trackings   SlaTracking[]
 
+  serviceRequestTypes ServiceRequestType[]
+
   @@unique([tenantId, moduleKey, name])
   @@index([tenantId])
   @@index([tenantId, moduleKey])
@@ -10971,22 +10979,23 @@ model ErrorLogOccurrence {
 }
 
 model Policy {
-  id            String             @id @default(uuid())
+  id            String                          @id @default(uuid())
   tenantId      String
   policyType    PolicyType
   name          String
   description   String?
   version       Int
-  status        PolicyStatus       @default(DRAFT)
+  status        PolicyStatus                    @default(DRAFT)
   effectiveFrom DateTime
   effectiveTo   DateTime?
-  isActive      Boolean            @default(true)
+  isActive      Boolean                         @default(true)
   createdBy     String?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
-  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt     DateTime                        @default(now())
+  updatedAt     DateTime                        @updatedAt
+  tenant        Tenant                          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   assignments   PolicyAssignment[]
   snapshots     PolicySnapshot[]
+  campaigns     PolicyAcknowledgementCampaign[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, policyType, name, version])
@@ -12207,6 +12216,8 @@ model Workflow {
   actions     WorkflowAction[]
   runs        WorkflowRun[]
   versions    WorkflowVersion[]
+
+  serviceRequestTypes ServiceRequestType[]
 
   @@unique([tenantId, name])
   @@unique([tenantId, workflowKey])
@@ -18534,4 +18545,181 @@ model AnnouncementRead {
   @@unique([announcementId, userId])
   @@index([tenantId])
   @@index([tenantId, userId])
+}
+
+enum PolicyCampaignStatus {
+  ACTIVE
+  CLOSED
+  SUPERSEDED
+}
+
+enum PolicyAcknowledgementMethod {
+  TYPED
+  DRAWN
+}
+
+/// DP-MASTER WP-13.S3. A request that a named audience acknowledge one version of one policy. The
+/// campaign carries what people are shown (policyData + summary) and its hash, so the acknowledgement
+/// can be tied to exactly that content even if the policy is edited afterwards. A new version is a new
+/// campaign that supersedes this one; nothing here is rewritten. This is an internal record, not a
+/// legally qualified signature.
+model PolicyAcknowledgementCampaign {
+  id                 String                   @id @default(uuid())
+  tenantId           String
+  policyId           String
+  title              String
+  summary            String
+  policyVersion      Int
+  policyName         String
+  /// The policy as it stood at launch: what people were shown.
+  policyData         Json
+  contentHash        String
+  status             PolicyCampaignStatus     @default(ACTIVE)
+  /// A calendar day (UTC), not an instant.
+  dueOn              DateTime?
+  previousCampaignId String?
+  launchedAt         DateTime                 @default(now())
+  closedAt           DateTime?
+  lastRemindedAt     DateTime?
+  reminderCount      Int                      @default(0)
+  createdById        String
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  tenant             Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  policy             Policy                   @relation(fields: [policyId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  audiences          PolicyCampaignAudience[]
+  acknowledgements   PolicyAcknowledgement[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, policyId])
+}
+
+model PolicyCampaignAudience {
+  id         String                        @id @default(uuid())
+  tenantId   String
+  campaignId String
+  type       AnnouncementAudienceType
+  /// Department, team or role id; null only for ALL.
+  targetId   String?
+  createdAt  DateTime                      @default(now())
+  tenant     Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign   PolicyAcknowledgementCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([campaignId])
+  @@index([tenantId, type, targetId])
+}
+
+/// One person's acknowledgement of one campaign. Unique per person, written only for the caller. The
+/// version, hash and statement are copied in so the row stands on its own as evidence of what was accepted.
+model PolicyAcknowledgement {
+  id             String                        @id @default(uuid())
+  tenantId       String
+  campaignId     String
+  userId         String
+  employeeId     String?
+  policyId       String
+  policyVersion  Int
+  contentHash    String
+  statement      String
+  signerName     String
+  method         PolicyAcknowledgementMethod
+  /// PNG data URL for a drawn signature; null for a typed one.
+  signatureImage String?
+  acknowledgedAt DateTime                      @default(now())
+  ipAddress      String?
+  userAgent      String?
+  tenant         Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign       PolicyAcknowledgementCampaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, userId])
+  @@index([tenantId])
+  @@index([tenantId, userId])
+}
+
+enum ServiceRequestStatus {
+  SUBMITTED
+  CANCELLED
+}
+
+/// DP-MASTER WP-13.S4. What a tenant offers its people to ask for (an item) and the kinds of request
+/// under it (types, each with its own form). A hidden item is invisible to everyone but its managers:
+/// not listed, not found by id, not matched by search. Fulfilment and routing belong to WP-13.S5; this
+/// slice records the request and which SLA policy and workflow it would follow.
+model ServiceCatalogItem {
+  id          String               @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  category    String?
+  sortOrder   Int                  @default(0)
+  /// False hides the item and its types from everyone except service-catalog.manage.
+  isVisible   Boolean              @default(true)
+  createdById String
+  updatedById String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  types       ServiceRequestType[]
+  requests    ServiceRequest[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([tenantId, isVisible])
+}
+
+model ServiceRequestType {
+  id            String             @id @default(uuid())
+  tenantId      String
+  catalogItemId String
+  name          String
+  description   String?
+  /// The form: an ordered list of { key, label, type, required, options?, maxLength? }, validated by the service.
+  formFields    Json
+  /// The SLA policy and workflow this kind of request follows; both are checked to belong to the tenant.
+  slaPolicyId   String?
+  workflowId    String?
+  isActive      Boolean            @default(true)
+  /// Bumped on every edit, so a request can say which form revision it was answered against.
+  revision      Int                @default(1)
+  createdById   String
+  updatedById   String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  catalogItem   ServiceCatalogItem @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  slaPolicy     SlaPolicy?         @relation(fields: [slaPolicyId], references: [id], onDelete: Restrict)
+  workflow      Workflow?          @relation(fields: [workflowId], references: [id], onDelete: Restrict)
+  requests      ServiceRequest[]
+
+  @@unique([catalogItemId, name])
+  @@index([tenantId])
+  @@index([tenantId, catalogItemId])
+}
+
+/// One person's request. The answers and the form they were given against are copied in, so the request
+/// reads the same after the type is edited. Written only for the caller; nothing takes a requester id.
+model ServiceRequest {
+  id              String               @id @default(uuid())
+  tenantId        String
+  catalogItemId   String
+  typeId          String
+  requesterUserId String
+  typeName        String
+  typeRevision    Int
+  formSnapshot    Json
+  answers         Json
+  slaPolicyId     String?
+  workflowId      String?
+  status          ServiceRequestStatus @default(SUBMITTED)
+  submittedAt     DateTime             @default(now())
+  cancelledAt     DateTime?
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  catalogItem     ServiceCatalogItem   @relation(fields: [catalogItemId], references: [id], onDelete: Restrict)
+  type            ServiceRequestType   @relation(fields: [typeId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([tenantId, requesterUserId, submittedAt])
+  @@index([tenantId, status, submittedAt])
 }

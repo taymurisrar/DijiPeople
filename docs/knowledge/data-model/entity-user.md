@@ -88,7 +88,7 @@ and lockout state that no client needs.
 | Prisma accessor | `prisma.user` |
 | Owning module | `services/api/src/modules/super-admin` |
 | Domain | Commercial |
-| Also touched by | `users`, `tenant-control-plane`, `auth`, `employees`, `tenant-settings`, `organization` (reads), `approvals` (reads), `work-digests` (reads), and 20 more |
+| Also touched by | `users`, `tenant-control-plane`, `auth`, `employees`, `tenant-settings`, `organization` (reads), `approvals` (reads), `work-digests` (reads), and 22 more |
 
 ### Fields
 

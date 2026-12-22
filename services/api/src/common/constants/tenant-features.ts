@@ -154,6 +154,10 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   CertificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   // WP-13.S2: sold with work management (Growth and Enterprise); a dedicated key is an owner decision.
   AnnouncementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S3: policy acknowledgement campaigns ride with work management until an owner decision adds a key.
+  PolicyAcknowledgementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S4: the service catalogue rides with work management until an owner decision adds a key.
+  ServiceCatalogController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */
