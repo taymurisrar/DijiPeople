@@ -58,6 +58,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/access-denied",
   "/announcements",
   "/policy-acknowledgements",
+  "/service-catalog",
   "/approvals",
   "/benefits",
   "/dlp-review",

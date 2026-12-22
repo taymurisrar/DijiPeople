@@ -278,6 +278,10 @@ export const PERMISSION_KEYS = {
   // WP-13.S3: READ is your own acknowledgement requests; ACKNOWLEDGE is your own acknowledgement.
   POLICY_ACKNOWLEDGEMENTS_READ: 'policy-acknowledgements.read',
   POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: 'policy-acknowledgements.acknowledge',
+  // WP-13.S4: READ is the visible catalogue and your own requests, REQUEST submits your own, MANAGE shapes the catalogue.
+  SERVICE_CATALOG_READ: 'service-catalog.read',
+  SERVICE_CATALOG_REQUEST: 'service-catalog.request',
+  SERVICE_CATALOG_MANAGE: 'service-catalog.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2265,6 +2269,21 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE,
     name: 'Acknowledge policies',
     description: 'Record your own acknowledgement of a policy you were asked to read.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CATALOG_READ,
+    name: 'Read the service catalogue',
+    description: 'See the services you can ask for and your own requests.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CATALOG_REQUEST,
+    name: 'Request a service',
+    description: 'Submit and cancel your own service requests.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CATALOG_MANAGE,
+    name: 'Manage the service catalogue',
+    description: 'Create and hide catalogue items, define request types and their forms, and see every request.',
   },
   {
     key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,

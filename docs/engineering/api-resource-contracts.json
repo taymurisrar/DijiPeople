@@ -861,6 +861,15 @@
       "classifiedBy": "DP-MASTER WP-13.S3"
     },
     {
+      "controller": "services/api/src/modules/service-catalog/service-catalog.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A catalogue item is hidden and a request type retired, never deleted: requests keep the form they were answered against and the trail of who asked for what stays explainable (WP-13.S4)."
+      },
+      "classifiedBy": "DP-MASTER WP-13.S4"
+    },
+    {
       "controller": "services/api/src/modules/recruitment/requisitions/requisitions.controller.ts",
       "type": "action",
       "requires": [],
