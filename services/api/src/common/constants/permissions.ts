@@ -2268,7 +2268,8 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
   {
     key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE,
     name: 'Acknowledge policies',
-    description: 'Record your own acknowledgement of a policy you were asked to read.',
+    description:
+      'Record your own acknowledgement of a policy you were asked to read.',
   },
   {
     key: PERMISSION_KEYS.SERVICE_CATALOG_READ,
@@ -2283,7 +2284,8 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
   {
     key: PERMISSION_KEYS.SERVICE_CATALOG_MANAGE,
     name: 'Manage the service catalogue',
-    description: 'Create and hide catalogue items, define request types and their forms, and see every request.',
+    description:
+      'Create and hide catalogue items, define request types and their forms, and see every request.',
   },
   {
     key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,
