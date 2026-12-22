@@ -137,6 +137,9 @@ describeWithDatabase()('Hiring requisitions (e2e)', () => {
       }),
     );
     await app.init();
+    // Listen once: supertest otherwise opens an ephemeral server per request, and the eight
+    // concurrent requests of the budget race reset each other (ECONNRESET on CI).
+    await app.listen(0);
     prisma = app.get(PrismaService);
     fixtures = new DbFixtures(prisma, 'wrq');
     actors = new HttpActors(app, suffix);
