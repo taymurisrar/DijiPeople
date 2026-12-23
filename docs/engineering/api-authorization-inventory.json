@@ -21426,6 +21426,84 @@
   "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
  },
  {
+  "route": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts#GET kpi/assignments",
+  "module": "work-intelligence",
+  "line": 45,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts#PUT kpi/scorecards",
+  "module": "work-intelligence",
+  "line": 55,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts#POST kpi/scorecards/bulk",
+  "module": "work-intelligence",
+  "line": 62,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts#POST kpi/scorecards/end",
+  "module": "work-intelligence",
+  "line": 69,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts#GET kpi/eligibility/:definitionId",
+  "module": "work-intelligence",
+  "line": 76,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts#PUT kpi/eligibility/:definitionId",
+  "module": "work-intelligence",
+  "line": 86,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/work-intelligence/kpi-definitions.controller.ts#GET kpi/definitions",
   "module": "work-intelligence",
   "line": 46,

@@ -114,7 +114,7 @@ fail without the fix.
 | Prisma accessor | `prisma.employee` |
 | Owning module | `services/api/src/modules/employees` |
 | Domain | People |
-| Also touched by | `work-items` (reads), `onboarding`, `attendance-integrations`, `dashboard` (reads), `users`, `work-intelligence` (reads), `recruitment`, `attendance-engine` (reads), and 35 more |
+| Also touched by | `work-items` (reads), `onboarding`, `attendance-integrations`, `work-intelligence` (reads), `dashboard` (reads), `users`, `recruitment`, `attendance-engine` (reads), and 35 more |
 
 ### Fields
 
@@ -229,7 +229,7 @@ fail without the fix.
 
 **Owns** — the foreign key lives on the other side
 
-- **77 child relations** — too many to list usefully. See [[domain-map]] for the full model inventory, grouped by domain.
+- **78 child relations** — too many to list usefully. See [[domain-map]] for the full model inventory, grouped by domain.
 
 ### Constraints and indexes
 

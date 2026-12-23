@@ -32,7 +32,11 @@ describe('eligibility', () => {
     expect(isEligible(rule, none)).toBe(false);
   });
   it('is not open when only one dimension is listed', () => {
-    const none = { levelId: null, teamId: null, workProfileIds: [] as string[] };
+    const none = {
+      levelId: null,
+      teamId: null,
+      workProfileIds: [] as string[],
+    };
     expect(isEligible({ ...open, teamIds: ['T1'] }, none)).toBe(false);
     expect(isEligible({ ...open, workProfileIds: ['W1'] }, none)).toBe(false);
     expect(isEligible({ ...open, levelIds: ['L1'] }, none)).toBe(false);
