@@ -3163,6 +3163,7 @@
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
       },
+      "integratedSha": "8002662f",
       "evidence": "2026-12-23: service cases; migration 20261228100000; service-cases.read/respond/handle/manage (matrix entity service-cases); a submitted service request becomes a numbered case in the same transaction, routed to its type's queue else the default queue else unrouted; handlers see only the queues they belong to and never a case they raised; the requester never receives an internal note, routing detail, internal file or a handler's name; the SLA clock reuses the sla module's policies, rules and escalation levels (new PAUSED/RESUMED event and PAUSED status, mirrored into its tracking and event log), counts business minutes on the tenant's default holiday calendar plus the queue's hours, pauses while the case waits on the requester and resumes on their reply, and a sweep breaches and escalates once with a durable ADR-0035 notification to the queue leads; case files are Document rows with no link and no public route, readable only through the case, with scan status SCAN_NOT_CONFIGURED as the scan hook; unit specs 11 (rules) + role reach 24, API e2e 12, 17 mutations killed, Flow AZ 4 tests twice with axe at 390/768/1280. Approval steps named by the workflow are recorded on the case but not executed (S6/WP-19). Deviations: attachments are not linked through DocumentLink, escalation levels are read from the policy at sweep time, not snapshotted."
     },
     {
