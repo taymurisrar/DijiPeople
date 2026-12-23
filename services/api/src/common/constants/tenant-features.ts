@@ -160,6 +160,8 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   PolicyAcknowledgementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   // WP-13.S4: the service catalogue rides with work management until an owner decision adds a key.
   ServiceCatalogController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S5: service cases ride with work management until an owner decision adds a key.
+  ServiceCasesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   // WP-13.S7: the knowledge base rides with work management until an owner decision adds a key.
   KnowledgeController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   // WP-13.S8: surveys ride with work management until an owner decision (the slice text proposes Enterprise only).

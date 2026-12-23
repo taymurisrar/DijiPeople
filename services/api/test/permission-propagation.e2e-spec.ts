@@ -1582,6 +1582,92 @@ describe('Permission propagation (e2e, DB-backed)', () => {
   });
 
   /**
+   * DP-MASTER WP-13.S5 on a REAL database: a tenant provisioned before service cases existed gets them on
+   * re-bootstrap. HR reads, responds, handles and manages; payroll reads, responds and handles; every
+   * other employee-facing role reads and responds; the system customizer holds nothing; idempotent.
+   */
+  describe('existing tenant: service cases backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'service-cases.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('svccases');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'service-cases' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'service-cases.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'service-cases.' } },
+      });
+    });
+
+    it('gives each role exactly its case rights', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'service-cases.handle',
+        'service-cases.manage',
+        'service-cases.read',
+        'service-cases.respond',
+      ]);
+      expect(await grantsOf(ROLE_KEYS.PAYROLL_MANAGER)).toEqual([
+        'service-cases.handle',
+        'service-cases.read',
+        'service-cases.respond',
+      ]);
+      for (const role of [
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.MANAGER,
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.RECRUITER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['service-cases.read', 'service-cases.respond'],
+        });
+      }
+      expect(await grantsOf(ROLE_KEYS.SYSTEM_CUSTOMIZER)).toEqual([]);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'service-cases' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
+  /**
    * DP-MASTER WP-13.S7 on a REAL database: a tenant provisioned before the knowledge base existed gets
    * them on re-bootstrap. HR holds read and manage, every other employee-facing role reads, the system
    * customizer holds nothing; the run is idempotent.

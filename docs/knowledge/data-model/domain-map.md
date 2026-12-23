@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**459 models · 420 enums · 384 tenant-scoped · 13 with an entity note**
+**465 models · 425 enums · 390 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -430,7 +430,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkSchedule` | yes | `tenant-settings` | — |
 | `WorkScheduleDay` | yes | `tenant-settings` | — |
 
-## Messaging — 27 models
+## Messaging — 33 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -451,6 +451,12 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `NotificationRecipient` | yes | `notifications` | — |
 | `NotificationRule` | yes | `notifications` | — |
 | `NotificationTemplate` | yes | **none** | — |
+| `ServiceCase` | yes | `service-cases` | — |
+| `ServiceCaseAttachment` | yes | `service-cases` | — |
+| `ServiceCaseEvent` | yes | `service-cases` | — |
+| `ServiceCaseQueue` | yes | `service-cases` | — |
+| `ServiceCaseQueueMember` | yes | `service-cases` | — |
+| `ServiceCaseRoute` | yes | `service-cases` | — |
 | `ServiceCatalogItem` | yes | `service-catalog` | — |
 | `ServiceRequest` | yes | `service-catalog` | — |
 | `ServiceRequestType` | yes | `service-catalog` | — |

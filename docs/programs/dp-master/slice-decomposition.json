@@ -1367,7 +1367,7 @@
         "WP-03.S6"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [

@@ -933,6 +933,7 @@ enum SlaStatus {
   DUE_SOON
   BREACHED
   ESCALATED
+  PAUSED
 }
 
 enum SlaTargetType {
@@ -950,6 +951,8 @@ enum SlaEventType {
   ESCALATED
   COMPLETED
   CANCELLED
+  PAUSED
+  RESUMED
 }
 
 enum EmployeeEmploymentStatus {
@@ -2488,6 +2491,12 @@ model Tenant {
   internalOpportunities                  InternalOpportunity[]
   opportunityApplications                OpportunityApplication[]
   certificationReminders                 CertificationReminder[]
+  serviceCaseQueues                      ServiceCaseQueue[]
+  serviceCaseQueueMembers                ServiceCaseQueueMember[]
+  serviceCaseRoutes                      ServiceCaseRoute[]
+  serviceCases                           ServiceCase[]
+  serviceCaseEvents                      ServiceCaseEvent[]
+  serviceCaseAttachments                 ServiceCaseAttachment[]
 
   @@index([status])
   @@index([slug])
@@ -7645,7 +7654,7 @@ enum FileScanStatus {
 }
 
 model Document {
-  id                      String                @id @default(uuid())
+  id                      String                  @id @default(uuid())
   tenantId                String
   documentTypeId          String?
   documentCategoryId      String?
@@ -7661,23 +7670,24 @@ model Document {
   storageProvider         String?
   uploadedByUserId        String?
   description             String?
-  isArchived              Boolean               @default(false)
-  createdAt               DateTime              @default(now())
-  updatedAt               DateTime              @updatedAt
+  isArchived              Boolean                 @default(false)
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
   createdById             String?
   updatedById             String?
-  tenant                  Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  documentType            DocumentType?         @relation(fields: [documentTypeId], references: [id], onDelete: SetNull)
-  documentCategory        DocumentCategory?     @relation(fields: [documentCategoryId], references: [id], onDelete: SetNull)
-  uploadedByUser          User?                 @relation("UploadedDocuments", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
-  profileImageForEmployee Employee?             @relation("EmployeeProfileImage")
-  employeeBankAccounts    EmployeeBankAccount[] @relation("EmployeeBankAccountSupportingDocument")
-  payslips                Payslip[]             @relation("PayslipDocument")
-  payrollBankExports      PayrollBankExport[]   @relation("PayrollBankExportDocument")
+  tenant                  Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documentType            DocumentType?           @relation(fields: [documentTypeId], references: [id], onDelete: SetNull)
+  documentCategory        DocumentCategory?       @relation(fields: [documentCategoryId], references: [id], onDelete: SetNull)
+  uploadedByUser          User?                   @relation("UploadedDocuments", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  profileImageForEmployee Employee?               @relation("EmployeeProfileImage")
+  employeeBankAccounts    EmployeeBankAccount[]   @relation("EmployeeBankAccountSupportingDocument")
+  payslips                Payslip[]               @relation("PayslipDocument")
+  payrollBankExports      PayrollBankExport[]     @relation("PayrollBankExportDocument")
   links                   DocumentLink[]
   trainingContent         TrainingContentItem[]
   versions                DocumentVersion[]
   receiptClaimLineItems   ClaimLineItem[]
+  serviceCaseAttachments  ServiceCaseAttachment[]
 
   @@index([tenantId])
   @@index([tenantId, documentTypeId])
@@ -18708,6 +18718,7 @@ model ServiceRequestType {
   slaPolicy     SlaPolicy?         @relation(fields: [slaPolicyId], references: [id], onDelete: Restrict)
   workflow      Workflow?          @relation(fields: [workflowId], references: [id], onDelete: Restrict)
   requests      ServiceRequest[]
+  caseRoute     ServiceCaseRoute?
 
   @@unique([catalogItemId, name])
   @@index([tenantId])
@@ -18734,10 +18745,193 @@ model ServiceRequest {
   tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   catalogItem     ServiceCatalogItem   @relation(fields: [catalogItemId], references: [id], onDelete: Restrict)
   type            ServiceRequestType   @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  serviceCase     ServiceCase?
 
   @@index([tenantId])
   @@index([tenantId, requesterUserId, submittedAt])
   @@index([tenantId, status, submittedAt])
+}
+
+// ---------------------------------------------------------------------------
+// WP-13.S5: service cases. A submitted request becomes a case: routed to a queue, tracked against an SLA
+// clock that pauses and resumes explicitly, commented on and resolved. The clock is business time on the
+// tenant's calendar and is computed on the server; nothing here takes a time or a requester from a client.
+// ---------------------------------------------------------------------------
+
+enum ServiceCaseStatus {
+  OPEN
+  IN_PROGRESS
+  PENDING_REQUESTER
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+enum ServiceCaseSlaState {
+  NONE
+  RUNNING
+  PAUSED
+  STOPPED
+}
+
+enum ServiceCaseQueueRole {
+  HANDLER
+  LEAD
+}
+
+enum ServiceCaseVisibility {
+  REQUESTER
+  INTERNAL
+}
+
+enum ServiceCaseEventKind {
+  SUBMITTED
+  ROUTED
+  ASSIGNED
+  STATUS_CHANGED
+  COMMENT
+  SLA_PAUSED
+  SLA_RESUMED
+  SLA_BREACHED
+  ESCALATED
+  ATTACHMENT_ADDED
+  RESOLVED
+  REOPENED
+  CLOSED
+  CANCELLED
+}
+
+/// A group of people who handle a kind of case, with the working hours its SLA clock counts.
+model ServiceCaseQueue {
+  id          String                   @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  isDefault   Boolean                  @default(false)
+  isActive    Boolean                  @default(true)
+  /// Business hours as minutes after local midnight, in the tenant calendar's time zone.
+  startMinute Int                      @default(540)
+  endMinute   Int                      @default(1020)
+  createdById String
+  updatedById String?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+  tenant      Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  members     ServiceCaseQueueMember[]
+  routes      ServiceCaseRoute[]
+  cases       ServiceCase[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([tenantId, isActive])
+}
+
+model ServiceCaseQueueMember {
+  id        String               @id @default(uuid())
+  tenantId  String
+  queueId   String
+  userId    String
+  role      ServiceCaseQueueRole @default(HANDLER)
+  createdAt DateTime             @default(now())
+  tenant    Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  queue     ServiceCaseQueue     @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@unique([queueId, userId])
+  @@index([tenantId])
+  @@index([tenantId, userId])
+}
+
+/// Which queue a request type routes to. One route per type; a type with none falls to the default queue.
+model ServiceCaseRoute {
+  id          String             @id @default(uuid())
+  tenantId    String
+  typeId      String             @unique
+  queueId     String
+  createdById String
+  createdAt   DateTime           @default(now())
+  tenant      Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  type        ServiceRequestType @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  queue       ServiceCaseQueue   @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, queueId])
+}
+
+model ServiceCase {
+  id                 String                  @id @default(uuid())
+  tenantId           String
+  caseNumber         Int
+  requestId          String                  @unique
+  requesterUserId    String
+  queueId            String?
+  ownerUserId        String?
+  subject            String
+  status             ServiceCaseStatus       @default(OPEN)
+  /// The SLA policy and workflow the request type named, kept as the case's own record of what applied.
+  slaPolicyId        String?
+  workflowId         String?
+  slaState           ServiceCaseSlaState     @default(NONE)
+  /// Business minutes the rule allows, and the minutes already used before the clock last stopped running.
+  slaTargetMinutes   Int?
+  slaConsumedMinutes Int                     @default(0)
+  slaRunningSince    DateTime?
+  slaDueAt           DateTime?
+  slaBreachedAt      DateTime?
+  escalationLevel    Int                     @default(0)
+  submittedAt        DateTime                @default(now())
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  resolution         String?
+  updatedAt          DateTime                @updatedAt
+  tenant             Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  request            ServiceRequest          @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  queue              ServiceCaseQueue?       @relation(fields: [queueId], references: [id], onDelete: SetNull)
+  events             ServiceCaseEvent[]
+  attachments        ServiceCaseAttachment[]
+
+  @@unique([tenantId, caseNumber])
+  @@index([tenantId])
+  @@index([tenantId, requesterUserId, submittedAt])
+  @@index([tenantId, queueId, status])
+  @@index([tenantId, ownerUserId])
+  @@index([tenantId, slaState, slaDueAt])
+}
+
+model ServiceCaseEvent {
+  id          String                  @id @default(uuid())
+  tenantId    String
+  caseId      String
+  kind        ServiceCaseEventKind
+  visibility  ServiceCaseVisibility   @default(REQUESTER)
+  actorUserId String?
+  body        String?
+  metadata    Json?
+  createdAt   DateTime                @default(now())
+  tenant      Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  case        ServiceCase             @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  attachments ServiceCaseAttachment[]
+
+  @@index([tenantId])
+  @@index([tenantId, caseId, createdAt])
+}
+
+/// A file on a case. The bytes are a Document row and are served only through the case, never by a link.
+model ServiceCaseAttachment {
+  id               String                @id @default(uuid())
+  tenantId         String
+  caseId           String
+  documentId       String                @unique
+  eventId          String?
+  visibility       ServiceCaseVisibility @default(REQUESTER)
+  uploadedByUserId String
+  createdAt        DateTime              @default(now())
+  tenant           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  case             ServiceCase           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  document         Document              @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  event            ServiceCaseEvent?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([tenantId, caseId])
 }
 
 // ---------------------------------------------------------------------------

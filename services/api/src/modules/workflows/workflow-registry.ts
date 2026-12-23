@@ -275,6 +275,27 @@ export const WORKFLOW_EVENTS = {
     status: 'WIRED',
     producer: 'services/api/src/modules/announcements/announcements.service.ts',
   },
+  SERVICE_CASE_SUBMITTED: {
+    eventKey: 'service.case.submitted',
+    moduleKey: 'serviceCase',
+    entityType: 'serviceCase',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/service-cases/service-cases.service.ts',
+  },
+  SERVICE_CASE_UPDATED: {
+    eventKey: 'service.case.updated',
+    moduleKey: 'serviceCase',
+    entityType: 'serviceCase',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/service-cases/service-cases.service.ts',
+  },
+  SERVICE_CASE_ESCALATED: {
+    eventKey: 'service.case.escalated',
+    moduleKey: 'serviceCase',
+    entityType: 'serviceCase',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/service-cases/service-cases.service.ts',
+  },
   SURVEY_OPENED: {
     eventKey: 'survey.opened',
     moduleKey: 'survey',

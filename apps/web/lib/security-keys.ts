@@ -244,6 +244,10 @@ export const PERMISSION_KEYS = {
   SERVICE_CATALOG_READ: "service-catalog.read",
   SERVICE_CATALOG_REQUEST: "service-catalog.request",
   SERVICE_CATALOG_MANAGE: "service-catalog.manage",
+  SERVICE_CASES_READ: "service-cases.read",
+  SERVICE_CASES_RESPOND: "service-cases.respond",
+  SERVICE_CASES_HANDLE: "service-cases.handle",
+  SERVICE_CASES_MANAGE: "service-cases.manage",
   /* ITEM-0251 / ITEM-0254 (ADR-0033, ADR-0034): mirror of the API privileges. */
   PROJECT_COSTS_READ: "project-costs.read",
   PROJECT_COSTS_MANAGE: "project-costs.manage",

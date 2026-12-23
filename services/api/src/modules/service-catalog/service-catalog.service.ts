@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { ServiceCasesService } from '../service-cases/service-cases.service';
 import type {
   CreateItemDto,
   CreateTypeDto,
@@ -90,6 +92,8 @@ export class ServiceCatalogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly cases: ServiceCasesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private notFound() {
@@ -221,6 +225,7 @@ export class ServiceCatalogService {
         answers[f.key] = v as Prisma.InputJsonValue;
       }
     }
+    const pending: Parameters<ServiceCasesService['openForRequest']>[2] = [];
     const id = await this.prisma.$transaction(async (tx) => {
       const row = await tx.serviceRequest.create({
         data: {
@@ -254,8 +259,28 @@ export class ServiceCatalogService {
         },
         tx,
       );
+      // WP-13.S5: the request and its case exist together or not at all.
+      await this.cases.openForRequest(
+        tx,
+        {
+          tenantId: user.tenantId,
+          requestId: row.id,
+          requesterUserId: user.userId,
+          typeId: type.id,
+          typeName: type.name,
+          slaPolicyId: type.slaPolicyId,
+          workflowId: type.workflowId,
+        },
+        pending,
+      );
       return row.id;
     });
+    for (const p of pending) {
+      await this.notifications.emit({
+        ...p.event,
+        workflowEnqueued: p.enqueued,
+      });
+    }
     return this.mineGet(user, id);
   }
 
@@ -270,6 +295,7 @@ export class ServiceCatalogService {
     formSnapshot: true,
     answers: true,
     catalogItem: { select: { id: true, name: true } },
+    serviceCase: { select: { id: true, caseNumber: true, status: true } },
   } satisfies Prisma.ServiceRequestSelect;
 
   async mine(user: AuthenticatedUser) {
@@ -331,6 +357,7 @@ export class ServiceCatalogService {
         },
         tx,
       );
+      await this.cases.cancelForRequest(tx, user.tenantId, id, user.userId);
     });
     return this.mineGet(user, id);
   }

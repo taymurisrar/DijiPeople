@@ -109,6 +109,8 @@ export const ENTITY_KEYS = {
   POLICY_ACKNOWLEDGEMENTS: 'policy-acknowledgements',
   // DP-MASTER WP-13.S4: the service catalogue; READ is the visible catalogue and your own requests, CREATE submits your own, MANAGE shapes it.
   SERVICE_CATALOG: 'service-catalog',
+  // DP-MASTER WP-13.S5: service cases; READ is your own cases, CREATE answers on them, WRITE is queue handling, MANAGE shapes queues and routes.
+  SERVICE_CASES: 'service-cases',
   // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
   PROJECT_COSTS: 'project-costs',
   // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
@@ -440,6 +442,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.SERVICE_CATALOG,
     label: 'Service catalogue',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.SERVICE_CASES,
+    label: 'Service cases',
     category: 'People',
   },
   {
@@ -917,6 +924,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'surveys:CREATE': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
@@ -984,6 +993,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'surveys:CREATE': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
@@ -1194,6 +1205,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'surveys:CREATE': SecurityAccessLevel.ORGANIZATION,
     'service-catalog:READ': SecurityAccessLevel.ORGANIZATION,
     'service-catalog:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:READ': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:WRITE': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'service-catalog:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'policy-acknowledgements:READ': SecurityAccessLevel.ORGANIZATION,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.ORGANIZATION,
@@ -1245,6 +1260,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'surveys:CREATE': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     // WP-07.S1: hiring requisitions.
@@ -1303,6 +1320,9 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'surveys:CREATE': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:WRITE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
@@ -1456,6 +1476,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'surveys:CREATE': SecurityAccessLevel.SELF,
     'service-catalog:READ': SecurityAccessLevel.SELF,
     'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
     'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
     'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
@@ -1884,6 +1906,9 @@ export function matrixPrivilegeToPermissionKey(
     'policy-acknowledgements:create': 'policy-acknowledgements.acknowledge',
     // WP-13.S4: requesting is the act; the matrix CREATE is only its carrier.
     'service-catalog:create': 'service-catalog.request',
+    // WP-13.S5: answering on your own case and working a queue are named for the act.
+    'service-cases:create': 'service-cases.respond',
+    'service-cases:write': 'service-cases.handle',
     // WP-13.S8: answering and reading results are named for the act; the matrix CREATE and EXPORT only carry them.
     'surveys:create': 'surveys.respond',
     'surveys:export': 'surveys.results',

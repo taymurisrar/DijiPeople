@@ -104,6 +104,61 @@ export class SlaService {
     return tracking;
   }
 
+  /*
+   * DP-MASTER WP-13.S5. The clock of a service case lives on the case (business minutes, settled at every
+   * pause); the tracking row mirrors it so the SLA screens and event log tell the same story. These take
+   * the caller's transaction so the mirror and the case change together.
+   */
+  async mirrorTracking(
+    db: Prisma.TransactionClient,
+    input: {
+      tenantId: string;
+      slaPolicyId: string | null;
+      targetType: SlaTargetType;
+      targetId: string;
+      event: SlaEventType;
+      status: SlaStatus;
+      dueAtUtc: Date | null;
+      completed?: boolean;
+      breachedAtUtc?: Date | null;
+    },
+  ) {
+    const tracking = await db.slaTracking.upsert({
+      where: {
+        tenantId_targetType_targetId: {
+          tenantId: input.tenantId,
+          targetType: input.targetType,
+          targetId: input.targetId,
+        },
+      },
+      create: {
+        tenantId: input.tenantId,
+        slaPolicyId: input.slaPolicyId,
+        targetType: input.targetType,
+        targetId: input.targetId,
+        status: input.status,
+        dueAtUtc: input.dueAtUtc,
+        breachedAtUtc: input.breachedAtUtc ?? null,
+        completedAtUtc: input.completed ? new Date() : null,
+      },
+      update: {
+        status: input.status,
+        dueAtUtc: input.dueAtUtc,
+        ...(input.breachedAtUtc ? { breachedAtUtc: input.breachedAtUtc } : {}),
+        completedAtUtc: input.completed ? new Date() : null,
+      },
+      select: { id: true },
+    });
+    await db.slaEventLog.create({
+      data: {
+        tenantId: input.tenantId,
+        slaTrackingId: tracking.id,
+        eventType: input.event,
+      },
+    });
+    return tracking;
+  }
+
   private logEvent(
     tenantId: string,
     slaTrackingId: string,

@@ -297,6 +297,11 @@ export const PERMISSION_KEYS = {
   SERVICE_CATALOG_READ: 'service-catalog.read',
   SERVICE_CATALOG_REQUEST: 'service-catalog.request',
   SERVICE_CATALOG_MANAGE: 'service-catalog.manage',
+  // WP-13.S5: READ is your own cases, RESPOND comments/confirms/reopens on them, HANDLE works the queues you belong to, MANAGE shapes queues and routes.
+  SERVICE_CASES_READ: 'service-cases.read',
+  SERVICE_CASES_RESPOND: 'service-cases.respond',
+  SERVICE_CASES_HANDLE: 'service-cases.handle',
+  SERVICE_CASES_MANAGE: 'service-cases.manage',
   // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
   // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
   // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
@@ -2334,6 +2339,27 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage the service catalogue',
     description:
       'Create and hide catalogue items, define request types and their forms, and see every request.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_READ,
+    name: 'Read your service cases',
+    description: 'See the cases raised from your own requests.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_RESPOND,
+    name: 'Respond on your service cases',
+    description: 'Reply, add files, confirm or reopen on your own cases.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_HANDLE,
+    name: 'Handle service cases',
+    description: 'Work the cases of the queues you belong to.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_MANAGE,
+    name: 'Manage service cases',
+    description:
+      'Shape queues and routes, see every case and move a case between queues.',
   },
   {
     key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,

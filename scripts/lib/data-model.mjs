@@ -110,6 +110,7 @@ export const MODULE_DOMAINS = new Map(
     notifications: 'Messaging',
     announcements: 'Messaging',
     'service-catalog': 'Messaging',
+    'service-cases': 'Messaging',
     knowledge: 'Messaging',
     surveys: 'Messaging',
 

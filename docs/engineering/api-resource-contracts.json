@@ -870,6 +870,15 @@
       "classifiedBy": "DP-MASTER WP-13.S4"
     },
     {
+      "controller": "services/api/src/modules/service-cases/service-cases.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A case is closed or cancelled, never deleted: who asked for what, who handled it and how fast stays explainable (WP-13.S5)."
+      },
+      "classifiedBy": "DP-MASTER WP-13.S5"
+    },
+    {
       "controller": "services/api/src/modules/knowledge/knowledge.controller.ts",
       "type": "action",
       "requires": [],

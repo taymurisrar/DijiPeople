@@ -387,6 +387,32 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'service.case.submitted',
+    name: 'Service case submitted',
+    description:
+      'Sent to the people who handle a queue when a request is routed to it.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'service.case.updated',
+    name: 'Service case updated',
+    description:
+      'Sent to the person who asked when their case is answered, resolved or needs their reply.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'service.case.escalated',
+    name: 'Service case escalated',
+    description: 'Sent to a queue lead when a case passes its service level.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'survey.opened',
     name: 'Survey opened',
     description:

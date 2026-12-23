@@ -97,6 +97,9 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   'training.assignment.reminder': viaRule('training'),
   'certification.expiry.reminder': viaRule('certification'),
   'announcement.published': viaRule('announcement'),
+  'service.case.submitted': viaRule('serviceCase'),
+  'service.case.updated': viaRule('serviceCase'),
+  'service.case.escalated': viaRule('serviceCase'),
   'survey.opened': viaRule('survey'),
   'survey.reminder': viaRule('survey'),
   'policy.acknowledgement.requested': viaRule('policyAcknowledgement'),
@@ -198,6 +201,7 @@ export function resolveEventModuleKey(code: string): EventModuleKey | null {
   if (code.startsWith('announcement.')) return 'work';
   if (code.startsWith('policy.acknowledgement.')) return 'work';
   if (code.startsWith('survey.')) return 'work';
+  if (code.startsWith('service.case.')) return 'work';
   if (code.startsWith('REPORT_')) return 'reports';
   if (code.startsWith('SUPPORT_')) return 'support';
   if (code.startsWith('BILLING_')) return 'billing';

@@ -228,6 +228,10 @@ describeWithDatabase()('Service catalogue (e2e)', () => {
       }
     };
     try {
+      // WP-13.S5: a submitted request now carries its case, which must go first.
+      await attempt('cases', () =>
+        prisma.serviceCase.deleteMany({ where: { tenantId: tenants } }),
+      );
       await attempt('requests', () =>
         prisma.serviceRequest.deleteMany({ where: { tenantId: tenants } }),
       );
