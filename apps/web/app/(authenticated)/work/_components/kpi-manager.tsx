@@ -182,7 +182,7 @@ export function KpiManager({
           </div>
         </div>
       ) : null}
-      <SectionCard title="KPI definitions">
+      <SectionCard title="Measures">
         <div className="grid min-w-0 gap-4">
           {canManage ? (
             <div>
@@ -207,10 +207,10 @@ export function KpiManager({
       </SectionCard>
 
       {pending?.kind === "create" ? (
-        <EditorDialog canFinancial={canManageFinancial} onClose={() => setPending(null)} onDone={done} />
+        <EditorDialog canFinancial={canManageFinancial} onClose={() => void done()} onDone={done} />
       ) : null}
       {pending?.kind === "edit" ? (
-        <EditorDialog kpi={pending.kpi} canFinancial={canManageFinancial} onClose={() => setPending(null)} onDone={done} />
+        <EditorDialog kpi={pending.kpi} canFinancial={canManageFinancial} onClose={() => void done()} onDone={done} />
       ) : null}
       {pending?.kind === "preview" ? <PreviewDialog kpi={pending.kpi} onClose={() => setPending(null)} /> : null}
       {pending?.kind === "history" ? <HistoryDialog kpi={pending.kpi} onClose={() => setPending(null)} /> : null}
@@ -308,6 +308,7 @@ function EditorDialog({
   const [metrics, setMetrics] = useState<KpiMetric[]>([]);
   const [checked, setChecked] = useState<string[] | null>(null);
   const [loaded, setLoaded] = useState(!kpi);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const { busy, error, run, setError } = useSubmit(onDone);
   const patch = (change: Partial<VersionForm>) => setForm((f) => ({ ...f, ...change }));
 
@@ -332,24 +333,28 @@ function EditorDialog({
     };
   }, [kpi, setError]);
 
-  const checkFormula = () =>
-    run(async () => {
+  const checkFormula = async () => {
+    setError(null);
+    try {
       const result = await workRequest<{ valid: boolean; problems: Array<{ message: string }> }>(
         "kpi",
         "/formulas/check",
         { method: "POST", body: { expression: form.expression, unit: form.unit } },
       );
       setChecked(result.valid ? [] : result.problems.map((p) => p.message));
-      return null;
-    });
+    } catch (e) {
+      setError(failure(e));
+    }
+  };
 
   const submit = () =>
     run(async () => {
-      const problem = formProblem(form, kpi ? undefined : name);
+      const problem = formProblem(form, kpi || createdId ? undefined : name);
       if (problem) return problem;
-      if (kpi) {
-        if (!kpi.hasDraft) await workRequest("kpi", `/definitions/${kpi.id}/draft`, { method: "POST", body: {} });
-        const saved = await workRequest<{ problems: Problem[] }>("kpi", `/definitions/${kpi.id}/draft`, {
+      const target = kpi?.id ?? createdId;
+      if (target) {
+        if (kpi && !kpi.hasDraft) await workRequest("kpi", `/definitions/${target}/draft`, { method: "POST", body: {} });
+        const saved = await workRequest<{ problems: Problem[] }>("kpi", `/definitions/${target}/draft`, {
           method: "PUT",
           body: versionPayload(form),
         });
@@ -359,7 +364,7 @@ function EditorDialog({
         }
         return null;
       }
-      const created = await workRequest<{ problems: Problem[] }>("kpi", "/definitions", {
+      const created = await workRequest<{ kpi: { id: string }; problems: Problem[] }>("kpi", "/definitions", {
         method: "POST",
         body: {
           name: name.trim(),
@@ -369,6 +374,7 @@ function EditorDialog({
         },
       });
       if (created.problems.length) {
+        setCreatedId(created.kpi.id);
         setChecked(created.problems.map((p) => p.message));
         return "The draft was saved, but it cannot be published yet.";
       }

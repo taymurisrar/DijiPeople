@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**457 models · 413 enums · 382 tenant-scoped · 13 with an entity note**
+**459 models · 420 enums · 384 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 103 models
+## People — 105 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -79,6 +79,8 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `EmployeeWorkProfileAssignment` | yes | `work-profiles` | — |
 | `EmploymentType` | yes | `employment-types` | — |
 | `InternalOpportunity` | yes | `work-intelligence` | — |
+| `KpiDefinition` | yes | `work-intelligence` | — |
+| `KpiDefinitionVersion` | yes | `work-intelligence` | — |
 | `LaborRate` | yes | `work-intelligence` | — |
 | `Location` | yes | `organization` | — |
 | `MeetingAttendee` | yes | `work-items` | — |

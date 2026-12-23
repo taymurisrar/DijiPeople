@@ -3680,7 +3680,7 @@
         "WP-04.S3"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3703,7 +3703,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed; the expression engine library is lease-free and can start first."
-      }
+      },
+      "integratedSha": "SHA_S1",
+      "evidence": "2026-12-23: KPI definitions with a typed safe expression engine; migration 20261227110000; kpi.read/kpi.manage (matrix entity kpi-definitions); formulas are a restricted grammar parsed into a typed AST (bounded length, nesting, nodes and steps; ASCII only; fixed-point decimals) evaluated by a closed function library (arithmetic, min, max, sum, avg, ratio, coalesce, comparison, if) with NO eval or Function constructor, over an allow-list derived from the reporting metric registry (desktop and RESTRICTED metrics excluded); missing input, zero divisor and overflow are a typed NOT_AVAILABLE with a reason, never zero; type and unit errors are refused at publish with field-level messages; versions are DRAFT/PUBLISHED/RETIRED and a published version is never written; financial definitions need project-costs and work-intelligence (Enterprise); preview evaluates caller-supplied sample values only and reads no tenant data; expression unit specs 63 (seeded property generator, no new dependency), API e2e 36, 22 mutations applied and 21 killed (1 equivalent), Flow AY 4 tests twice with axe at 390/768/1280. Live-data evaluation, assignment, targets and scoring are WP-31.S2 onward."
     },
     {
       "id": "WP-31.S2",

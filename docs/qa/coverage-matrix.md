@@ -12,9 +12,9 @@ only scenarios that cannot run here, fails `node scripts/rebuild-qa.mjs`.
 **part of that task's scope** — or, when that is too large, a `TEST_GAP` backlog
 item. See [`README.md`](README.md).
 
-**Areas: 46** · scenarios: 598 · automated: 506 · blocked by infrastructure: 0
+**Areas: 47** · scenarios: 600 · automated: 508 · blocked by infrastructure: 0
 
-**Open gaps: 283** · partial: 32
+**Open gaps: 291** · partial: 32
 
 | Area | UNIT | API | DATABASE | INTEGRATION | E2E | BROWSER | SECURITY | PERFORMANCE |
 |---|---|---|---|---|---|---|---|---|
@@ -59,6 +59,7 @@ item. See [`README.md`](README.md).
 | [work-competencies](../../docs/qa/test-plans/PLAN-072-work-competencies.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [work-development](../../docs/qa/test-plans/PLAN-065-work-development.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [work-incidents](../../docs/qa/test-plans/PLAN-060-work-incidents.md) | **GAP** | **GAP** | **GAP** | **GAP** | GOOD | **GAP** | **GAP** | **GAP** |
+| [work-kpis](../../docs/qa/test-plans/PLAN-073-work-kpis.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [work-management](../../docs/qa/test-plans/PLAN-058-work-management.md) | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | **GAP** | **GAP** |
 | [work-qualifications](../../docs/qa/test-plans/PLAN-064-work-qualifications.md) | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** | **GAP** |
 | [work-quality](../../docs/qa/test-plans/PLAN-059-work-quality.md) | **GAP** | **GAP** | **GAP** | **GAP** | PARTIAL | **GAP** | **GAP** | **GAP** |

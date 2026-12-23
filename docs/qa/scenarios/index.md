@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 598** · automated: 506 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 600** · automated: 508 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -587,6 +587,8 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-TENANT-093](../../../docs/qa/scenarios/QA-TENANT-093-respond-close-and-read-results-through-the-browser-with-the-.md) | Respond, close and read results through the browser with the identity statement | surveys | BROWSER_E2E | HIGH | AUTOMATED | `e2e/tests/flow-aw-surveys.spec.ts` | — | — |
 | [QA-TENANT-094](../../../docs/qa/scenarios/QA-TENANT-094-a-competency-gap-is-an-input-read-inside-the-caller-s-reach-.md) | A competency gap is an input read inside the caller's reach, never a rating, and descriptors are versioned | work-competencies | E2E | HIGH | AUTOMATED | `services/api/test/competencies.e2e-spec.ts` | — | — |
 | [QA-TENANT-095](../../../docs/qa/scenarios/QA-TENANT-095-define-a-competency-set-what-a-level-expects-and-read-the-ga.md) | Define a competency, set what a level expects and read the gap through the browser | work-competencies | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ax-competencies.spec.ts` | — | — |
+| [QA-TENANT-096](../../../docs/qa/scenarios/QA-TENANT-096-a-kpi-formula-is-a-typed-ast-unit-errors-are-refused-at-publ.md) | A KPI formula is a typed AST: unit errors are refused at publish, nothing is silently zero and published versions are final | work-kpis | E2E | HIGH | AUTOMATED | `services/api/test/kpi-definitions.e2e-spec.ts` | — | — |
+| [QA-TENANT-097](../../../docs/qa/scenarios/QA-TENANT-097-author-publish-and-version-a-kpi-through-the-browser.md) | Author, publish and version a KPI through the browser | work-kpis | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ay-kpi-definitions.spec.ts` | — | — |
 | [QA-UI-001](../../../docs/qa/scenarios/QA-UI-001-admin-lookup-controls-are-keyboard-operable-and-expose-no-ne.md) | Admin lookup controls are keyboard-operable and expose no nested-interactive listbox | platform-admin | MANUAL_VISUAL | MEDIUM | MANUAL | `apps/admin/lib/a11y/listbox-navigation.spec.ts` | BUG-3377 | REG-418 |
 | [QA-UNIT-001](../../../docs/qa/scenarios/QA-UNIT-001-growth-demo-user-correctable-failures-are-prevented-client-s.md) | Growth demo: user-correctable failures are prevented client-side and not queued as incidents | growth-demo | UNIT | HIGH | AUTOMATED | `services/api/src/modules/error-logs/expected-protocol-outcome.spec.ts` | BUG-4427, BUG-4428, BUG-4429 | REG-686, REG-687, REG-688 |
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |

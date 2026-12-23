@@ -168,7 +168,7 @@ class Parser {
         pos,
       );
     }
-    return { ...node, pos, depth } as ExprNode;
+    return { ...node, pos, depth } as unknown as ExprNode;
   }
 
   /** Guards the recursion itself, so hostile nesting cannot exhaust the stack before the tree check. */
