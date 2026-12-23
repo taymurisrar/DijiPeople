@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataTable } from "@/app/components/data-table/data-table";
 import type { DataTableColumn } from "@/app/components/data-table/types";
+import { tenantToday } from "@/app/components/filters/period";
 import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import { Button } from "@/app/components/ui/button";
 import { Dialog } from "@/app/components/ui/dialog";
@@ -35,7 +36,6 @@ import { workRequest } from "../_lib/work-client";
 import { EmployeeLookupField } from "./duty-people-field";
 
 const failure = (e: unknown) => (e instanceof Error ? e.message : "The request failed.");
-const today = () => new Date().toISOString().slice(0, 10);
 
 const TONES: Record<KpiAssignment["state"], "good" | "warning" | "muted"> = {
   ACTIVE: "good",
@@ -226,7 +226,10 @@ function ScorecardDialog({
   const [rows, setRows] = useState<ScorecardRow[]>(() =>
     starting.length ? starting.map(rowFromAssignment) : [blankRow()],
   );
-  const [from, setFrom] = useState(today());
+  const formattingContext = useFormattingContext();
+  const [from, setFrom] = useState(() =>
+    tenantToday({ timezone: formattingContext?.timezone }),
+  );
   const [to, setTo] = useState("");
   const [replace, setReplace] = useState(false);
   const [overlap, setOverlap] = useState(false);
@@ -345,7 +348,10 @@ function EndDialog({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
-  const [on, setOn] = useState(today());
+  const formattingContext = useFormattingContext();
+  const [on, setOn] = useState(() =>
+    tenantToday({ timezone: formattingContext?.timezone }),
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async () => {

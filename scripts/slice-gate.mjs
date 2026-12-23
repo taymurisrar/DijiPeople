@@ -117,7 +117,12 @@ if (!fast) {
     cwd: path.join(root, 'services/api'),
     env: { NODE_OPTIONS: '--max-old-space-size=6144' },
   });
-  if (webTs.length) run('web typecheck', 'npx', ['tsc', '--noEmit'], { cwd: path.join(root, 'apps/web') });
+  if (webTs.length) {
+    run('web typecheck', 'npx', ['tsc', '--noEmit'], { cwd: path.join(root, 'apps/web') });
+  }
+  // The whole web suite takes about 30 seconds and holds the ratchets (date formatting, raw ids,
+  // settings wiring) that a second agent's new screen can trip without touching their files.
+  run('web unit suite (ratchets)', 'npx', ['jest'], { cwd: path.join(root, 'apps/web') });
 }
 
 console.log('\nslice-gate: all checks passed. Commit any eslint --fix changes, then push ONCE.');
