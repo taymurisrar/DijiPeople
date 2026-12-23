@@ -57,6 +57,7 @@ export async function workRequest<T>(
     | "qualifications"
     | "development"
     | "competencies"
+    | "kpi"
     | "hiring-requisitions"
     | "announcements"
     | "policy-acknowledgements"

@@ -2012,10 +2012,7 @@ describe('Permission propagation (e2e, DB-backed)', () => {
 
     it('gives every role read, and only HR the management', async () => {
       await bootstrap.bootstrapTenantRbac(tenantId);
-      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
-        'kpi.manage',
-        'kpi.read',
-      ]);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual(['kpi.manage', 'kpi.read']);
       expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
         'MANAGE:ORGANIZATION',
         'READ:ORGANIZATION',

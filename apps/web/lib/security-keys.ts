@@ -225,6 +225,8 @@ export const PERMISSION_KEYS = {
   DEVELOPMENT_MANAGE: "development.manage",
   COMPETENCIES_READ: "competencies.read",
   COMPETENCIES_MANAGE: "competencies.manage",
+  KPI_READ: "kpi.read",
+  KPI_MANAGE: "kpi.manage",
   RECRUITMENT_REQUISITION_READ: "recruitment.requisition.read",
   RECRUITMENT_REQUISITION_CREATE: "recruitment.requisition.create",
   RECRUITMENT_REQUISITION_APPROVE: "recruitment.requisition.approve",
