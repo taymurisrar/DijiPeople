@@ -1,7 +1,7 @@
 # Component Index
 
 > **Last verified:** 2026-12-23
-> **Verified against commit:** 905d783d
+> **Verified against commit:** 69daf3a4
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -251,8 +251,8 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `useDialogBehavior` | function | 16 | `apps/web/app/components/ui/dialog.tsx`:130 | The behaviour half of {@link Dialog}, on its own. |
 | `useSideToast` | function | 12 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |
 | `formatChartValue` | function | 10 | `apps/web/app/components/charts/chart-format.ts`:47 | Render one measured number the way the tenant has asked for numbers to be rendered. |
+| `tenantToday` | function | 9 | `apps/web/app/components/filters/period.ts`:237 | The calendar date it is *right now, where the tenant is*. |
 | `hasChartData` | function | 8 | `apps/web/app/components/charts/chart-types.ts`:97 | `true` when there is nothing to draw: no series, or every series empty. |
-| `tenantToday` | function | 8 | `apps/web/app/components/filters/period.ts`:237 | The calendar date it is *right now, where the tenant is*. |
 | `toClaimRuntimeRecord` | function | 7 | `apps/web/lib/runtime/modules/claims-runtime-specs.ts`:528 | The claim API nests the employee and each line's type and subtype; the list columns, the record header and the line-item subgrid all read flat names. |
 | `customFieldErrors` | function | 6 | `apps/web/lib/runtime/custom-fields.ts`:164 | BUG-3697 — the API reports a custom field's error as `details["customFields.<field>"]`; on a form the field is `<field>`. |
 | `customFieldValues` | function | 6 | `apps/web/lib/runtime/custom-fields.ts`:179 | The `customFields` object the API attached to a record, or {}. |
