@@ -234,6 +234,7 @@ export class KpiAssignmentsService {
         { employee: { lastName: 'asc' } },
         { employeeId: 'asc' },
         { effectiveFrom: 'asc' },
+        { definition: { name: 'asc' } },
         { id: 'asc' },
       ],
       take: 500,

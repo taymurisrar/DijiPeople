@@ -201,7 +201,7 @@ test.describe('Flow BA - KPI assignments', () => {
     test.setTimeout(420_000);
     const page = await openAs('hr', PATH);
     await expect(page.getByRole('heading', { name: 'KPI assignments', level: 2, exact: true })).toBeVisible({ timeout: 60_000 });
-    await chooseSettled(page, page, 'Employee', new RegExp(employee.first));
+    await chooseSettled(page, page, 'Employee', new RegExp(`${employee.first} ${employee.last}`));
     await expect(page.getByRole('button', { name: 'Edit scorecard', exact: true })).toBeVisible({ timeout: 30_000 });
     const dialog = await clickOpening(page, page.getByRole('button', { name: 'Edit scorecard', exact: true }), 'Edit scorecard');
     await field(dialog, 'Starts').fill(ymd(2));
@@ -239,7 +239,7 @@ test.describe('Flow BA - KPI assignments', () => {
   test('an overlapping window is refused with the reason, then replaced on purpose', async () => {
     test.setTimeout(420_000);
     const page = await openAs('hr', PATH);
-    await chooseSettled(page, page, 'Employee', new RegExp(employee.first));
+    await chooseSettled(page, page, 'Employee', new RegExp(`${employee.first} ${employee.last}`));
     const dialog = await clickOpening(page, page.getByRole('button', { name: 'Edit scorecard', exact: true }), 'Edit scorecard');
     await expect(field(dialog, 'Weight').first()).toHaveValue('60', { timeout: 30_000 });
     await field(dialog, 'Starts').fill(ymd(5));
@@ -291,7 +291,7 @@ test.describe('Flow BA - KPI assignments', () => {
       const heading = page.getByRole('heading', { name: 'KPI assignments', level: 2, exact: true });
       await expect(heading).toBeVisible({ timeout: 60_000 });
       if (role === 'hr') {
-        await chooseSettled(page, page, 'Employee', new RegExp(employee.first));
+        await chooseSettled(page, page, 'Employee', new RegExp(`${employee.first} ${employee.last}`));
       }
       await expect(rowOf(page, FIRST).first()).toBeVisible({ timeout: 60_000 });
       for (const pass of [1, 2]) {
