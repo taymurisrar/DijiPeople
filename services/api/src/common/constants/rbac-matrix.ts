@@ -93,6 +93,8 @@ export const ENTITY_KEYS = {
   CERTIFICATIONS: 'certifications',
   // DP-MASTER WP-12.S8: development plans and internal opportunities; READ, CREATE (own) and MANAGE.
   DEVELOPMENT: 'development',
+  // DP-MASTER WP-11.S4: the competency framework and role competency profiles; READ and MANAGE.
+  COMPETENCIES: 'competencies',
   // DP-MASTER WP-07.S1: hiring requisitions and headcount budgets; READ, CREATE, APPROVE and MANAGE.
   REQUISITIONS: 'requisitions',
   // DP-MASTER WP-13.S2: announcements; READ is the notices addressed to you, MANAGE authors them.
@@ -396,6 +398,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.DEVELOPMENT,
     label: 'Development',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.COMPETENCIES,
+    label: 'Competencies',
     category: 'People',
   },
   {
@@ -813,6 +820,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     'user-preferences:READ': SecurityAccessLevel.SELF,
@@ -888,6 +897,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.TENANT,
     'development:READ': SecurityAccessLevel.TENANT,
+
+    'competencies:READ': SecurityAccessLevel.TENANT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -951,6 +962,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+
+    'competencies:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1157,6 +1170,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.ORGANIZATION,
     'development:READ': SecurityAccessLevel.ORGANIZATION,
+
+    'competencies:READ': SecurityAccessLevel.ORGANIZATION,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.ORGANIZATION,
     'knowledge:READ': SecurityAccessLevel.ORGANIZATION,
@@ -1180,6 +1195,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:CREATE': SecurityAccessLevel.ORGANIZATION,
     'certifications:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'development:MANAGE': SecurityAccessLevel.ORGANIZATION,
+
+    'competencies:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:ASSIGN': SecurityAccessLevel.ORGANIZATION,
@@ -1200,6 +1217,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1254,6 +1273,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1403,6 +1424,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
     'certifications:READ': SecurityAccessLevel.SELF,
     'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,

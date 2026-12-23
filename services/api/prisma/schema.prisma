@@ -2456,6 +2456,9 @@ model Tenant {
   trainingQuizOptions                    TrainingQuizOption[]
   trainingQuizAttempts                   TrainingQuizAttempt[]
   qualificationRequirements              QualificationRequirement[]
+  competencies                           Competency[]
+  competencyLevels                       CompetencyLevel[]
+  roleCompetencyProfiles                 RoleCompetencyProfile[]
   developmentPlans                       DevelopmentPlan[]
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
@@ -17463,6 +17466,7 @@ model SkillDefinition {
   mappingBatches   SkillMappingBatch[]
   requirements     SkillRequirement[]
   trainingOutcomes TrainingVersionSkill[]
+  competencies     Competency[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -18969,4 +18973,81 @@ model SurveySettings {
   updatedById    String?
   updatedAt      DateTime @updatedAt
   tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+enum CompetencyTargetType {
+  EMPLOYEE_LEVEL
+  WORK_PROFILE
+}
+
+/// WP-11.S4: a capability the tenant describes in words. It carries no taxonomy of its own: when it
+/// can be evidenced it points at a catalogue skill (WP-12.S1), and that skill's held proficiency is
+/// the only input the gap view reads. Archived, never deleted.
+model Competency {
+  id             String                  @id @default(uuid())
+  tenantId       String
+  key            String
+  name           String
+  description    String?
+  skillId        String?
+  /// The version of the level descriptors in force. Earlier versions stay readable, unchanged.
+  currentVersion Int                     @default(1)
+  isArchived     Boolean                 @default(false)
+  archivedAt     DateTime?
+  createdById    String?
+  updatedById    String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  tenant         Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  skill          SkillDefinition?        @relation(fields: [skillId], references: [id], onDelete: Restrict)
+  levels         CompetencyLevel[]
+  profiles       RoleCompetencyProfile[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, isArchived])
+  @@index([tenantId, skillId])
+}
+
+/// WP-11.S4: what one rung of a competency looks like, in one descriptor version. Immutable: a
+/// change is a new version, so a past conversation can still be read against the words used then.
+model CompetencyLevel {
+  id           String     @id @default(uuid())
+  tenantId     String
+  competencyId String
+  version      Int
+  rank         Int
+  label        String
+  descriptor   String
+  createdById  String?
+  createdAt    DateTime   @default(now())
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  competency   Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@unique([competencyId, version, rank])
+  @@index([tenantId])
+  @@index([tenantId, competencyId])
+}
+
+/// WP-11.S4: the rung a role is expected to reach, by employee level or work profile. The expected
+/// rung describes the role; it is not a rating of any person.
+model RoleCompetencyProfile {
+  id           String               @id @default(uuid())
+  tenantId     String
+  competencyId String
+  targetType   CompetencyTargetType
+  targetId     String
+  requiredRank Int
+  isArchived   Boolean              @default(false)
+  archivedAt   DateTime?
+  createdById  String?
+  updatedById  String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  tenant       Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  competency   Competency           @relation(fields: [competencyId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, competencyId, targetType, targetId])
+  @@index([tenantId])
+  @@index([tenantId, targetType, targetId])
 }

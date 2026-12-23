@@ -265,6 +265,10 @@ export const PERMISSION_KEYS = {
   DEVELOPMENT_READ: 'development.read',
   DEVELOPMENT_SUBMIT: 'development.submit',
   DEVELOPMENT_MANAGE: 'development.manage',
+  // WP-11.S4: competencies and role competency profiles. READ sees the framework and your own gap
+  // (the service narrows the gap to your reach); MANAGE defines competencies, descriptors and profiles.
+  COMPETENCIES_READ: 'competencies.read',
+  COMPETENCIES_MANAGE: 'competencies.manage',
   // WP-07.S1: hiring requisitions. READ sees your own and your reach's; CREATE drafts and submits one;
   // APPROVE decides one you are the approver of; MANAGE sets headcount budgets, overrides the approver
   // and approves a headcount exception.
@@ -2333,6 +2337,18 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage hiring requisitions',
     description:
       'Set headcount budgets, decide any requisition and approve a headcount exception.',
+  },
+  {
+    key: PERMISSION_KEYS.COMPETENCIES_READ,
+    name: 'Read competencies',
+    description:
+      'See the competency framework, role profiles and your own competency gap and those of the people in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.COMPETENCIES_MANAGE,
+    name: 'Manage competencies',
+    description:
+      'Define competencies, publish level descriptors and set role competency profiles.',
   },
   {
     key: PERMISSION_KEYS.DEVELOPMENT_MANAGE,

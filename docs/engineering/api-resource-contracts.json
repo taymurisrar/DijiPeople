@@ -1255,6 +1255,15 @@
       "classifiedBy": "DP-MASTER WP-38.S3"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/competencies.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A competency and a role profile are archived and restored, never deleted; descriptor versions are immutable, so past conversations stay explainable (WP-11.S4)."
+      },
+      "classifiedBy": "DP-MASTER WP-11.S4"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/skill-requirements.controller.ts",
       "type": "action",
       "requires": [],

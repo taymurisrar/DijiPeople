@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**454 models · 412 enums · 379 tenant-scoped · 13 with an entity note**
+**457 models · 413 enums · 382 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 100 models
+## People — 103 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -48,6 +48,8 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `ClearanceCase` | yes | `work-items` | — |
 | `ClearanceException` | yes | `work-items` | — |
 | `ClearanceItem` | yes | `work-items` | — |
+| `Competency` | yes | `work-intelligence` | — |
+| `CompetencyLevel` | yes | `work-intelligence` | — |
 | `ContributionEntry` | yes | `contributions` | — |
 | `DailyUpdate` | yes | `daily-updates` | — |
 | `DailyUpdateEscalation` | yes | `daily-updates` | — |
@@ -88,6 +90,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `ProjectRetainer` | yes | `work-intelligence` | — |
 | `ProjectTemplate` | yes | `work-items` | — |
 | `QualificationRequirement` | yes | `work-intelligence` | — |
+| `RoleCompetencyProfile` | yes | `work-intelligence` | — |
 | `RosterEntry` | yes | `work-items` | — |
 | `ShiftSwapRequest` | yes | `work-items` | — |
 | `SkillDefinition` | yes | `work-intelligence` | — |

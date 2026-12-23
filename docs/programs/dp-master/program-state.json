@@ -4021,7 +4021,7 @@
         "WP-12.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -4045,7 +4045,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "SHA_S4",
+      "evidence": "2026-12-23: competency framework and role competency profiles; migration 20261227100000; competencies.read/manage; competencies link to catalogue skills (no second taxonomy), descriptors versioned and immutable, profiles by employee level or work profile, the gap is an input (NOT_EVIDENCED never zero, no score) and follows the caller employee read reach; e2e 21, 16 mutations killed, Flow AX 3 tests twice with axe; assessments, ratings and review use are later WP-11 slices."
     },
     {
       "id": "WP-11.S5",

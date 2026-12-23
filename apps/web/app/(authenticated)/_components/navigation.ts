@@ -376,6 +376,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.DEVELOPMENT_READ],
   },
   {
+    href: "/work/competencies",
+    label: "Competencies",
+    description: "What each role expects, and where you stand.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.COMPETENCIES_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",
