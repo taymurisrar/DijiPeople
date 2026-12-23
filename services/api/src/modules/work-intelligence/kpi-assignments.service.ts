@@ -781,12 +781,13 @@ export class KpiAssignmentsService {
 
   async save(user: AuthenticatedUser, dto: SaveScorecardDto) {
     const reach = this.reachWhere(user);
-    const plan = await this.prepare(user, dto);
+    // Who it is for comes first: someone out of reach is a missing record whatever the rest says.
     const employee = await this.prisma.employee.findFirst({
       where: { AND: [{ id: dto.employeeId }, reach] },
       select: this.employeeSelect,
     });
     if (!employee) throw new NotFoundException('Not found.');
+    const plan = await this.prepare(user, dto);
     return this.applyOne(user, employee, plan);
   }
 
