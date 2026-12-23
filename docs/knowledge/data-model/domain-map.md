@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**465 models · 425 enums · 390 tenant-scoped · 13 with an entity note**
+**468 models · 425 enums · 393 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -32,7 +32,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 105 models
+## People — 107 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -79,8 +79,10 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `EmployeeWorkProfileAssignment` | yes | `work-profiles` | — |
 | `EmploymentType` | yes | `employment-types` | — |
 | `InternalOpportunity` | yes | `work-intelligence` | — |
+| `KpiAssignment` | yes | `work-intelligence` | — |
 | `KpiDefinition` | yes | `work-intelligence` | — |
 | `KpiDefinitionVersion` | yes | `work-intelligence` | — |
+| `KpiEligibilityRule` | yes | `work-intelligence` | — |
 | `LaborRate` | yes | `work-intelligence` | — |
 | `Location` | yes | `organization` | — |
 | `MeetingAttendee` | yes | `work-items` | — |
@@ -512,7 +514,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 15 models
+## Unattributed — 16 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -520,6 +522,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DataJobBatch` | yes | **none** | — |
 | `DataMappingProfile` | yes | **none** | — |
 | `EmergencyContact` | yes | **none** | — |
+| `KpiTarget` | yes | **none** | — |
 | `PlatformNumberSequence` | no | **none** | — |
 | `PolicyCampaignAudience` | yes | **none** | — |
 | `PolicySnapshot` | yes | **none** | — |

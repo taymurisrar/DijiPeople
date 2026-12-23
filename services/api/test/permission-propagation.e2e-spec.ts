@@ -2038,11 +2038,11 @@ describe('Permission propagation (e2e, DB-backed)', () => {
   });
 
   /**
-   * DP-MASTER WP-31.S1 on a REAL database: a tenant provisioned before KPI definitions
+   * DP-MASTER WP-31.S1 / S2 on a REAL database: a tenant provisioned before KPI definitions
    * existed gets them on re-bootstrap. Every role reads the published ones; only HR and the
-   * administrators manage them; the run is idempotent.
+   * administrators manage and assign them; the run is idempotent.
    */
-  describe('existing tenant: KPI definitions backfill', () => {
+  describe('existing tenant: KPI definitions and assignment backfill', () => {
     let tenantId: string;
     const roleId = async (roleKey: string) =>
       (
@@ -2098,8 +2098,13 @@ describe('Permission propagation (e2e, DB-backed)', () => {
 
     it('gives every role read, and only HR the management', async () => {
       await bootstrap.bootstrapTenantRbac(tenantId);
-      expect(await grantsOf(ROLE_KEYS.HR)).toEqual(['kpi.manage', 'kpi.read']);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'kpi.assign',
+        'kpi.manage',
+        'kpi.read',
+      ]);
       expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'ASSIGN:ORGANIZATION',
         'MANAGE:ORGANIZATION',
         'READ:ORGANIZATION',
       ]);

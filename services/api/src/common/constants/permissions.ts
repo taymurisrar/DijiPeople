@@ -272,6 +272,8 @@ export const PERMISSION_KEYS = {
   // WP-31.S1: KPI definitions. READ sees published, non-financial definitions; MANAGE authors and publishes them.
   KPI_READ: 'kpi.read',
   KPI_MANAGE: 'kpi.manage',
+  // WP-31.S2: ASSIGN puts KPIs, weights and targets on the scorecards of people inside your employee reach.
+  KPI_ASSIGN: 'kpi.assign',
   // WP-07.S1: hiring requisitions. READ sees your own and your reach's; CREATE drafts and submits one;
   // APPROVE decides one you are the approver of; MANAGE sets headcount budgets, overrides the approver
   // and approves a headcount exception.
@@ -2390,6 +2392,12 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage KPI definitions',
     description:
       'Author, publish and archive KPI definitions and preview their formulas.',
+  },
+  {
+    key: PERMISSION_KEYS.KPI_ASSIGN,
+    name: 'Assign KPIs',
+    description:
+      'Give people KPIs with weights, targets and dates, inside the people you can reach.',
   },
   {
     key: PERMISSION_KEYS.DEVELOPMENT_MANAGE,

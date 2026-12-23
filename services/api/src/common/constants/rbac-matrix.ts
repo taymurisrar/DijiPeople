@@ -1229,6 +1229,7 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'competencies:MANAGE': SecurityAccessLevel.ORGANIZATION,
 
     'kpi-definitions:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'kpi-definitions:ASSIGN': SecurityAccessLevel.ORGANIZATION,
     'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:ASSIGN': SecurityAccessLevel.ORGANIZATION,
@@ -1921,6 +1922,7 @@ export function matrixPrivilegeToPermissionKey(
     // WP-31.S1: the entity is kpi-definitions; the legacy family is kpi.
     'kpi-definitions:read': 'kpi.read',
     'kpi-definitions:manage': 'kpi.manage',
+    'kpi-definitions:assign': 'kpi.assign',
     // WP-14.S3: named for the act.
     'access-requests:create': 'access-requests.request',
     'access-requests:assign': 'access-requests.provision',

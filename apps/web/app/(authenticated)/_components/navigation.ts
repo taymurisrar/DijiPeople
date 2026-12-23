@@ -390,6 +390,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.KPI_READ],
   },
   {
+    href: "/work/kpi-assignments",
+    label: "KPI assignments",
+    description: "Who carries which measures, with weights, targets and dates.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.KPI_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",

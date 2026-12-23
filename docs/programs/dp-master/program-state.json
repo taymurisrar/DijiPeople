@@ -3718,7 +3718,7 @@
         "WP-31.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3741,7 +3741,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "1a1de94e",
+      "evidence": "2026-12-23: KPI assignment; migration 20261228110000 (KpiAssignment, KpiTarget, KpiEligibilityRule; check constraints on weight and window order); kpi.assign (matrix entity kpi-definitions action ASSIGN, HR and administrators; scope follows EMPLOYEES write reach); a scorecard is the set of KPIs an employee carries for a dated window, each row pinning the PUBLISHED definition version with a weight and a threshold/target/stretch band ordered by the KPI's direction; weights must total exactly 100 (hundredths, no float drift); at most one scorecard window per employee at any day (so no KPI overlaps itself), serialised per employee by an advisory lock; no window may start or end in the past (tenant zone) and a change never rewrites a row: an explicit replace ends the earlier window the day before, cancels a later one, and the pinned version and targets are untouched; eligibility by level, team or work profile (empty is open, dimensions are alternatives) enforced at save; bulk save counts out-of-reach people without naming them; FINANCIAL KPIs need project-costs manage to assign and project-costs read plus WORK_INTELLIGENCE to be seen, otherwise counted not named; employees see only their own non-financial live assignments; every write audited; models registered for tenant erasure. Deviations: eligibility covers level, team and work profile only (no role, department or site dimension yet), and the configured total is the constant 100, not a per-tenant setting. API e2e 25 (plus the 36 of S1 green), rules unit spec 14, role reach on the nine roles, permission-propagation backfill, 15 mutations applied and killed (after strengthening two specs the first run let survive), Flow BA 4 tests twice with axe at 390/768/1280. Scoring, snapshots and live data evaluation are WP-31.S3 onward."
     },
     {
       "id": "WP-31.S3",

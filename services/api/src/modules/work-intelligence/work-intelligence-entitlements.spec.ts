@@ -27,6 +27,7 @@ describe('work-intelligence entitlement tiers', () => {
     ['DevelopmentController', WM],
     ['CompetenciesController', WM],
     ['KpiDefinitionsController', WM],
+    ['KpiAssignmentsController', WM],
     ['TrainingRulesController', WM],
     ['CertificationTypesController', WM],
     ['CertificationsController', WM],
