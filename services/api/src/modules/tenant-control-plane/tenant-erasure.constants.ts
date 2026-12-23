@@ -322,6 +322,8 @@ export const TENANT_ERASURE_DELETE_ORDER: string[] = [
   'designation',
   'deviceProvisioningJob',
   'certificationReminder',
+  'kpiDefinitionVersion',
+  'kpiDefinition',
   'roleCompetencyProfile',
   'competencyLevel',
   'competency',

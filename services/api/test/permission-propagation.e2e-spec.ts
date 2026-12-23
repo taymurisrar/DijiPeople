@@ -1952,6 +1952,104 @@ describe('Permission propagation (e2e, DB-backed)', () => {
   });
 
   /**
+   * DP-MASTER WP-31.S1 on a REAL database: a tenant provisioned before KPI definitions
+   * existed gets them on re-bootstrap. Every role reads the published ones; only HR and the
+   * administrators manage them; the run is idempotent.
+   */
+  describe('existing tenant: KPI definitions backfill', () => {
+    let tenantId: string;
+    const roleId = async (roleKey: string) =>
+      (
+        await prisma.role.findFirstOrThrow({
+          where: { tenantId, key: roleKey },
+          select: { id: true },
+        })
+      ).id;
+    const privilegesOf = async (roleKey: string) =>
+      (
+        await prisma.rolePrivilege.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            entityKey: 'kpi-definitions',
+          },
+          select: { privilege: true, accessLevel: true },
+        })
+      )
+        .filter((r) => r.accessLevel !== 'NONE')
+        .map((r) => `${r.privilege}:${r.accessLevel}`)
+        .sort();
+    const grantsOf = async (roleKey: string) =>
+      (
+        await prisma.rolePermission.findMany({
+          where: {
+            tenantId,
+            roleId: await roleId(roleKey),
+            permission: { key: { startsWith: 'kpi.' } },
+          },
+          select: { permission: { select: { key: true } } },
+        })
+      )
+        .map((r) => r.permission.key)
+        .sort();
+
+    beforeAll(async () => {
+      tenantId = await createTenant('kpi');
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await prisma.rolePrivilege.deleteMany({
+        where: { tenantId, entityKey: 'kpi-definitions' },
+      });
+      await prisma.rolePermission.deleteMany({
+        where: {
+          tenantId,
+          permission: { key: { startsWith: 'kpi.' } },
+        },
+      });
+      await prisma.permission.deleteMany({
+        where: { tenantId, key: { startsWith: 'kpi.' } },
+      });
+    });
+
+    it('gives every role read, and only HR the management', async () => {
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await grantsOf(ROLE_KEYS.HR)).toEqual([
+        'kpi.manage',
+        'kpi.read',
+      ]);
+      expect(await privilegesOf(ROLE_KEYS.HR)).toEqual([
+        'MANAGE:ORGANIZATION',
+        'READ:ORGANIZATION',
+      ]);
+      for (const role of [
+        ROLE_KEYS.MANAGER,
+        ROLE_KEYS.CEO,
+        ROLE_KEYS.EMPLOYEE,
+        ROLE_KEYS.RECRUITER,
+        ROLE_KEYS.PAYROLL_MANAGER,
+      ]) {
+        expect({ role, grants: await grantsOf(role) }).toEqual({
+          role,
+          grants: ['kpi.read'],
+        });
+      }
+      expect(await privilegesOf(ROLE_KEYS.EMPLOYEE)).toEqual(['READ:SELF']);
+    });
+
+    it('is a no-op on the second and third run', async () => {
+      const snapshot = async () =>
+        prisma.rolePrivilege.findMany({
+          where: { tenantId, entityKey: 'kpi-definitions' },
+          select: { roleId: true, privilege: true, accessLevel: true },
+          orderBy: [{ roleId: 'asc' }, { privilege: 'asc' }],
+        });
+      const first = await snapshot();
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      await bootstrap.bootstrapTenantRbac(tenantId);
+      expect(await snapshot()).toEqual(first);
+    });
+  });
+
+  /**
    * DP-MASTER WP-14.S1 on a REAL database: a tenant provisioned before the equipment
    * register had its own keys has no `work-assets` or `work-asset-costs` rows. Re-running
    * bootstrap gives HR and managers the register, HR (and the CEO, read only) the cost

@@ -269,6 +269,9 @@ export const PERMISSION_KEYS = {
   // (the service narrows the gap to your reach); MANAGE defines competencies, descriptors and profiles.
   COMPETENCIES_READ: 'competencies.read',
   COMPETENCIES_MANAGE: 'competencies.manage',
+  // WP-31.S1: KPI definitions. READ sees published, non-financial definitions; MANAGE authors and publishes them.
+  KPI_READ: 'kpi.read',
+  KPI_MANAGE: 'kpi.manage',
   // WP-07.S1: hiring requisitions. READ sees your own and your reach's; CREATE drafts and submits one;
   // APPROVE decides one you are the approver of; MANAGE sets headcount budgets, overrides the approver
   // and approves a headcount exception.
@@ -2349,6 +2352,18 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage competencies',
     description:
       'Define competencies, publish level descriptors and set role competency profiles.',
+  },
+  {
+    key: PERMISSION_KEYS.KPI_READ,
+    name: 'Read KPI definitions',
+    description:
+      'See the published definitions of the measures your organisation uses, without any financial ones.',
+  },
+  {
+    key: PERMISSION_KEYS.KPI_MANAGE,
+    name: 'Manage KPI definitions',
+    description:
+      'Author, publish and archive KPI definitions and preview their formulas.',
   },
   {
     key: PERMISSION_KEYS.DEVELOPMENT_MANAGE,

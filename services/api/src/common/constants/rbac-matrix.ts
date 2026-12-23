@@ -95,6 +95,8 @@ export const ENTITY_KEYS = {
   DEVELOPMENT: 'development',
   // DP-MASTER WP-11.S4: the competency framework and role competency profiles; READ and MANAGE.
   COMPETENCIES: 'competencies',
+  // DP-MASTER WP-31.S1: KPI definitions and their immutable versions; READ and MANAGE.
+  KPI_DEFINITIONS: 'kpi-definitions',
   // DP-MASTER WP-07.S1: hiring requisitions and headcount budgets; READ, CREATE, APPROVE and MANAGE.
   REQUISITIONS: 'requisitions',
   // DP-MASTER WP-13.S2: announcements; READ is the notices addressed to you, MANAGE authors them.
@@ -403,6 +405,11 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
   {
     key: ENTITY_KEYS.COMPETENCIES,
     label: 'Competencies',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.KPI_DEFINITIONS,
+    label: 'KPI Definitions',
     category: 'People',
   },
   {
@@ -822,6 +829,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
 
     'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
     'certifications:CREATE': SecurityAccessLevel.SELF,
     'development:CREATE': SecurityAccessLevel.SELF,
     'user-preferences:READ': SecurityAccessLevel.SELF,
@@ -899,6 +908,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.TENANT,
 
     'competencies:READ': SecurityAccessLevel.TENANT,
+
+    'kpi-definitions:READ': SecurityAccessLevel.TENANT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -964,6 +975,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
 
     'competencies:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+
+    'kpi-definitions:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1172,6 +1185,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.ORGANIZATION,
 
     'competencies:READ': SecurityAccessLevel.ORGANIZATION,
+
+    'kpi-definitions:READ': SecurityAccessLevel.ORGANIZATION,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.ORGANIZATION,
     'knowledge:READ': SecurityAccessLevel.ORGANIZATION,
@@ -1197,6 +1212,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:MANAGE': SecurityAccessLevel.ORGANIZATION,
 
     'competencies:MANAGE': SecurityAccessLevel.ORGANIZATION,
+
+    'kpi-definitions:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:MANAGE': SecurityAccessLevel.ORGANIZATION,
     'training:ASSIGN': SecurityAccessLevel.ORGANIZATION,
@@ -1219,6 +1236,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
 
     'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1275,6 +1294,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
 
     'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1426,6 +1447,8 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'development:READ': SecurityAccessLevel.SELF,
 
     'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
     // WP-13.S2: every role reads the notices addressed to it; HR authors them.
     'announcements:READ': SecurityAccessLevel.SELF,
     'knowledge:READ': SecurityAccessLevel.SELF,
@@ -1870,6 +1893,9 @@ export function matrixPrivilegeToPermissionKey(
     'work-downtime:create': 'work-downtime.report',
     // WP-14.S2: named for the act, not the matrix action.
     'work-assets:write': 'work-assets.acknowledge',
+    // WP-31.S1: the entity is kpi-definitions; the legacy family is kpi.
+    'kpi-definitions:read': 'kpi.read',
+    'kpi-definitions:manage': 'kpi.manage',
     // WP-14.S3: named for the act.
     'access-requests:create': 'access-requests.request',
     'access-requests:assign': 'access-requests.provision',

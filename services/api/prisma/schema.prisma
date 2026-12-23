@@ -2459,6 +2459,8 @@ model Tenant {
   competencies                           Competency[]
   competencyLevels                       CompetencyLevel[]
   roleCompetencyProfiles                 RoleCompetencyProfile[]
+  kpiDefinitions                         KpiDefinition[]
+  kpiDefinitionVersions                  KpiDefinitionVersion[]
   developmentPlans                       DevelopmentPlan[]
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
@@ -19050,4 +19052,115 @@ model RoleCompetencyProfile {
   @@unique([tenantId, competencyId, targetType, targetId])
   @@index([tenantId])
   @@index([tenantId, targetType, targetId])
+}
+
+enum KpiSensitivity {
+  STANDARD
+  FINANCIAL
+}
+
+enum KpiSourceKind {
+  METRIC_FORMULA
+  MANUAL_ENTRY
+}
+
+enum KpiUnit {
+  NUMBER
+  PERCENT
+  COUNT
+  MINUTES
+  CURRENCY
+}
+
+enum KpiAggregation {
+  SUM
+  AVERAGE
+  MIN
+  MAX
+  LATEST
+}
+
+enum KpiDirection {
+  HIGHER_IS_BETTER
+  LOWER_IS_BETTER
+  NEUTRAL
+}
+
+enum KpiFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+}
+
+enum KpiVersionStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+}
+
+/// WP-31.S1: what a measure is called and how sensitive it is. Everything that can change
+/// over time lives on a version, so a past period stays explainable. Archived, never deleted.
+model KpiDefinition {
+  id          String                 @id @default(uuid())
+  tenantId    String
+  key         String
+  name        String
+  description String?
+  /// FINANCIAL definitions need the project-costs privilege and a work-intelligence entitlement.
+  sensitivity KpiSensitivity         @default(STANDARD)
+  isArchived  Boolean                @default(false)
+  archivedAt  DateTime?
+  createdById String?
+  updatedById String?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  versions    KpiDefinitionVersion[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@index([tenantId, isArchived])
+}
+
+/// WP-31.S1: one version of a definition. A DRAFT may be edited; once PUBLISHED it is never
+/// written again, and a later publication retires it to RETIRED without touching its content.
+model KpiDefinitionVersion {
+  id            String           @id @default(uuid())
+  tenantId      String
+  definitionId  String
+  version       Int
+  status        KpiVersionStatus @default(DRAFT)
+  sourceKind    KpiSourceKind    @default(METRIC_FORMULA)
+  /// The author's formula text; null for MANUAL_ENTRY.
+  expression    String?
+  /// The parsed, type-checked tree, stored so a published version never needs re-parsing.
+  ast           Json?
+  /// Allow-listed reporting metrics the formula reads, sorted.
+  metricKeys    String[]
+  unit          KpiUnit          @default(NUMBER)
+  aggregation   KpiAggregation   @default(AVERAGE)
+  direction     KpiDirection     @default(NEUTRAL)
+  frequency     KpiFrequency     @default(MONTHLY)
+  effectiveFrom DateTime?        @db.Date
+  effectiveTo   DateTime?        @db.Date
+  /// Fewest observations before a value is shown as evidence; below it the value is "not enough data".
+  minSampleSize Int?
+  /// How an author describes what counts as evidence of this measure.
+  evidenceNote  String?
+  publishedAt   DateTime?
+  publishedById String?
+  retiredAt     DateTime?
+  createdById   String?
+  updatedById   String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  definition    KpiDefinition    @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+
+  @@unique([definitionId, version])
+  @@index([tenantId])
+  @@index([tenantId, definitionId])
+  @@index([tenantId, status])
 }

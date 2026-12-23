@@ -1264,6 +1264,15 @@
       "classifiedBy": "DP-MASTER WP-11.S4"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/kpi-definitions.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A KPI is archived and restored, never deleted; published versions are immutable and an unpublished draft is discarded through its own action, so a past period stays explainable (WP-31.S1)."
+      },
+      "classifiedBy": "DP-MASTER WP-31.S1"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/skill-requirements.controller.ts",
       "type": "action",
       "requires": [],
