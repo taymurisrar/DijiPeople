@@ -17044,6 +17044,188 @@
   "why": "platform assertion reachable from handler"
  },
  {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/mine",
+  "module": "surveys",
+  "line": 47,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/manage",
+  "module": "surveys",
+  "line": 54,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/manage/:id",
+  "module": "surveys",
+  "line": 64,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/audience-options",
+  "module": "surveys",
+  "line": 74,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/settings",
+  "module": "surveys",
+  "line": 81,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#PUT surveys/settings",
+  "module": "surveys",
+  "line": 88,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#POST surveys",
+  "module": "surveys",
+  "line": 98,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/:id",
+  "module": "surveys",
+  "line": 105,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#PATCH surveys/:id",
+  "module": "surveys",
+  "line": 115,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#POST surveys/:id/open",
+  "module": "surveys",
+  "line": 126,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#POST surveys/:id/close",
+  "module": "surveys",
+  "line": 136,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#POST surveys/:id/remind",
+  "module": "surveys",
+  "line": 146,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#POST surveys/:id/respond",
+  "module": "surveys",
+  "line": 156,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
+  "route": "services/api/src/modules/surveys/surveys.controller.ts#GET surveys/:id/results",
+  "module": "surveys",
+  "line": 167,
+  "guards": [
+   "JwtAuthGuard",
+   "PermissionsGuard",
+   "EntitlementGuard"
+  ],
+  "cls": "PERMISSION_DECLARED",
+  "declared": true,
+  "why": "@Permissions/@RequirePermission/@RequirePlatformPermission"
+ },
+ {
   "route": "services/api/src/modules/tax-rules/tax-rules.controller.ts#GET employee-tax-profiles",
   "module": "tax-rules",
   "line": 49,

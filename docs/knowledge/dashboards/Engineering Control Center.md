@@ -18,7 +18,7 @@
 | Open HIGH | 53 |
 | Awaiting Architect triage | 5 |
 | Owner decisions pending | 17 |
-| QA coverage gaps | 267 |
+| QA coverage gaps | 275 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -32,7 +32,7 @@ survives every review by being unfalsifiable.
 | Ownerless actionable records | 0 |
 | No acceptance criteria | 273 |
 | No next action | 273 |
-| Aging — 7d / 30d / 90d | 248 / 236 / 146 |
+| Aging — 7d / 30d / 90d | 248 / 239 / 146 |
 | Architecture and technical debt | 13 |
 | Security gaps | 39 |
 | Database gaps | 24 |
@@ -410,6 +410,14 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-070-knowledge|knowledge]] | BROWSER |
 | [[PLAN-070-knowledge|knowledge]] | SECURITY |
 | [[PLAN-070-knowledge|knowledge]] | PERFORMANCE |
+| [[PLAN-071-surveys|surveys]] | UNIT |
+| [[PLAN-071-surveys|surveys]] | API |
+| [[PLAN-071-surveys|surveys]] | DATABASE |
+| [[PLAN-071-surveys|surveys]] | INTEGRATION |
+| [[PLAN-071-surveys|surveys]] | E2E |
+| [[PLAN-071-surveys|surveys]] | BROWSER |
+| [[PLAN-071-surveys|surveys]] | SECURITY |
+| [[PLAN-071-surveys|surveys]] | PERFORMANCE |
 
 ## Backlog Health
 

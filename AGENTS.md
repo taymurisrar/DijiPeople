@@ -364,8 +364,8 @@ Node `22.x`, npm `11.x`, npm workspaces + Turborepo.
 ## Database / Prisma
 
 Prisma **7.8** with `@prisma/adapter-pg` against PostgreSQL. Single schema file:
-`services/api/prisma/schema.prisma` — **<!--fact:schemaLines-->18,831<!--/fact--> lines, <!--fact:prismaModels-->448<!--/fact--> models, <!--fact:prismaEnums-->408<!--/fact--> enums**,
-with **<!--fact:migrations-->285<!--/fact-->** migrations in `services/api/prisma/migrations/`. These five numbers are
+`services/api/prisma/schema.prisma` — **<!--fact:schemaLines-->18,972<!--/fact--> lines, <!--fact:prismaModels-->454<!--/fact--> models, <!--fact:prismaEnums-->412<!--/fact--> enums**,
+with **<!--fact:migrations-->286<!--/fact-->** migrations in `services/api/prisma/migrations/`. These five numbers are
 derived by `scripts/derive-doc-facts.mjs` and checked on every push; they drifted
 before that existed (this file said 312 models and 210 migrations when the tree had 340 and 235). Prisma is configured
 by `services/api/prisma.config.ts` — every Prisma CLI call in this repo passes

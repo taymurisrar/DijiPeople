@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**448 models · 408 enums · 373 tenant-scoped · 13 with an entity note**
+**454 models · 412 enums · 379 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -425,7 +425,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkSchedule` | yes | `tenant-settings` | — |
 | `WorkScheduleDay` | yes | `tenant-settings` | — |
 
-## Messaging — 21 models
+## Messaging — 27 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -450,6 +450,12 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `ServiceRequest` | yes | `service-catalog` | — |
 | `ServiceRequestType` | yes | `service-catalog` | — |
 | `SlaPolicy` | yes | **none** | — |
+| `Survey` | yes | `surveys` | — |
+| `SurveyAudience` | yes | `surveys` | — |
+| `SurveyParticipation` | yes | `surveys` | — |
+| `SurveyQuestion` | yes | `surveys` | — |
+| `SurveyResponse` | yes | `surveys` | — |
+| `SurveySettings` | yes | `surveys` | — |
 
 ## Platform ops — 39 models
 
