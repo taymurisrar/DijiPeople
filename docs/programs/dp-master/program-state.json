@@ -3208,7 +3208,7 @@
         "WP-13.S1"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3231,7 +3231,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "7e58c088",
+      "evidence": "2026-12-23: knowledge base with versioned articles (publish creates immutable version) and server-side audiences; migration 20261226100000; e2e 13, 13 mutations killed, Flow AV 5/5 three runs with axe. Links to catalogue items and request types only (no case model yet). WORK_MANAGEMENT entitlement."
     },
     {
       "id": "WP-13.S8",
@@ -3243,7 +3245,7 @@
         "WP-03.S6"
       ],
       "workstream": "A",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3267,7 +3269,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Schema writer needed."
-      }
+      },
+      "integratedSha": "2ff51136",
+      "evidence": "2026-12-23: surveys and pulse checks; migration 20261226110000; results released only after close and only above the tenant minimum (default 5, floor 3), anonymity stated as limited by minimum group size and never as a guarantee, participation recorded apart from answers, no per-person answers to managers or HR; e2e 16, 14 mutations (13 killed, 1 equivalent), Flow AW 5/5 twice with axe. WORK_MANAGEMENT entitlement; dedicated key for surveys is an owner decision."
     },
     {
       "id": "WP-13.S9",
