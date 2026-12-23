@@ -111,6 +111,7 @@ export const MODULE_DOMAINS = new Map(
     announcements: 'Messaging',
     'service-catalog': 'Messaging',
     knowledge: 'Messaging',
+    surveys: 'Messaging',
 
     'platform-auth': 'Platform ops',
     'platform-users': 'Platform ops',

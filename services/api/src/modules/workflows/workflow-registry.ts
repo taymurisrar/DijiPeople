@@ -275,6 +275,20 @@ export const WORKFLOW_EVENTS = {
     status: 'WIRED',
     producer: 'services/api/src/modules/announcements/announcements.service.ts',
   },
+  SURVEY_OPENED: {
+    eventKey: 'survey.opened',
+    moduleKey: 'survey',
+    entityType: 'survey',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/surveys/surveys.service.ts',
+  },
+  SURVEY_REMINDER: {
+    eventKey: 'survey.reminder',
+    moduleKey: 'survey',
+    entityType: 'survey',
+    status: 'WIRED',
+    producer: 'services/api/src/modules/surveys/surveys.service.ts',
+  },
   POLICY_ACKNOWLEDGEMENT_REQUESTED: {
     eventKey: 'policy.acknowledgement.requested',
     moduleKey: 'policyAcknowledgement',

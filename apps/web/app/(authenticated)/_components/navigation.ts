@@ -415,6 +415,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.KNOWLEDGE_READ],
   },
   {
+    href: "/surveys",
+    label: "Surveys",
+    description: "Answer surveys and pulse checks addressed to you.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.SURVEYS_READ],
+  },
+  {
     href: "/approvals",
     label: "Approvals",
     description: "Approval requests, step progress, and audit history.",

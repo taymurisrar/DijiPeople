@@ -387,6 +387,24 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     enabledByDefault: true,
   },
   {
+    code: 'survey.opened',
+    name: 'Survey opened',
+    description:
+      'Sent to the people a survey or pulse check is addressed to when it is opened.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'survey.reminder',
+    name: 'Survey reminder',
+    description:
+      'Sent to the invited people who have not yet taken part when HR sends a reminder. HR sees only how many were reminded.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'policy.acknowledgement.requested',
     name: 'Policy acknowledgement requested',
     description:

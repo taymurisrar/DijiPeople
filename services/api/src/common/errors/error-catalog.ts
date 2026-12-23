@@ -2344,6 +2344,55 @@ export const ERROR_CATALOG = {
     'warning',
     'validation',
   ),
+  SURVEY_NOT_FOUND: entry(
+    404,
+    'Survey not found',
+    'The survey does not exist, is not open, or you are not invited to it.',
+    'warning',
+    'validation',
+  ),
+  SURVEY_STATE_CONFLICT: entry(
+    409,
+    'Not allowed in this state',
+    'The survey is not in a state that allows this action.',
+    'warning',
+    'validation',
+  ),
+  SURVEY_ALREADY_RESPONDED: entry(
+    409,
+    'Already answered',
+    'You have already answered this survey. Each person can answer once.',
+    'warning',
+    'validation',
+  ),
+  SURVEY_ANSWERS_INVALID: entry(
+    400,
+    'Answers not valid',
+    'An answer is missing, unknown, or does not fit its question.',
+    'warning',
+    'validation',
+  ),
+  SURVEY_QUESTIONS_INVALID: entry(
+    400,
+    'Questions not valid',
+    'The question list is empty, too long, or a question is incomplete.',
+    'warning',
+    'validation',
+  ),
+  SURVEY_AUDIENCE_TARGET_INVALID: entry(
+    400,
+    'Audience not valid',
+    'A department, team or role in the audience is missing or does not exist for this organisation.',
+    'warning',
+    'validation',
+  ),
+  SURVEY_REMINDER_TOO_SOON: entry(
+    429,
+    'Reminder already sent',
+    'A reminder was already sent for this survey in the last day.',
+    'warning',
+    'validation',
+  ),
 } as const satisfies Record<string, ErrorCatalogEntry>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

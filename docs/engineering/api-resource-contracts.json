@@ -879,6 +879,15 @@
       "classifiedBy": "DP-MASTER WP-13.S7"
     },
     {
+      "controller": "services/api/src/modules/surveys/surveys.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A survey is closed, never deleted, and a closed survey is never reopened: what was asked, who was invited and the combined results stay explainable from the audit trail, and a figure cannot be differenced as responses are added or removed (WP-13.S8). Nobody can delete or edit a submitted answer."
+      },
+      "classifiedBy": "DP-MASTER WP-13.S8"
+    },
+    {
       "controller": "services/api/src/modules/recruitment/requisitions/requisitions.controller.ts",
       "type": "action",
       "requires": [],

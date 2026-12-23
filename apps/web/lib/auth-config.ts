@@ -60,6 +60,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/policy-acknowledgements",
   "/service-catalog",
   "/knowledge",
+  "/surveys",
   "/approvals",
   "/benefits",
   "/dlp-review",

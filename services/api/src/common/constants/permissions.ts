@@ -278,6 +278,11 @@ export const PERMISSION_KEYS = {
   // WP-13.S7: READ is the articles addressed to you; MANAGE writes, versions, targets and publishes them.
   KNOWLEDGE_READ: 'knowledge.read',
   KNOWLEDGE_MANAGE: 'knowledge.manage',
+  // WP-13.S8: READ lists your surveys, RESPOND answers them, MANAGE writes and runs them, RESULTS reads the aggregates of a closed one.
+  SURVEYS_READ: 'surveys.read',
+  SURVEYS_RESPOND: 'surveys.respond',
+  SURVEYS_MANAGE: 'surveys.manage',
+  SURVEYS_RESULTS: 'surveys.results',
   // WP-13.S3: READ is your own acknowledgement requests; ACKNOWLEDGE is your own acknowledgement.
   POLICY_ACKNOWLEDGEMENTS_READ: 'policy-acknowledgements.read',
   POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: 'policy-acknowledgements.acknowledge',
@@ -2267,6 +2272,28 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     name: 'Manage knowledge articles',
     description:
       'Write, version, target, publish, archive and link knowledge articles.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_READ,
+    name: 'Read surveys',
+    description: 'See the surveys and pulse checks addressed to you.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_RESPOND,
+    name: 'Answer surveys',
+    description: 'Answer a survey you are invited to, once.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_MANAGE,
+    name: 'Manage surveys',
+    description:
+      'Write, open, close and remind surveys, and set the minimum respondent count.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_RESULTS,
+    name: 'Read survey results',
+    description:
+      "Read the combined results of a closed survey. Never an individual's answers.",
   },
   {
     key: PERMISSION_KEYS.ANNOUNCEMENTS_MANAGE,

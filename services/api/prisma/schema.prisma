@@ -2470,6 +2470,12 @@ model Tenant {
   knowledgeArticleVersions               KnowledgeArticleVersion[]
   knowledgeArticleAudiences              KnowledgeArticleAudience[]
   knowledgeArticleLinks                  KnowledgeArticleLink[]
+  surveys                                Survey[]
+  surveyAudiences                        SurveyAudience[]
+  surveyQuestions                        SurveyQuestion[]
+  surveyParticipations                   SurveyParticipation[]
+  surveyResponses                        SurveyResponse[]
+  surveySettings                         SurveySettings?
   announcementAudiences                  AnnouncementAudience[]
   announcementReads                      AnnouncementRead[]
   hiringRequisitionEvents                HiringRequisitionEvent[]
@@ -18828,4 +18834,139 @@ model KnowledgeArticleLink {
   @@unique([articleId, targetType, targetId])
   @@index([tenantId])
   @@index([tenantId, targetType, targetId])
+}
+
+// ---------------------------------------------------------------------------
+// WP-13.S8: surveys and pulse checks with anonymity thresholds.
+// ---------------------------------------------------------------------------
+
+enum SurveyKind {
+  SURVEY
+  PULSE
+}
+
+enum SurveyStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+enum SurveyAnonymity {
+  ANONYMOUS
+  CONFIDENTIAL
+}
+
+enum SurveyQuestionType {
+  SCALE
+  CHOICE
+  TEXT
+}
+
+/// A survey or pulse check. OPEN surveys are answered; results exist only once CLOSED and a closed
+/// survey is never reopened, so a figure cannot be differenced as responses arrive. ANONYMOUS stores
+/// answers with no user id and no timestamp; CONFIDENTIAL stores them with their owner, who alone can
+/// read them back. In neither mode does any route return another person's answers.
+model Survey {
+  id                String                @id @default(uuid())
+  tenantId          String
+  title             String
+  description       String?
+  kind              SurveyKind            @default(SURVEY)
+  status            SurveyStatus          @default(DRAFT)
+  anonymity         SurveyAnonymity
+  /// Whether the respondent's department is stored beside the answers so results can be cut by it.
+  collectDepartment Boolean               @default(false)
+  /// The tenant minimum when the survey was opened; the effective minimum is never lower than this.
+  minRespondents    Int                   @default(5)
+  openedAt          DateTime?
+  closedAt          DateTime?
+  lastRemindedAt    DateTime?
+  createdById       String
+  updatedById       String?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  tenant            Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  audiences         SurveyAudience[]
+  questions         SurveyQuestion[]
+  participations    SurveyParticipation[]
+  responses         SurveyResponse[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+}
+
+model SurveyAudience {
+  id        String                   @id @default(uuid())
+  tenantId  String
+  surveyId  String
+  type      AnnouncementAudienceType
+  /// Department, team or role id; null only for ALL.
+  targetId  String?
+  createdAt DateTime                 @default(now())
+  tenant    Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  survey    Survey                   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([surveyId])
+  @@index([tenantId, type, targetId])
+}
+
+model SurveyQuestion {
+  id       String             @id @default(uuid())
+  tenantId String
+  surveyId String
+  position Int
+  prompt   String
+  type     SurveyQuestionType
+  required Boolean            @default(false)
+  /// The options of a CHOICE question, as a list of strings; null for the other types.
+  options  Json?
+  tenant   Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  survey   Survey             @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@unique([surveyId, position])
+  @@index([tenantId])
+}
+
+/// That a person has taken part: one row per person per survey, in day granularity, and no reference
+/// to any answer. It is what enforces "once per person" and what a reminder is computed from, and it
+/// is deliberately unlinkable to SurveyResponse.
+model SurveyParticipation {
+  id             String   @id @default(uuid())
+  tenantId       String
+  surveyId       String
+  userId         String
+  participatedOn DateTime @db.Date
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  survey         Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@unique([surveyId, userId])
+  @@index([tenantId])
+}
+
+/// One answer set. No timestamp on purpose (a time would line it up with the participation row), and
+/// respondentUserId is set only for a CONFIDENTIAL survey. answers maps question id to the value.
+model SurveyResponse {
+  id               String  @id @default(uuid())
+  tenantId         String
+  surveyId         String
+  respondentUserId String?
+  departmentId     String?
+  answers          Json
+  tenant           Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  survey           Survey  @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([surveyId])
+  @@index([surveyId, respondentUserId])
+}
+
+/// The tenant's minimum respondent count (default 5, never below 3).
+model SurveySettings {
+  id             String   @id @default(uuid())
+  tenantId       String   @unique
+  minRespondents Int      @default(5)
+  updatedById    String?
+  updatedAt      DateTime @updatedAt
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
