@@ -200,7 +200,7 @@ export function KpiAssignmentsManager({
           kpis={kpis}
           onClose={() => setPending(null)}
           onDone={done}
-          starting={list?.assignments.filter((a) => a.state === "ACTIVE") ?? []}
+          starting={active}
         />
       ) : null}
       {pending?.kind === "end" ? (

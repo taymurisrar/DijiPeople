@@ -31,6 +31,12 @@ describe('eligibility', () => {
     );
     expect(isEligible(rule, none)).toBe(false);
   });
+  it('is not open when only one dimension is listed', () => {
+    const none = { levelId: null, teamId: null, workProfileIds: [] as string[] };
+    expect(isEligible({ ...open, teamIds: ['T1'] }, none)).toBe(false);
+    expect(isEligible({ ...open, workProfileIds: ['W1'] }, none)).toBe(false);
+    expect(isEligible({ ...open, levelIds: ['L1'] }, none)).toBe(false);
+  });
 });
 
 describe('weights', () => {
@@ -134,6 +140,7 @@ describe('windows', () => {
   it('keeps a window inside the version window', () => {
     const v = { effectiveFrom: '2027-01-01', effectiveTo: '2027-12-31' };
     expect(insideVersionWindow(w('2027-02-01', '2027-06-30'), v)).toBe(true);
+    expect(insideVersionWindow(w('2027-01-01', '2027-12-31'), v)).toBe(true);
     expect(insideVersionWindow(w('2026-12-31', '2027-06-30'), v)).toBe(false);
     expect(insideVersionWindow(w('2027-02-01', null), v)).toBe(false);
     expect(insideVersionWindow(w('2027-02-01', '2028-01-01'), v)).toBe(false);
