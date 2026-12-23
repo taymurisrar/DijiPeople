@@ -1282,6 +1282,15 @@
       "classifiedBy": "DP-MASTER WP-31.S1"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "A scorecard is ended or cancelled, never deleted, and an assignment is never edited in place: a change starts a new dated window so a period already lived stays explainable (WP-31.S2)."
+      },
+      "classifiedBy": "DP-MASTER WP-31.S2"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/skill-requirements.controller.ts",
       "type": "action",
       "requires": [],

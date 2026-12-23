@@ -175,7 +175,7 @@ export class KpiDefinitionsService {
     private readonly entitlements: TenantEntitlementService,
   ) {}
 
-  private costLevel(user: AuthenticatedUser, privilege: SecurityPrivilege) {
+  costLevel(user: AuthenticatedUser, privilege: SecurityPrivilege) {
     return resolveEffectiveAccessLevel(
       user,
       ENTITY_KEYS.PROJECT_COSTS,
@@ -184,7 +184,7 @@ export class KpiDefinitionsService {
   }
 
   /** Whether this caller may be SHOWN financial definitions. */
-  private async mayShowFinancial(user: AuthenticatedUser) {
+  async mayShowFinancial(user: AuthenticatedUser) {
     return (
       this.costLevel(user, SecurityPrivilege.READ) !==
         SecurityAccessLevel.NONE &&
@@ -195,7 +195,7 @@ export class KpiDefinitionsService {
   }
 
   /** Authoring a financial measure: the project-costs privilege and the entitlement. */
-  private async assertMayManageFinancial(user: AuthenticatedUser) {
+  async assertMayManageFinancial(user: AuthenticatedUser) {
     if (
       this.costLevel(user, SecurityPrivilege.MANAGE) ===
       SecurityAccessLevel.NONE

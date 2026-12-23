@@ -2464,6 +2464,9 @@ model Tenant {
   roleCompetencyProfiles                 RoleCompetencyProfile[]
   kpiDefinitions                         KpiDefinition[]
   kpiDefinitionVersions                  KpiDefinitionVersion[]
+  kpiEligibilityRules                    KpiEligibilityRule[]
+  kpiAssignments                         KpiAssignment[]
+  kpiTargets                             KpiTarget[]
   developmentPlans                       DevelopmentPlan[]
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
@@ -5211,6 +5214,7 @@ model UserInvitation {
 model Employee {
   id                             String                          @id @default(uuid())
   laborRates                     LaborRate[]
+  kpiAssignments                 KpiAssignment[]
   tenantId                       String
   employeeCode                   String
   recordType                     EmployeeRecordType              @default(INTERNAL_EMPLOYEE)
@@ -19312,6 +19316,8 @@ model KpiDefinition {
   updatedAt   DateTime               @updatedAt
   tenant      Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   versions    KpiDefinitionVersion[]
+  eligibility KpiEligibilityRule?
+  assignments KpiAssignment[]
 
   @@unique([tenantId, key])
   @@index([tenantId])
@@ -19352,9 +19358,74 @@ model KpiDefinitionVersion {
   updatedAt     DateTime         @updatedAt
   tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   definition    KpiDefinition    @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  assignments   KpiAssignment[]
 
   @@unique([definitionId, version])
   @@index([tenantId])
   @@index([tenantId, definitionId])
   @@index([tenantId, status])
+}
+
+/// WP-31.S2: who a KPI may be assigned to. Empty on every dimension means everyone; otherwise the
+/// dimensions are alternatives, as for a training audience. Replaced as a whole, audited each time.
+model KpiEligibilityRule {
+  id             String        @id @default(uuid())
+  tenantId       String
+  definitionId   String        @unique
+  levelIds       String[]
+  teamIds        String[]
+  workProfileIds String[]
+  updatedById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  definition     KpiDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+/// WP-31.S2: one KPI on one employee's scorecard for a dated window. It pins the PUBLISHED version
+/// that was current when it was made and is never edited afterwards: a change ends it the day
+/// before and starts a new row, so a past period stays explainable. Cancelled, never deleted.
+model KpiAssignment {
+  id                  String               @id @default(uuid())
+  tenantId            String
+  employeeId          String
+  definitionId        String
+  definitionVersionId String
+  /// Percent of the scorecard; the weights of the rows sharing a window sum to 100.
+  weight              Decimal              @db.Decimal(5, 2)
+  effectiveFrom       DateTime             @db.Date
+  /// Null is open-ended.
+  effectiveTo         DateTime?            @db.Date
+  cancelledAt         DateTime?
+  createdById         String?
+  updatedById         String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee            Employee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  definition          KpiDefinition        @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  version             KpiDefinitionVersion @relation(fields: [definitionVersionId], references: [id], onDelete: Restrict)
+  target              KpiTarget?
+
+  @@index([employeeId, definitionId, effectiveFrom])
+  @@index([tenantId, employeeId, effectiveFrom])
+  @@index([tenantId, definitionId])
+}
+
+/// WP-31.S2: the bands of one assignment. Threshold is the least acceptable value, target is
+/// the goal, stretch is exceptional; their order follows the KPI's direction.
+model KpiTarget {
+  id             String        @id @default(uuid())
+  tenantId       String
+  assignmentId   String        @unique
+  thresholdValue Decimal?      @db.Decimal(18, 4)
+  targetValue    Decimal       @db.Decimal(18, 4)
+  stretchValue   Decimal?      @db.Decimal(18, 4)
+  createdAt      DateTime      @default(now())
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignment     KpiAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }
