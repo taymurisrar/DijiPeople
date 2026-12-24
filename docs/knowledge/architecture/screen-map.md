@@ -14,13 +14,13 @@ A screen marked **bespoke** is a hand-written page whose API calls and underlyin
 
 **`apiPath` is called by the server, not the browser.** Loading `/leaves` on that tenant issued no client-side request to `/api/leave-requests`; the list arrives already rendered, and the only client calls were notifications and settings. Runtime list and record screens fetch through `apps/web/lib/server-api.ts` in a server component. Watching the browser network log to discover which endpoint a screen uses will therefore find nothing, and concluding the screen calls no API would be wrong.
 
-**370 screens** across 3 applications · 11 runtime modules declare an API path and entity
+**424 screens** across 3 applications · 11 runtime modules declare an API path and entity
 
 Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[known-gaps]]
 
 ## Tenant product — `apps/web` (port 3001)
 
-262 screens, 35 runtime-driven.
+316 screens, 36 runtime-driven.
 
 | Route | Source | API | Entity |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/access-denied` | `apps/web/app/(authenticated)/access-denied/page.tsx` | _bespoke_ | — |
 | `/activate` | `apps/web/app/(public)/activate/page.tsx` | _bespoke_ | — |
 | `/activate-account` | `apps/web/app/activate-account/page.tsx` | _bespoke_ | — |
+| `/announcements` | `apps/web/app/(authenticated)/announcements/page.tsx` | _bespoke_ | — |
 | `/approvals` | `apps/web/app/(authenticated)/approvals/page.tsx` | `/api/approvals` | `approval` |
 | `/approvals/[approvalId]` | `apps/web/app/(authenticated)/approvals/[approvalId]/page.tsx` | `/api/approvals` | `approval` |
 | `/attendance` | `apps/web/app/(authenticated)/attendance/page.tsx` | `/api/attendance` | `attendanceEntry` |
@@ -74,6 +75,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/hr/dashboard` | `apps/web/app/(authenticated)/hr/dashboard/page.tsx` | _bespoke_ | — |
 | `/inbox` | `apps/web/app/(authenticated)/inbox/page.tsx` | _bespoke_ | — |
 | `/inbox/[notificationId]` | `apps/web/app/(authenticated)/inbox/[notificationId]/page.tsx` | _bespoke_ | — |
+| `/knowledge` | `apps/web/app/(authenticated)/knowledge/page.tsx` | _bespoke_ | — |
 | `/leaves` | `apps/web/app/(authenticated)/leaves/page.tsx` | `/api/leave-requests` | `leaveRequest` |
 | `/leaves/[id]` | `apps/web/app/(authenticated)/leaves/[id]/page.tsx` | `/api/leave-requests` | `leaveRequest` |
 | `/leaves/approvals` | `apps/web/app/(authenticated)/leaves/approvals/page.tsx` | `/api/leave-requests` | `leaveRequest` |
@@ -139,11 +141,13 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/payroll/runs/[runId]` | `apps/web/app/(authenticated)/payroll/runs/[runId]/page.tsx` | _bespoke_ | — |
 | `/payroll/runs/[runId]/preview` | `apps/web/app/(authenticated)/payroll/runs/[runId]/preview/page.tsx` | _bespoke_ | — |
 | `/payroll/runs/new` | `apps/web/app/(authenticated)/payroll/runs/new/page.tsx` | _bespoke_ | — |
+| `/policy-acknowledgements` | `apps/web/app/(authenticated)/policy-acknowledgements/page.tsx` | _bespoke_ | — |
 | `/profile` | `apps/web/app/(authenticated)/profile/page.tsx` | _bespoke_ | — |
 | `/projects` | `apps/web/app/(authenticated)/projects/page.tsx` | `/api/projects` | `project` |
 | `/projects/[projectId]` | `apps/web/app/(authenticated)/projects/[projectId]/page.tsx` | `/api/projects` | `project` |
 | `/projects/[projectId]/edit` | `apps/web/app/(authenticated)/projects/[projectId]/edit/page.tsx` | `/api/projects` | `project` |
 | `/projects/new` | `apps/web/app/(authenticated)/projects/new/page.tsx` | `/api/projects` | `project` |
+| `/projects/templates` | `apps/web/app/(authenticated)/projects/templates/page.tsx` | `/api/projects` | `project` |
 | `/recruitment` | `apps/web/app/(authenticated)/recruitment/page.tsx` | _bespoke_ | — |
 | `/recruitment/applications` | `apps/web/app/(authenticated)/recruitment/applications/page.tsx` | _bespoke_ | — |
 | `/recruitment/applications/[applicationId]` | `apps/web/app/(authenticated)/recruitment/applications/[applicationId]/page.tsx` | _bespoke_ | — |
@@ -158,6 +162,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/recruitment/jobs/[jobId]/edit` | `apps/web/app/(authenticated)/recruitment/jobs/[jobId]/edit/page.tsx` | _bespoke_ | — |
 | `/recruitment/jobs/new` | `apps/web/app/(authenticated)/recruitment/jobs/new/page.tsx` | _bespoke_ | — |
 | `/recruitment/pipelines` | `apps/web/app/(authenticated)/recruitment/pipelines/page.tsx` | _bespoke_ | — |
+| `/recruitment/requisitions` | `apps/web/app/(authenticated)/recruitment/requisitions/page.tsx` | _bespoke_ | — |
 | `/recruitment/talent-pool` | `apps/web/app/(authenticated)/recruitment/talent-pool/page.tsx` | _bespoke_ | — |
 | `/reports` | `apps/web/app/(authenticated)/reports/page.tsx` | _bespoke_ | — |
 | `/reports/analytics/[surface]` | `apps/web/app/(authenticated)/reports/analytics/[surface]/page.tsx` | _bespoke_ | — |
@@ -166,6 +171,8 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/reports/my-reports` | `apps/web/app/(authenticated)/reports/my-reports/page.tsx` | _bespoke_ | — |
 | `/reports/scheduled` | `apps/web/app/(authenticated)/reports/scheduled/page.tsx` | _bespoke_ | — |
 | `/reset-password` | `apps/web/app/(public)/reset-password/page.tsx` | _bespoke_ | — |
+| `/service-cases` | `apps/web/app/(authenticated)/service-cases/page.tsx` | _bespoke_ | — |
+| `/service-catalog` | `apps/web/app/(authenticated)/service-catalog/page.tsx` | _bespoke_ | — |
 | `/settings` | `apps/web/app/(authenticated)/settings/page.tsx` | _bespoke_ | — |
 | `/settings/[category]` | `apps/web/app/(authenticated)/settings/[category]/page.tsx` | _bespoke_ | — |
 | `/settings/[category]/[settingGroup]` | `apps/web/app/(authenticated)/settings/[category]/[settingGroup]/page.tsx` | _bespoke_ | — |
@@ -207,10 +214,12 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/customization/tables/[tableKey]/forms/[formId]/designer` | `apps/web/app/(authenticated)/settings/customization/tables/[tableKey]/forms/[formId]/designer/page.tsx` | _bespoke_ | — |
 | `/settings/customization/tables/[tableKey]/views` | `apps/web/app/(authenticated)/settings/customization/tables/[tableKey]/views/page.tsx` | _bespoke_ | — |
 | `/settings/customization/tables/[tableKey]/views/[viewId]/designer` | `apps/web/app/(authenticated)/settings/customization/tables/[tableKey]/views/[viewId]/designer/page.tsx` | _bespoke_ | — |
+| `/settings/daily-updates` | `apps/web/app/(authenticated)/settings/daily-updates/page.tsx` | _bespoke_ | — |
 | `/settings/data-management` | `apps/web/app/(authenticated)/settings/data-management/page.tsx` | _bespoke_ | — |
 | `/settings/desktop-agent` | `apps/web/app/(authenticated)/settings/desktop-agent/page.tsx` | _bespoke_ | — |
 | `/settings/features` | `apps/web/app/(authenticated)/settings/features/page.tsx` | _bespoke_ | — |
 | `/settings/holiday-calendars/manage` | `apps/web/app/(authenticated)/settings/holiday-calendars/manage/page.tsx` | _bespoke_ | — |
+| `/settings/industry-setup` | `apps/web/app/(authenticated)/settings/industry-setup/page.tsx` | _bespoke_ | — |
 | `/settings/integrations/attendance` | `apps/web/app/(authenticated)/settings/integrations/attendance/page.tsx` | _bespoke_ | — |
 | `/settings/integrations/attendance/devices` | `apps/web/app/(authenticated)/settings/integrations/attendance/devices/page.tsx` | _bespoke_ | — |
 | `/settings/integrations/attendance/devices/[id]` | `apps/web/app/(authenticated)/settings/integrations/attendance/devices/[id]/page.tsx` | _bespoke_ | — |
@@ -236,6 +245,7 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/notifications/templates` | `apps/web/app/(authenticated)/settings/notifications/templates/page.tsx` | _bespoke_ | — |
 | `/settings/notifications/templates/[id]` | `apps/web/app/(authenticated)/settings/notifications/templates/[id]/page.tsx` | _bespoke_ | — |
 | `/settings/notifications/templates/new` | `apps/web/app/(authenticated)/settings/notifications/templates/new/page.tsx` | _bespoke_ | — |
+| `/settings/operations-alerts` | `apps/web/app/(authenticated)/settings/operations-alerts/page.tsx` | _bespoke_ | — |
 | `/settings/organization` | `apps/web/app/(authenticated)/settings/organization/page.tsx` | _bespoke_ | — |
 | `/settings/overtime-policies` | `apps/web/app/(authenticated)/settings/overtime-policies/page.tsx` | _bespoke_ | — |
 | `/settings/pay-components` | `apps/web/app/(authenticated)/settings/pay-components/page.tsx` | _bespoke_ | — |
@@ -273,13 +283,57 @@ Related: [[domain-map]] · [[data-model-overview]] · [[discovery-status]] · [[
 | `/settings/tax-rules` | `apps/web/app/(authenticated)/settings/tax-rules/page.tsx` | _bespoke_ | — |
 | `/settings/time-payroll-policies` | `apps/web/app/(authenticated)/settings/time-payroll-policies/page.tsx` | _bespoke_ | — |
 | `/settings/travel-allowance-policies` | `apps/web/app/(authenticated)/settings/travel-allowance-policies/page.tsx` | _bespoke_ | — |
+| `/settings/work-profiles` | `apps/web/app/(authenticated)/settings/work-profiles/page.tsx` | _bespoke_ | — |
 | `/settings/work-sites` | `apps/web/app/(authenticated)/settings/work-sites/page.tsx` | _bespoke_ | — |
+| `/surveys` | `apps/web/app/(authenticated)/surveys/page.tsx` | _bespoke_ | — |
 | `/t/[tenantSlug]/login` | `apps/web/app/t/[tenantSlug]/login/page.tsx` | _bespoke_ | — |
 | `/timesheets` | `apps/web/app/(authenticated)/timesheets/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/[timesheetId]` | `apps/web/app/(authenticated)/timesheets/[timesheetId]/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/[timesheetId]/edit` | `apps/web/app/(authenticated)/timesheets/[timesheetId]/edit/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/approvals` | `apps/web/app/(authenticated)/timesheets/approvals/page.tsx` | `/api/timesheets` | `timesheet` |
 | `/timesheets/new` | `apps/web/app/(authenticated)/timesheets/new/page.tsx` | `/api/timesheets` | `timesheet` |
+| `/work` | `apps/web/app/(authenticated)/work/page.tsx` | _bespoke_ | — |
+| `/work/access` | `apps/web/app/(authenticated)/work/access/page.tsx` | _bespoke_ | — |
+| `/work/access/catalogue` | `apps/web/app/(authenticated)/work/access/catalogue/page.tsx` | _bespoke_ | — |
+| `/work/access/credentials` | `apps/web/app/(authenticated)/work/access/credentials/page.tsx` | _bespoke_ | — |
+| `/work/asset-reports` | `apps/web/app/(authenticated)/work/asset-reports/page.tsx` | _bespoke_ | — |
+| `/work/asset-schedules` | `apps/web/app/(authenticated)/work/asset-schedules/page.tsx` | _bespoke_ | — |
+| `/work/assets` | `apps/web/app/(authenticated)/work/assets/page.tsx` | _bespoke_ | — |
+| `/work/blockers` | `apps/web/app/(authenticated)/work/blockers/page.tsx` | _bespoke_ | — |
+| `/work/certifications` | `apps/web/app/(authenticated)/work/certifications/page.tsx` | _bespoke_ | — |
+| `/work/clearance` | `apps/web/app/(authenticated)/work/clearance/page.tsx` | _bespoke_ | — |
+| `/work/competencies` | `apps/web/app/(authenticated)/work/competencies/page.tsx` | _bespoke_ | — |
+| `/work/contributions` | `apps/web/app/(authenticated)/work/contributions/page.tsx` | _bespoke_ | — |
+| `/work/contributions/review` | `apps/web/app/(authenticated)/work/contributions/review/page.tsx` | _bespoke_ | — |
+| `/work/daily-update` | `apps/web/app/(authenticated)/work/daily-update/page.tsx` | _bespoke_ | — |
+| `/work/daily-updates` | `apps/web/app/(authenticated)/work/daily-updates/page.tsx` | _bespoke_ | — |
+| `/work/decisions` | `apps/web/app/(authenticated)/work/decisions/page.tsx` | _bespoke_ | — |
+| `/work/development` | `apps/web/app/(authenticated)/work/development/page.tsx` | _bespoke_ | — |
+| `/work/digests` | `apps/web/app/(authenticated)/work/digests/page.tsx` | _bespoke_ | — |
+| `/work/downtime` | `apps/web/app/(authenticated)/work/downtime/page.tsx` | _bespoke_ | — |
+| `/work/duties` | `apps/web/app/(authenticated)/work/duties/page.tsx` | _bespoke_ | — |
+| `/work/incidents` | `apps/web/app/(authenticated)/work/incidents/page.tsx` | _bespoke_ | — |
+| `/work/kpi-assignments` | `apps/web/app/(authenticated)/work/kpi-assignments/page.tsx` | _bespoke_ | — |
+| `/work/kpi-measurement` | `apps/web/app/(authenticated)/work/kpi-measurement/page.tsx` | _bespoke_ | — |
+| `/work/kpis` | `apps/web/app/(authenticated)/work/kpis/page.tsx` | _bespoke_ | — |
+| `/work/labor-cost` | `apps/web/app/(authenticated)/work/labor-cost/page.tsx` | _bespoke_ | — |
+| `/work/meetings` | `apps/web/app/(authenticated)/work/meetings/page.tsx` | _bespoke_ | — |
+| `/work/my-assets` | `apps/web/app/(authenticated)/work/my-assets/page.tsx` | _bespoke_ | — |
+| `/work/operations` | `apps/web/app/(authenticated)/work/operations/page.tsx` | _bespoke_ | — |
+| `/work/overview` | `apps/web/app/(authenticated)/work/overview/page.tsx` | _bespoke_ | — |
+| `/work/planning` | `apps/web/app/(authenticated)/work/planning/page.tsx` | _bespoke_ | — |
+| `/work/qualifications` | `apps/web/app/(authenticated)/work/qualifications/page.tsx` | _bespoke_ | — |
+| `/work/quality` | `apps/web/app/(authenticated)/work/quality/page.tsx` | _bespoke_ | — |
+| `/work/queues` | `apps/web/app/(authenticated)/work/queues/page.tsx` | _bespoke_ | — |
+| `/work/retainers` | `apps/web/app/(authenticated)/work/retainers/page.tsx` | _bespoke_ | — |
+| `/work/roster` | `apps/web/app/(authenticated)/work/roster/page.tsx` | _bespoke_ | — |
+| `/work/skills` | `apps/web/app/(authenticated)/work/skills/page.tsx` | _bespoke_ | — |
+| `/work/skills/catalogue` | `apps/web/app/(authenticated)/work/skills/catalogue/page.tsx` | _bespoke_ | — |
+| `/work/skills/matrix` | `apps/web/app/(authenticated)/work/skills/matrix/page.tsx` | _bespoke_ | — |
+| `/work/training` | `apps/web/app/(authenticated)/work/training/page.tsx` | _bespoke_ | — |
+| `/work/training/[id]` | `apps/web/app/(authenticated)/work/training/[id]/page.tsx` | _bespoke_ | — |
+| `/work/training/assignments` | `apps/web/app/(authenticated)/work/training/assignments/page.tsx` | _bespoke_ | — |
+| `/work/utilization` | `apps/web/app/(authenticated)/work/utilization/page.tsx` | _bespoke_ | — |
 | `/workspace/choose` | `apps/web/app/workspace/choose/page.tsx` | _bespoke_ | — |
 | `/workspace/not-found` | `apps/web/app/workspace/not-found/page.tsx` | _bespoke_ | — |
 | `/workspace/preparing` | `apps/web/app/workspace/preparing/page.tsx` | _bespoke_ | — |

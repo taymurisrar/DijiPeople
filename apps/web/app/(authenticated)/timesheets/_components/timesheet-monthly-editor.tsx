@@ -1,17 +1,36 @@
 "use client";
 
+import {
+  formatCalendarDate,
+  formatDateTime,
+  formatTime,
+} from "@/lib/formatting-context";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { SideToast } from "@/app/components/notifications";
 import { PermissionGate } from "../../_components/permission-gate";
 import { useDialogBehavior } from "@/app/components/ui/dialog";
+import { SelectField, TextField } from "@/app/components/ui/form-control";
+import {
+  FREE_TEXT_TASK,
+  TASK_ID_MAX_LENGTH,
+  applyPickerChoice,
+  isWorkItemLinkError,
+  pickerItems,
+  pickerValue,
+  taskDisplay,
+  taskIdForPayload,
+  taskMode,
+  type LinkableWorkItem,
+} from "../_lib/work-item-link";
 import type {
   TimesheetDay,
   TimesheetRecord,
   TimesheetWeek,
   TimesheetWeekEntry,
 } from "../types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type ProjectOption = {
   readonly id: string;
@@ -26,6 +45,8 @@ type DraftEntry = Omit<TimesheetWeekEntry, "id" | "hours"> & {
   clientId: string;
   id?: string;
   hours: string;
+  /** The person chose "other task": the task is free text, not a work item. */
+  freeTask?: boolean;
 };
 type DraftDay = Omit<TimesheetDay, "entries"> & { entries: DraftEntry[] };
 type DraftWeek = Omit<TimesheetWeek, "days"> & { days: DraftDay[] };
@@ -38,17 +59,24 @@ type TimesheetNotification = {
 export function TimesheetMONTHLYEditor({
   projectOptions = [],
   workLocationOptions = [],
+  workItems = [],
   timesheet,
 }: {
   projectOptions?: readonly ProjectOption[];
   workLocationOptions?: readonly LookupOption[];
+  /** The person's own work items, for linking an entry; empty when none or not entitled. */
+  workItems?: readonly LinkableWorkItem[];
   settings?: Record<string, unknown>;
   timesheet: TimesheetRecord;
 }) {
+  const formattingContext = useFormattingContext();
   const router = useRouter();
   const [weeks, setWeeks] = useState<DraftWeek[]>(() => draftWeeks(timesheet));
   const [busyWeekId, setBusyWeekId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A refusal of a work-item link belongs next to the linked entries, not in the
+  // generic "action not completed" dialog.
+  const [workItemError, setWorkItemError] = useState<string | null>(null);
   const [notification, setNotification] =
     useState<TimesheetNotification | null>(null);
   const [correctionOpen, setCorrectionOpen] = useState(false);
@@ -178,7 +206,7 @@ export function TimesheetMONTHLYEditor({
   }
 
   async function saveWeek(week: DraftWeek) {
-    const clientError = validateWeek(week);
+    const clientError = validateWeek(week, formattingContext);
     if (clientError) {
       setError(clientError);
       return null;
@@ -203,6 +231,7 @@ export function TimesheetMONTHLYEditor({
                 entry.projectAssignmentId ??
                 null,
               workLocationId: entry.workLocationId || null,
+              taskId: taskIdForPayload(entry.taskId),
               hours: entry.hours,
               notes: entry.notes || null,
             })),
@@ -340,6 +369,7 @@ export function TimesheetMONTHLYEditor({
   ) {
     setBusyWeekId(weekId);
     setError(null);
+    setWorkItemError(null);
     setNotification(null);
     try {
       const response = await fetch(
@@ -356,8 +386,14 @@ export function TimesheetMONTHLYEditor({
       const data = (await response.json()) as TimesheetRecord & {
         message?: string | string[];
         warnings?: string[];
+        errorCode?: string;
+        code?: string;
       };
-      if (!response.ok) throw new Error(readMessage(data.message));
+      if (!response.ok) {
+        throw Object.assign(new Error(readMessage(data.message)), {
+          code: data.errorCode ?? data.code,
+        });
+      }
       if (Array.isArray(data.weeks)) setWeeks(draftWeeks(data));
       if (successMessage) {
         setNotification({ title: successMessage, variant: "success" });
@@ -365,11 +401,18 @@ export function TimesheetMONTHLYEditor({
       router.refresh();
       return data;
     } catch (caught) {
-      setError(
+      const message =
         caught instanceof Error
           ? caught.message
-          : "The timesheet action failed.",
+          : "The timesheet action failed.";
+      const code = (caught as { code?: unknown }).code;
+      const linked = weeks.some((week) =>
+        week.days.some((day) =>
+          day.entries.some((entry) => taskMode(entry, workItems) === "item"),
+        ),
       );
+      if (isWorkItemLinkError(code, message) && linked) setWorkItemError(message);
+      else setError(message);
       return null;
     } finally {
       setBusyWeekId(null);
@@ -538,8 +581,8 @@ export function TimesheetMONTHLYEditor({
               >
                 {lateOverrideWeeks.map((week) => (
                   <option key={week.id} value={week.id}>
-                    Week {week.weekNumber} · {shortDate(week.startDate)}–
-                    {shortDate(week.endDate)}
+                    Week {week.weekNumber} · {shortDate(week.startDate, formattingContext)}–
+                    {shortDate(week.endDate, formattingContext)}
                   </option>
                 ))}
               </select>
@@ -640,7 +683,7 @@ export function TimesheetMONTHLYEditor({
             </p>
             <h3 className="mt-1 text-xl font-semibold text-foreground">
               {timesheet.employee.fullName} ·{" "}
-              {monthLabel(timesheet.month, timesheet.year)}
+              {monthLabel(timesheet.month, timesheet.year, formattingContext)}
             </h3>
             <p className="mt-1 text-sm text-muted">
               Work schedule, holidays, approved leave, attendance variance,
@@ -702,14 +745,14 @@ export function TimesheetMONTHLYEditor({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold text-foreground">
-                    Week {week.weekNumber} · {shortDate(week.startDate)}–
-                    {shortDate(week.endDate)}
+                    Week {week.weekNumber} · {shortDate(week.startDate, formattingContext)}–
+                    {shortDate(week.endDate, formattingContext)}
                   </p>
                   <p className="mt-1 text-xs text-muted">
                     {week.enteredHours.toFixed(2)} /{" "}
                     {week.requiredHours.toFixed(2)} h · due{" "}
                     {week.submissionDeadline
-                      ? new Date(week.submissionDeadline).toLocaleString()
+                      ? formatDateTime(week.submissionDeadline, formattingContext)
                       : "not configured"}
                   </p>
                 </div>
@@ -733,6 +776,8 @@ export function TimesheetMONTHLYEditor({
                     }
                     projects={projectOptions}
                     attendanceEnabled={attendanceEnabled}
+                    workItemError={workItemError}
+                    workItems={workItems}
                     workLocations={workLocationOptions}
                   />
                 ))}
@@ -1025,6 +1070,8 @@ function DayEditor({
   onChange,
   onRemove,
   projects,
+  workItemError,
+  workItems,
   workLocations,
 }: {
   attendanceEnabled: boolean;
@@ -1034,8 +1081,11 @@ function DayEditor({
   onChange: (clientId: string, patch: Partial<DraftEntry>) => void;
   onRemove: (clientId: string) => void;
   projects: readonly ProjectOption[];
+  workItemError: string | null;
+  workItems: readonly LinkableWorkItem[];
   workLocations: readonly LookupOption[];
 }) {
+  const formattingContext = useFormattingContext();
   return (
     <article
       className={`rounded-2xl border p-3 ${day.completionStatus === "EXCEPTION" ? "border-rose-300 bg-rose-50/40" : "border-border bg-white/70"}`}
@@ -1043,7 +1093,7 @@ function DayEditor({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-44">
           <p className="text-sm font-semibold text-foreground">
-            {day.dayOfWeek.slice(0, 3)} · {shortDate(day.date)}
+            {day.dayOfWeek.slice(0, 3)} · {shortDate(day.date, formattingContext)}
           </p>
           <p className="mt-1 text-xs text-muted">
             {friendly(day.dayType)}
@@ -1071,10 +1121,10 @@ function DayEditor({
             Work mode: <strong>{friendly(day.attendanceMode ?? "OFFICE")}</strong>
           </span>
           <span>
-            Check-in: <strong>{attendanceTime(day.attendanceCheckIn)}</strong>
+            Check-in: <strong>{attendanceTime(day.attendanceCheckIn, formattingContext)}</strong>
           </span>
           <span>
-            Check-out: <strong>{attendanceTime(day.attendanceCheckOut)}</strong>
+            Check-out: <strong>{attendanceTime(day.attendanceCheckOut, formattingContext)}</strong>
           </span>
           <span>Status: {friendly(day.attendanceStatus ?? "PRESENT")}</span>
         </div>
@@ -1185,6 +1235,41 @@ function DayEditor({
                 </button>
               ) : null}
             </div>
+            {editable ? (
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <SelectField
+                  error={
+                    taskMode(entry, workItems) === "item"
+                      ? (workItemError ?? undefined)
+                      : undefined
+                  }
+                  label="Work item"
+                  onChange={(choice) => onChange(entry.clientId, applyPickerChoice(choice))}
+                  options={[
+                    { value: "", label: "No work item" },
+                    ...pickerItems(workItems, entry.taskId?.trim()).map(
+                      (item) => ({ value: item.id, label: item.title }),
+                    ),
+                    { value: FREE_TEXT_TASK, label: "Other task" },
+                  ]}
+                  value={pickerValue(entry, workItems)}
+                />
+                {taskMode(entry, workItems) === "text" ? (
+                  <TextField
+                    label="Task"
+                    maxLength={TASK_ID_MAX_LENGTH}
+                    onChange={(text) =>
+                      onChange(entry.clientId, { taskId: text, freeTask: true })
+                    }
+                    value={entry.taskId ?? ""}
+                  />
+                ) : null}
+              </div>
+            ) : entry.taskId ? (
+              <p className="mt-2 text-xs text-foreground">
+                {`Work item: ${taskDisplay(entry.taskId, workItems)}`}
+              </p>
+            ) : null}
             <p className="mt-1 text-[11px] text-muted">
               Source: {friendly(entry.source)}
             </p>
@@ -1256,12 +1341,15 @@ function ApprovalProgress({ tracker }: { tracker: ApprovalTracker | null }) {
   );
 }
 
-function validateWeek(week: DraftWeek) {
+function validateWeek(
+  week: DraftWeek,
+  context: ReturnType<typeof useFormattingContext>,
+) {
   for (const day of week.days) {
     let total = 0;
     for (const entry of day.entries) {
       if (!entry.projectId)
-        return `${shortDate(day.date)}: select a project for every entry.`;
+        return `${shortDate(day.date, context)}: select a project for every entry.`;
       const hours = Number(entry.hours);
       if (
         !Number.isFinite(hours) ||
@@ -1269,10 +1357,10 @@ function validateWeek(week: DraftWeek) {
         hours > 24 ||
         Math.round(hours * 60) % 15 !== 0
       )
-        return `${shortDate(day.date)}: hours must be 0.25–24 in 15-minute increments.`;
+        return `${shortDate(day.date, context)}: hours must be 0.25–24 in 15-minute increments.`;
       total += hours;
     }
-    if (total > 24) return `${shortDate(day.date)} exceeds 24 hours.`;
+    if (total > 24) return `${shortDate(day.date, context)} exceeds 24 hours.`;
   }
   return null;
 }
@@ -1317,24 +1405,32 @@ function clientId() {
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random()}`;
 }
-function shortDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+function shortDate(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatCalendarDate(value, "short-day", context);
 }
-function attendanceTime(value?: string | null) {
+function attendanceTime(
+  value: string | null | undefined,
+  context: ReturnType<typeof useFormattingContext>,
+) {
   if (!value) return "Not recorded";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Not recorded"
-    : date.toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+    : formatTime(date, context);
 }
-function monthLabel(month: number, year: number) {
-  return `${new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, { month: "long" })} ${year}`;
+function monthLabel(
+  month: number,
+  year: number,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatCalendarDate(
+    new Date(Date.UTC(year, month - 1, 1)),
+    "month-year",
+    context,
+  );
 }
 function friendly(value: string) {
   return value

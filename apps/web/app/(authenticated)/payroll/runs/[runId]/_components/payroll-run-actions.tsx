@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { tenantToday } from "@/app/components/filters/period";
 import { Button } from "@/app/components/ui/button";
 import { useGovernedInput } from "@/app/components/feedback/use-governed-input";
 
@@ -46,6 +48,7 @@ export function PayrollRunActions({
 }) {
   const { requestValue, governedInputDialog } = useGovernedInput();
   const router = useRouter();
+  const formattingContext = useFormattingContext();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const hasPaymentBlocker =
@@ -287,7 +290,7 @@ export function PayrollRunActions({
       label: "Reversal date",
       confirmLabel: "Reverse journal",
       kind: "date",
-      initialValue: new Date().toISOString().slice(0, 10),
+      initialValue: tenantToday({ timezone: formattingContext?.timezone }),
     });
     if (reversalDate === null) return;
     setBusy(true);

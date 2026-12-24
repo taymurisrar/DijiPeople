@@ -145,13 +145,24 @@ describe('NotificationsService.emit in-app preference gate (ITEM-0180)', () => {
     const createTrackedNotification = jest.fn(async () => ({ id: 'n-1' }));
     const handleEvent = jest.fn(async () => undefined);
     const findPreference = jest.fn(async () => preference);
+    const kick = jest.fn();
+    const enqueue = jest.fn(async () => ({
+      outboxEventId: 'o-1',
+      deduplicated: false,
+    }));
+    let mode: 'inline' | 'durable' = 'inline';
 
     const service = Object.create(
       NotificationsService.prototype,
     ) as NotificationsService;
     Object.assign(service, {
       logger: { warn: jest.fn(), log: jest.fn(), error: jest.fn() },
-      workflowRuntime: { handleEvent },
+      workflowDispatch: {
+        dispatch: handleEvent,
+        kick,
+        mode: () => mode,
+        enqueue,
+      },
       notificationsRepository: {
         listEnabledRules: jest.fn(async () => [RULE]),
         findPreference,
@@ -167,7 +178,17 @@ describe('NotificationsService.emit in-app preference gate (ITEM-0180)', () => {
       resolveTargetUrl: () => '/leaves/leave-1',
     });
 
-    return { service, createTrackedNotification, handleEvent, findPreference };
+    return {
+      service,
+      createTrackedNotification,
+      handleEvent,
+      findPreference,
+      kick,
+      enqueue,
+      setMode: (next: 'inline' | 'durable') => {
+        mode = next;
+      },
+    };
   }
 
   const EMIT_INPUT = {
@@ -202,5 +223,52 @@ describe('NotificationsService.emit in-app preference gate (ITEM-0180)', () => {
 
     expect(result.created).toBe(1);
     expect(harness.createTrackedNotification).toHaveBeenCalledTimes(1);
+  });
+
+  // DP-MASTER WP-03.S6 — the producer-transaction seam.
+  it('does not dispatch workflows a second time when the producer already enqueued them', async () => {
+    const harness = buildEmitService(null);
+
+    await harness.service.emit({ ...EMIT_INPUT, workflowEnqueued: true });
+
+    expect(harness.handleEvent).not.toHaveBeenCalled();
+    expect(harness.kick).toHaveBeenCalledTimes(1);
+  });
+
+  it('dispatches after commit as before when the producer did not enqueue', async () => {
+    const harness = buildEmitService(null);
+
+    await harness.service.emit(EMIT_INPUT);
+
+    expect(harness.handleEvent).toHaveBeenCalledTimes(1);
+    expect(harness.kick).not.toHaveBeenCalled();
+  });
+
+  it('enqueues in the caller transaction only in durable mode and only with a transition id', async () => {
+    const harness = buildEmitService(null);
+    const tx = {} as never;
+    const withId = { ...EMIT_INPUT, transitionId: 'submitted:1' };
+
+    expect(
+      await harness.service.enqueueWorkflowEventInTransaction(tx, withId),
+    ).toBe(false);
+    harness.setMode('durable');
+    expect(
+      await harness.service.enqueueWorkflowEventInTransaction(tx, EMIT_INPUT),
+    ).toBe(false);
+    expect(harness.enqueue).not.toHaveBeenCalled();
+
+    expect(
+      await harness.service.enqueueWorkflowEventInTransaction(tx, withId),
+    ).toBe(true);
+    expect(harness.enqueue).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        tenantId: 'tenant-1',
+        eventCode: 'leave.request.approved.employee',
+        transitionId: 'submitted:1',
+        relatedEntityId: 'leave-1',
+      }),
+    );
   });
 });

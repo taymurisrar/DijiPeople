@@ -114,6 +114,18 @@ export class TaxCalculationService {
       effectiveDate: input.effectiveDate,
     });
 
+    // BUG-4794: tax and employer-contribution lines are created after the run
+    // service converted the other lines, so they are converted here with the
+    // rate that run locked for this employee (1 when the run is single
+    // currency) and the reporting totals are recomputed from persisted lines.
+    const reportingCurrency =
+      runEmployee.reportingCurrencyCode ?? runEmployee.currencyCode;
+    const reportingRate = runEmployee.exchangeRate ?? new Prisma.Decimal(1);
+    const reportingFor = (amount: Prisma.Decimal) => ({
+      reportingAmount: amount.mul(reportingRate).toDecimalPlaces(2),
+      reportingCurrency,
+      exchangeRate: reportingRate,
+    });
     const createdLineItems: Prisma.PayrollRunLineItemCreateManyInput[] = [];
     const snapshots: Prisma.PayrollInputSnapshotCreateManyInput[] = [];
     for (const [ruleIndex, rule] of rules.entries()) {
@@ -190,6 +202,7 @@ export class TaxCalculationService {
           affectsNetPay: true,
           displayOnPayslip: true,
           displayOrder: 950,
+          ...reportingFor(finalEmployeeAmount),
         });
       }
       if (calculated.employerAmount.gt(0)) {
@@ -210,6 +223,7 @@ export class TaxCalculationService {
           affectsNetPay: false,
           displayOnPayslip: true,
           displayOrder: 960,
+          ...reportingFor(calculated.employerAmount),
         });
       }
       snapshots.push({
@@ -317,6 +331,7 @@ export class TaxCalculationService {
     const updated = await this.recomputeRunEmployeeTotals(
       input.tenantId,
       runEmployee.id,
+      reportingRate,
     );
     if (input.actorUserId) {
       await this.auditService.log({
@@ -369,14 +384,31 @@ export class TaxCalculationService {
   private async recomputeRunEmployeeTotals(
     tenantId: string,
     payrollRunEmployeeId: string,
+    reportingRate: Prisma.Decimal,
   ) {
     const lineItems = await this.prisma.payrollRunLineItem.findMany({
       where: { tenantId, payrollRunEmployeeId },
     });
     const totals = calculateTotals(lineItems);
+    const reportingTotals = calculateTotals(
+      lineItems.map((line) => ({
+        ...line,
+        amount:
+          line.reportingAmount ??
+          line.amount.mul(reportingRate).toDecimalPlaces(2),
+      })),
+    );
     return this.prisma.payrollRunEmployee.update({
       where: { id: payrollRunEmployeeId },
-      data: totals,
+      data: {
+        ...totals,
+        grossEarningsReporting: reportingTotals.grossEarnings,
+        totalDeductionsReporting: reportingTotals.totalDeductions,
+        totalTaxesReporting: reportingTotals.totalTaxes,
+        totalReimbursementsReporting: reportingTotals.totalReimbursements,
+        employerContributionsReporting: reportingTotals.employerContributions,
+        netPayReporting: reportingTotals.netPay,
+      },
     });
   }
 }

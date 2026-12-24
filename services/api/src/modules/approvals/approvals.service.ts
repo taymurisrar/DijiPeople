@@ -98,6 +98,67 @@ export class ApprovalsService {
     };
   }
 
+  /**
+   * The approval steps waiting on this caller, newest first, for composed
+   * surfaces (the employee workspace and the unified inbox work feed).
+   *
+   * Deliberately narrower than `list`: only assignments addressed to the
+   * caller's own user id, so it needs no row-scope widening and cannot reveal
+   * an approval the caller is not assigned. `excludeModuleKeys` lets a caller
+   * drop modules the tenant's plan does not offer. Throws the same
+   * `ACCESS_DENIED` as `list` when the caller holds no approvals read privilege.
+   */
+  async listPendingForUser(
+    user: AuthenticatedUser,
+    options: { take: number; excludeModuleKeys?: readonly string[] },
+  ) {
+    this.assertCanReadApprovals(user);
+    const excluded = options.excludeModuleKeys ?? [];
+    const where: Prisma.ApprovalAssignmentWhereInput = {
+      tenantId: user.tenantId,
+      assignedToUserId: user.userId,
+      status: ApprovalAssignmentStatus.PENDING,
+      approvalRequest: {
+        tenantId: user.tenantId,
+        status: ApprovalRequestStatus.PENDING,
+        ...(excluded.length ? { moduleKey: { notIn: [...excluded] } } : {}),
+      },
+    };
+    const [total, rows] = await Promise.all([
+      this.prisma.approvalAssignment.count({ where }),
+      this.prisma.approvalAssignment.findMany({
+        where,
+        orderBy: { assignedAtUtc: 'desc' },
+        take: Math.min(200, Math.max(1, options.take)),
+        select: {
+          id: true,
+          assignedAtUtc: true,
+          approvalRequest: {
+            select: {
+              id: true,
+              title: true,
+              requestNumber: true,
+              moduleKey: true,
+              entityId: true,
+            },
+          },
+        },
+      }),
+    ]);
+    return {
+      total,
+      items: rows.map((row) => ({
+        assignmentId: row.id,
+        approvalId: row.approvalRequest.id,
+        title: row.approvalRequest.title,
+        requestNumber: row.approvalRequest.requestNumber,
+        moduleKey: row.approvalRequest.moduleKey,
+        entityId: row.approvalRequest.entityId,
+        assignedAtUtc: row.assignedAtUtc,
+      })),
+    };
+  }
+
   async detail(user: AuthenticatedUser, id: string) {
     this.assertCanReadApprovals(user);
     const approval = await this.prisma.approvalRequest.findFirst({
@@ -814,6 +875,9 @@ export class ApprovalsService {
        * `ListApprovalsQueryDto` validates it now, and the cast is gone.
        */
       ...(query.status ? { status: query.status } : {}),
+      ...(query.submittedBefore
+        ? { submittedAtUtc: { lt: new Date(query.submittedBefore) } }
+        : {}),
     };
 
     if (query.view === 'pending') {

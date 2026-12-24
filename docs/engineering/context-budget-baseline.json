@@ -1,0 +1,25 @@
+{
+  "measuredOn": "2026-12-23",
+  "alwaysLoaded": {
+    "files": {
+      "CLAUDE.md": 711,
+      "AGENTS.md": 53473
+    },
+    "bytes": 54184,
+    "estimatedTokens": 13546
+  },
+  "selective": {
+    ".agent/agents": {
+      "files": 14,
+      "bytes": 269889
+    },
+    ".agent/context": {
+      "files": 33,
+      "bytes": 518788
+    },
+    ".agent/skills": {
+      "files": 6,
+      "bytes": 29320
+    }
+  }
+}

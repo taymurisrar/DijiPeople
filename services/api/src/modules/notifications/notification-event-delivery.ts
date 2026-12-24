@@ -73,6 +73,10 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   PAYMENT_BATCH_FAILED: DIRECT_IN_APP,
   PAYROLL_PAID: DIRECT_IN_APP,
   JOURNAL_POSTED: DIRECT_IN_APP,
+  // Dispatched straight to the reporting manager by the daily-updates escalation.
+  'work.daily-update.missed': DIRECT_IN_APP,
+  // Dispatched to the subscriber by the work-digests delivery, in the app or by mail.
+  'work.digest.ready': { inApp: { via: 'DIRECT' }, email: true },
   JOURNAL_REVERSED: DIRECT_IN_APP,
 
   'leave.request.submitted.approver': viaRule('leave'),
@@ -89,6 +93,27 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   'employee.document.uploaded.hr': viaRule('employee'),
   'employee.document.expiring.employee': viaRule('employee'),
   'employee.onboarding.task.assigned': viaRule('employee'),
+  'recruitment.application.stage.changed': viaRule('recruitment'),
+  'training.assignment.reminder': viaRule('training'),
+  'certification.expiry.reminder': viaRule('certification'),
+  'announcement.published': viaRule('announcement'),
+  'service.case.submitted': viaRule('serviceCase'),
+  'service.case.updated': viaRule('serviceCase'),
+  'service.case.escalated': viaRule('serviceCase'),
+  'survey.opened': viaRule('survey'),
+  'survey.reminder': viaRule('survey'),
+  'policy.acknowledgement.requested': viaRule('policyAcknowledgement'),
+  'policy.acknowledgement.reminder': viaRule('policyAcknowledgement'),
+  'work.asset.return.requested': viaRule('work'),
+  'clearance.completed': viaRule('work'),
+  'work.asset.warranty.expiring': viaRule('work'),
+  'work.asset.maintenance.due': viaRule('work'),
+  'work.asset.report.filed': viaRule('work'),
+  'access.request.submitted': viaRule('work'),
+  'access.request.approved': viaRule('work'),
+  'access.request.rejected': viaRule('work'),
+  'access.request.provisioned': viaRule('work'),
+  'access.request.revoked': viaRule('work'),
 
   TIMESHEET_APPROVAL_REQUEST: viaRule('timesheet'),
   TIMESHEET_SUBMISSION_REMINDER: viaRule('timesheet'),
@@ -104,6 +129,7 @@ export const NOTIFICATION_EVENT_DELIVERY: Readonly<
   LOAN_APPROVAL_REQUESTED: viaRule('loan'),
   LOAN_APPROVED: viaRule('loan'),
   LOAN_REJECTED: viaRule('loan'),
+  LOAN_SETTLED: viaRule('loan'),
 };
 
 /*
@@ -136,7 +162,9 @@ export const EVENT_MODULES = [
   { key: 'loans', label: 'Loans' },
   { key: 'payroll', label: 'Payroll' },
   { key: 'employees', label: 'Employees' },
+  { key: 'recruitment', label: 'Recruitment' },
   { key: 'onboarding', label: 'Onboarding' },
+  { key: 'work', label: 'Work' },
   { key: 'reports', label: 'Reports' },
   { key: 'support', label: 'Support' },
   { key: 'billing', label: 'Billing' },
@@ -155,12 +183,25 @@ const MODULE_LABEL = new Map<string, string>(
 export function resolveEventModuleKey(code: string): EventModuleKey | null {
   if (code.startsWith('leave.')) return 'leave';
   if (code.startsWith('attendance.')) return 'attendance';
+  if (code.startsWith('recruitment.')) return 'recruitment';
   if (code.startsWith('employee.onboarding.')) return 'onboarding';
   if (code.startsWith('employee.')) return 'employees';
   if (code.startsWith('TIMESHEET_')) return 'timesheets';
   if (code.startsWith('CLAIM_')) return 'claims';
   if (code.startsWith('LOAN_')) return 'loans';
   if (/^(PAYROLL|PAYMENT|PAYSLIP|JOURNAL)_/.test(code)) return 'payroll';
+  if (
+    code.startsWith('work.') ||
+    code.startsWith('training.') ||
+    code.startsWith('certification.') ||
+    code.startsWith('access.request.') ||
+    code.startsWith('clearance.')
+  )
+    return 'work';
+  if (code.startsWith('announcement.')) return 'work';
+  if (code.startsWith('policy.acknowledgement.')) return 'work';
+  if (code.startsWith('survey.')) return 'work';
+  if (code.startsWith('service.case.')) return 'work';
   if (code.startsWith('REPORT_')) return 'reports';
   if (code.startsWith('SUPPORT_')) return 'support';
   if (code.startsWith('BILLING_')) return 'billing';

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate as formatTenantDate } from "@/lib/formatting-context";
 import Link from "next/link";
 import { Edit, FileText, Percent, UsersRound } from "lucide-react";
 import type { ReactNode } from "react";
@@ -14,6 +15,7 @@ import {
   JobOpeningMatchCriteria,
   JobOpeningRecord,
 } from "../types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type JobOpeningWithMatchCriteria = JobOpeningRecord & {
   matchCriteria?: JobOpeningMatchCriteria | null;
@@ -209,6 +211,7 @@ function ApplicationsTable({
   applications: ApplicationRecord[];
   scoringConfigured: boolean;
 }) {
+  const formattingContext = useFormattingContext();
   const columns: DataTableColumn<ApplicationRecord>[] = [
     {
       key: "candidate",
@@ -289,7 +292,7 @@ function ApplicationsTable({
       sortAccessor: (application) => new Date(application.appliedAt).getTime(),
       filterAccessor: (application) => application.appliedAt,
       cellClassName: "text-muted",
-      render: (application) => formatDate(application.appliedAt),
+      render: (application) => formatDate(application.appliedAt, formattingContext),
     },
   ];
 
@@ -507,6 +510,6 @@ function listValue(values?: readonly string[] | null) {
   return values?.length ? values.join(", ") : "Not defined";
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString();
+function formatDate(value: string, context: ReturnType<typeof useFormattingContext>) {
+  return formatTenantDate(value, context);
 }

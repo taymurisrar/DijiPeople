@@ -473,6 +473,36 @@ export const settingsNavGroups = [
         requiredAnyPermissions: [NAV_PERMISSION_KEYS.SETTINGS_READ],
       },
       {
+        key: "work-profiles",
+        href: "/settings/work-profiles",
+        label: "Work Profiles",
+        description: "Define what each role does and how that work is measured.",
+        icon: "clipboard-list",
+        keywords: ["work profile", "work types", "work units", "duties"],
+        requiredAnyPermissions: [
+          PERMISSION_KEYS.WORK_PROFILES_READ,
+          PERMISSION_KEYS.WORK_PROFILES_MANAGE,
+        ],
+      },
+      {
+        key: "daily-updates",
+        href: "/settings/daily-updates",
+        label: "Daily Updates",
+        description: "Who reports each day, by when, and whether it is acknowledged.",
+        icon: "clipboard-list",
+        keywords: ["daily update", "standup", "status report", "deadline"],
+        requiredAnyPermissions: [PERMISSION_KEYS.DAILY_UPDATES_MANAGE],
+      },
+      {
+        key: "operations-alerts",
+        href: "/settings/operations-alerts",
+        label: "Operations Alerts",
+        description: "When the work operations center raises an alert.",
+        icon: "clipboard-list",
+        keywords: ["operations", "alerts", "overtime", "thresholds", "capacity"],
+        requiredAnyPermissions: [PERMISSION_KEYS.SETTINGS_READ],
+      },
+      {
         key: "attendance",
         href: "/settings/people/attendance/attendance",
         label: "Attendance Settings",
@@ -1099,6 +1129,16 @@ export const settingsNavGroups = [
           NAV_PERMISSION_KEYS.RECRUITMENT_READ,
           NAV_PERMISSION_KEYS.ONBOARDING_READ,
         ],
+      },
+      {
+        key: "industry-setup",
+        href: "/settings/industry-setup",
+        label: "Industry Setup",
+        description:
+          "Choose your industry and work profiles, and switch on the modules your plan includes.",
+        icon: "clipboard-list",
+        keywords: ["industry", "setup", "wizard", "work profiles", "modules"],
+        requiredAnyPermissions: [NAV_PERMISSION_KEYS.SETTINGS_READ],
       },
       {
         key: "desktop-agent",

@@ -6,6 +6,10 @@ import {
   DEFAULT_TENANT_SETTINGS,
   TenantSettingCategory,
 } from './tenant-settings.catalog';
+import {
+  resolveThresholds,
+  type OperationsThresholds,
+} from '../work-operations/operations-rules';
 import { TenantSettingsRepository } from './tenant-settings.repository';
 
 type SettingsMap = Record<string, Record<string, unknown>>;
@@ -1446,6 +1450,27 @@ export class TenantSettingsResolverService {
       autoLogoutMinutes: numberValue(category.autoLogoutMinutes, 15, 15, 1440),
       showHelpTips: booleanValue(category.showHelpTips, true),
     };
+  }
+
+  /**
+   * The tenant's work-operations alert thresholds (system.workOps*). A missing,
+   * non-integer or out-of-bounds stored value falls back to the shipped default, so a
+   * bad row can never widen or silence an alert beyond the permitted range.
+   */
+  async getWorkOperationsThresholds(
+    tenantId: string,
+  ): Promise<OperationsThresholds> {
+    const source = await this.getSettingsMap(tenantId);
+    const c = source.system ?? {};
+    return resolveThresholds({
+      overtimePercent: c.workOpsOvertimePercent,
+      overtimeMinDays: c.workOpsOvertimeMinDays,
+      missingTimePercent: c.workOpsMissingTimePercent,
+      missingTimeMinCapacityMinutes: c.workOpsMissingTimeMinCapacityMinutes,
+      overAllocationPercent: c.workOpsOverAllocationPercent,
+      underAllocationPercent: c.workOpsUnderAllocationPercent,
+      lowOutputPercent: c.workOpsLowOutputPercent,
+    });
   }
 
   async getSecuritySettings(

@@ -22,6 +22,7 @@ import {
   CreateEmailProviderDto,
   CreateEmailTemplateDto,
   EmailDeliveryLogQueryDto,
+  EmailTemplateRevisionQueryDto,
   InAppDeliveryLogQueryDto,
   InAppNotificationQueryDto,
   PreviewDraftEmailTemplateDto,
@@ -206,6 +207,40 @@ export class NotificationsController {
     @Body() dto: UpdateEmailTemplateDto,
   ) {
     return this.templateAuthoring.updateTemplate(user, templateId, dto);
+  }
+
+  /* WP-04.S3. Revision history of one template, and restoring from it. */
+  @Get('email-templates/:id/revisions')
+  @Permissions(NOTIFICATION_PERMISSION_KEYS.NOTIFICATION_TEMPLATES_READ)
+  @RequirePermission(ENTITY_KEYS.SETTINGS, 'read')
+  listTemplateRevisions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') templateId: string,
+    @Query() query: EmailTemplateRevisionQueryDto,
+  ) {
+    return this.templateAuthoring.listRevisions(user, templateId, query);
+  }
+
+  @Get('email-templates/:id/revisions/:revisionId')
+  @Permissions(NOTIFICATION_PERMISSION_KEYS.NOTIFICATION_TEMPLATES_READ)
+  @RequirePermission(ENTITY_KEYS.SETTINGS, 'read')
+  getTemplateRevision(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') templateId: string,
+    @Param('revisionId') revisionId: string,
+  ) {
+    return this.templateAuthoring.getRevision(user, templateId, revisionId);
+  }
+
+  @Post('email-templates/:id/revisions/:revisionId/restore')
+  @Permissions(NOTIFICATION_PERMISSION_KEYS.NOTIFICATION_TEMPLATES_MANAGE)
+  @RequirePermission(ENTITY_KEYS.SETTINGS, 'configure')
+  restoreTemplateRevision(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') templateId: string,
+    @Param('revisionId') revisionId: string,
+  ) {
+    return this.templateAuthoring.restoreRevision(user, templateId, revisionId);
   }
 
   @Post('email-templates/:id/clone')

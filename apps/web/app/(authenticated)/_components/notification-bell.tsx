@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { startVisibilityAwarePolling } from "@/lib/visibility-polling";
 import { Archive, Bell, Check, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -14,12 +15,14 @@ import {
 } from "@/lib/notifications-api";
 import { formatDateTime } from "@/lib/formatting-context";
 import { Button } from "@/app/components/ui/button";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 export function NotificationBell({
   canReadInbox = false,
 }: {
   canReadInbox?: boolean;
 }) {
+  const formattingContext = useFormattingContext();
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [items, setItems] = useState<InAppNotificationItem[]>([]);
@@ -75,18 +78,16 @@ export function NotificationBell({
 
   useEffect(() => {
     const initialRefreshId = window.setTimeout(() => void refresh(false), 0);
-    const intervalId = window.setInterval(() => {
-      // Clearing here as well as in the teardown: the effect runs once, so
-      // there is no re-render that would otherwise stop the timer.
-      if (sessionEndedRef.current) {
-        window.clearInterval(intervalId);
-        return;
-      }
-      void refresh(false);
-    }, 60_000);
+    // Not in a hidden tab; catches up the moment the tab is visible again.
+    // `shouldStop` ends polling for good once the session has ended.
+    const stopPolling = startVisibilityAwarePolling({
+      intervalMs: 60_000,
+      run: () => void refresh(false),
+      shouldStop: () => sessionEndedRef.current,
+    });
     return () => {
       window.clearTimeout(initialRefreshId);
-      window.clearInterval(intervalId);
+      stopPolling();
     };
   }, []);
 
@@ -220,13 +221,13 @@ export function NotificationBell({
                     <p className="truncate text-sm font-semibold text-foreground">
                       {item.notification.title}
                     </p>
-                    {item.notification.summary ?? item.notification.body ? (
+                    {(item.notification.summary ?? item.notification.body) ? (
                       <p className="mt-1 line-clamp-2 text-sm text-muted">
                         {item.notification.summary ?? item.notification.body}
                       </p>
                     ) : null}
                     <p className="mt-2 text-xs text-muted">
-                      {formatRelativeDate(item.createdAt)}
+                      {formatRelativeDate(item.createdAt, formattingContext)}
                     </p>
                   </div>
                   {!item.readAt ? (
@@ -287,8 +288,11 @@ export function NotificationBell({
   );
 }
 
-function formatRelativeDate(value: string) {
-  return formatDateTime(value);
+function formatRelativeDate(
+  value: string,
+  context: ReturnType<typeof useFormattingContext>,
+) {
+  return formatDateTime(value, context);
 }
 
 function readableOpenState(state: string) {

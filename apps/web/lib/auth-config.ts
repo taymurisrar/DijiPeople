@@ -56,6 +56,12 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/customization",
   "/custom-modules",
   "/access-denied",
+  "/announcements",
+  "/policy-acknowledgements",
+  "/service-catalog",
+  "/service-cases",
+  "/knowledge",
+  "/surveys",
   "/approvals",
   "/benefits",
   "/dlp-review",
@@ -67,6 +73,7 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/manager",
   "/my-preferences",
   "/profile",
+  "/work",
 ] as const;
 export const PUBLIC_ROUTE_PREFIXES = [
   "/login",

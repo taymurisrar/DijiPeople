@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -12,6 +13,7 @@ import {
   SecurityPrivilege,
 } from '@prisma/client';
 import { extname } from 'path';
+import { AUDIT_ACTIONS } from '../../common/constants/audit-actions';
 import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
 import {
@@ -68,6 +70,8 @@ const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
 
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+
   constructor(
     private readonly documentsRepository: DocumentsRepository,
     private readonly prisma: PrismaService,
@@ -476,7 +480,11 @@ export class DocumentsService {
    * both routes ultimately call, rather than being duplicated (and therefore
    * driftable) at each call site (FILE-11).
    */
-  async openForView(currentUser: AuthenticatedUser, documentId: string) {
+  async openForView(
+    currentUser: AuthenticatedUser,
+    documentId: string,
+    mode: 'VIEWED' | 'DOWNLOADED' = 'VIEWED',
+  ) {
     const document = await this.documentsRepository.findById(
       currentUser.tenantId,
       documentId,
@@ -486,6 +494,9 @@ export class DocumentsService {
       throw new NotFoundException('Document was not found for this tenant.');
     }
 
+    // The tenant's own published branding asset is read by every signed-in user on
+    // every page; recording that would be noise, not an access trail.
+    let brandingBypass = false;
     try {
       await this.assertDocumentReadAccess(currentUser, document);
     } catch (error) {
@@ -501,7 +512,7 @@ export class DocumentsService {
         error instanceof NotFoundException &&
         (await this.isPublishedBrandingAsset(currentUser.tenantId, documentId))
       ) {
-        // fall through to serving the bytes
+        brandingBypass = true;
       } else {
         throw error;
       }
@@ -517,13 +528,125 @@ export class DocumentsService {
       );
     }
 
+    const file = await this.storageService.openFile(document.storageKey, {
+      kind: 'tenant',
+      tenantId: currentUser.tenantId,
+    });
+
+    /*
+     * BUG-3185. Reading a document was recorded nowhere, so \who opened this
+     * contract / ID / payslip\ could not be answered. Recorded only after access
+     * was granted and the bytes opened, so a refusal writes nothing. The row names
+     * the document, never its content. An audit failure is logged and never blocks
+     * the read: this is an access trail, not a gate.
+     */
+    if (!brandingBypass) {
+      try {
+        await this.auditService.log({
+          tenantId: currentUser.tenantId,
+          actorUserId: currentUser.userId,
+          action:
+            mode === 'DOWNLOADED'
+              ? AUDIT_ACTIONS.DOCUMENT_DOWNLOADED
+              : AUDIT_ACTIONS.DOCUMENT_VIEWED,
+          entityType: 'Document',
+          entityId: document.id,
+          sourceModule: 'documents',
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'unknown error';
+        this.logger.warn(
+          `Could not record ${mode.toLowerCase()} of document ${document.id}: ${reason}`,
+        );
+      }
+    }
+
+    return { document, file };
+  }
+
+  /**
+   * DP-MASTER WP-13.S5. A file that belongs to a service case. The same upload rules as every other
+   * document (type, extension, size, tenant settings) and the same storage, but no DocumentLink: the
+   * file is reachable only through the case, whose own access check the caller has already made, and
+   * the generic document routes refuse it to anyone without service-cases.manage.
+   */
+  async storeScopedFile(
+    currentUser: AuthenticatedUser,
+    file: UploadedFile | undefined,
+    scope: { segment: string; id: string },
+  ) {
+    const documentSettings =
+      await this.tenantSettingsResolverService.getDocumentSettings(
+        currentUser.tenantId,
+      );
+    const validated = this.validateUploadedFile(file, documentSettings);
+    const stored = await this.storageService.saveFile({
+      buffer: validated.buffer,
+      originalFileName: validated.originalname,
+      contentType: validated.mimetype,
+      scope: { kind: 'tenant', tenantId: currentUser.tenantId },
+      domain: 'documents',
+      segments: [scope.segment, scope.id],
+    });
+    const created = await this.documentsRepository.createDocument({
+      tenantId: currentUser.tenantId,
+      originalFileName: validated.originalname,
+      storedFileName: stored.storageKey.split('/').pop() ?? null,
+      mimeType: validated.mimetype,
+      fileExtension: normalizeFileExtension(validated.originalname),
+      sizeInBytes: validated.size,
+      storageKey: stored.storageKey,
+      storageProvider: stored.storageProvider,
+      checksumSha256: stored.checksumSha256,
+      scanStatus: FileScanStatus.SCAN_NOT_CONFIGURED,
+      uploadedByUserId: currentUser.userId,
+      createdById: currentUser.userId,
+      updatedById: currentUser.userId,
+    });
     return {
-      document,
-      file: await this.storageService.openFile(document.storageKey, {
-        kind: 'tenant',
-        tenantId: currentUser.tenantId,
-      }),
+      id: created.id,
+      originalFileName: created.originalFileName,
+      mimeType: created.mimeType,
+      sizeInBytes: created.sizeInBytes,
     };
+  }
+
+  /** Open a scoped file's bytes. The caller has proved the right to the case; a quarantined file never opens. */
+  async openScopedFile(currentUser: AuthenticatedUser, documentId: string) {
+    const document = await this.documentsRepository.findById(
+      currentUser.tenantId,
+      documentId,
+    );
+    if (
+      !document ||
+      document.isArchived ||
+      !document.storageKey ||
+      document.scanStatus === FileScanStatus.QUARANTINED
+    ) {
+      throw new NotFoundException('Document was not found for this tenant.');
+    }
+    const settings =
+      await this.tenantSettingsResolverService.getDocumentSettings(
+        currentUser.tenantId,
+      );
+    if (settings.disableExternalDownloads) {
+      throw new BadRequestException(
+        'Document downloads are disabled by tenant document settings.',
+      );
+    }
+    const file = await this.storageService.openFile(document.storageKey, {
+      kind: 'tenant',
+      tenantId: currentUser.tenantId,
+    });
+    await this.auditService.log({
+      tenantId: currentUser.tenantId,
+      actorUserId: currentUser.userId,
+      action: AUDIT_ACTIONS.DOCUMENT_DOWNLOADED,
+      entityType: 'Document',
+      entityId: document.id,
+      sourceModule: 'documents',
+    });
+    return { document, file };
   }
 
   private async isPublishedBrandingAsset(tenantId: string, documentId: string) {
@@ -541,7 +664,7 @@ export class DocumentsService {
   }
 
   async openForDownload(currentUser: AuthenticatedUser, documentId: string) {
-    return this.openForView(currentUser, documentId);
+    return this.openForView(currentUser, documentId, 'DOWNLOADED');
   }
 
   private buildDocumentReadWhere(
@@ -553,7 +676,12 @@ export class DocumentsService {
       SecurityPrivilege.READ,
     );
 
-    if (accessLevel === SecurityAccessLevel.TENANT) return {};
+    // WP-13.S5: case attachments are listed only for people who manage cases.
+    const noCaseFiles: Prisma.DocumentWhereInput =
+      currentUser.permissionKeys.includes('service-cases.manage')
+        ? {}
+        : { serviceCaseAttachments: { none: {} } };
+    if (accessLevel === SecurityAccessLevel.TENANT) return noCaseFiles;
     if (accessLevel === SecurityAccessLevel.NONE) {
       return { id: '__rbac_no_document_access__' };
     }
@@ -595,6 +723,16 @@ export class DocumentsService {
     documentPrivilege: SecurityPrivilege,
     employeePrivilege: SecurityPrivilege,
   ) {
+    // WP-13.S5: a case attachment is read through its case, and here only by the people who manage cases.
+    const onCase = await this.prisma.serviceCaseAttachment.findFirst({
+      where: { tenantId: currentUser.tenantId, documentId: document.id },
+      select: { id: true },
+    });
+    if (onCase) {
+      if (currentUser.permissionKeys.includes('service-cases.manage')) return;
+      throw new NotFoundException('Document was not found for this tenant.');
+    }
+
     const accessLevel = resolveEffectiveAccessLevel(
       currentUser,
       ENTITY_KEYS.DOCUMENTS,

@@ -18,7 +18,7 @@ const currentUser = {
   permissionKeys: ['leave.manage'],
 } as never;
 
-function createService() {
+function createService(notifications: object = { dispatch: jest.fn() }) {
   const auditService = { log: jest.fn() };
   const leaveRepository = {
     createLeaveType: jest.fn().mockResolvedValue({
@@ -73,7 +73,7 @@ function createService() {
     {} as never,
     auditService as never,
     { resolveApprovalRoute: jest.fn().mockResolvedValue([]) } as never,
-    { dispatch: jest.fn() } as never,
+    notifications as never,
     new LeavePolicyResolverService(
       { businessUnit: { findFirst: jest.fn() } } as never,
       leaveRepository as never,
@@ -338,6 +338,136 @@ describe('leave request auditing', () => {
         entityType: 'LeaveRequest',
         entityId: 'leave-request-1',
       }),
+    );
+  });
+});
+
+describe('leave submit transactional workflow enqueue (WP-03.S6)', () => {
+  function submitFixture(opts: { enqueued: boolean; commitFails?: boolean }) {
+    const notifications = {
+      emit: jest.fn().mockResolvedValue({}),
+      enqueueWorkflowEventInTransaction: jest
+        .fn()
+        .mockResolvedValue(opts.enqueued),
+    };
+    const { service, leaveRepository } = createService(notifications);
+    const prisma = (service as unknown as { prisma: Record<string, unknown> })
+      .prisma;
+    const tx = { $executeRaw: jest.fn().mockResolvedValue(1) };
+    (prisma.$transaction as jest.Mock).mockImplementation(
+      async (callback: (t: unknown) => Promise<unknown>) => {
+        const result = await callback(tx);
+        if (opts.commitFails) throw new Error('commit failed');
+        return result;
+      },
+    );
+    const row = leaveRequestRow({
+      approvalSteps: [
+        {
+          id: 'step-1',
+          stepOrder: 1,
+          approverType: 'USER',
+          approverUserId: 'approver-1',
+          approverRoleId: null,
+          approvalMode: 'ANY_ONE',
+          approvalGroupKey: null,
+          resolvedApproverType: null,
+          status: 'PENDING',
+          actedAt: null,
+          comments: null,
+          createdAt: new Date('2026-04-01'),
+          approverUser: null,
+        },
+      ],
+    });
+    Object.assign(leaveRepository, {
+      createLeaveRequest: jest.fn().mockResolvedValue(row),
+    });
+    leaveRepository.findLeaveTypeById.mockResolvedValue({
+      id: 'leave-type-1',
+      name: 'Annual Leave',
+      isActive: true,
+      employeeRequestAllowed: true,
+      consumesBalance: false,
+      requiresAttachment: false,
+    });
+    Object.assign(prisma, {
+      leaveRequest: { findFirst: jest.fn().mockResolvedValue(null) },
+      leaveBalance: {
+        findUnique: jest.fn().mockResolvedValue({ totalRemaining: 20 }),
+      },
+      approvalRequest: {
+        upsert: jest.fn().mockResolvedValue({ id: 'approval-request-1' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      approvalStep: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+        upsert: jest.fn().mockResolvedValue({ id: 'generic-step-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      approvalAssignment: {
+        upsert: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      approvalAction: {
+        create: jest.fn().mockResolvedValue({ id: 'approval-action-1' }),
+      },
+    });
+    (
+      service as unknown as {
+        employeesRepository: { findByUserIdAndTenant: jest.Mock };
+      }
+    ).employeesRepository.findByUserIdAndTenant.mockResolvedValue({
+      id: 'employee-1',
+      managerEmployeeId: null,
+      manager: null,
+      departmentId: null,
+      businessUnitId: null,
+      employeeLevelId: null,
+    });
+    return { service, tx, notifications, leaveRepository };
+  }
+
+  const dto = {
+    leaveTypeId: '6f314f65-cd24-42f2-88ea-5f712fa96f55',
+    startDate: '2026-04-10',
+    endDate: '2026-04-11',
+  } as never;
+
+  it('writes the workflow event through the transaction client, then announces without re-dispatching', async () => {
+    const { service, tx, notifications } = submitFixture({ enqueued: true });
+    await service.submitLeaveRequest(currentUser, dto);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    const [txArg, event] =
+      notifications.enqueueWorkflowEventInTransaction.mock.calls[0];
+    expect(txArg).toBe(tx);
+    expect(event).toMatchObject({
+      eventKey: 'leave.request.submitted.approver',
+      relatedEntityId: 'leave-request-1',
+    });
+    expect(notifications.emit).toHaveBeenCalledWith(
+      expect.objectContaining({ workflowEnqueued: true }),
+    );
+  });
+
+  it('a failure after the domain write but before commit leaves no announcement', async () => {
+    const { service, notifications, leaveRepository } = submitFixture({
+      enqueued: true,
+      commitFails: true,
+    });
+    await expect(service.submitLeaveRequest(currentUser, dto)).rejects.toThrow(
+      'commit failed',
+    );
+    expect(leaveRepository.createLeaveRequest).toHaveBeenCalled();
+    expect(notifications.emit).not.toHaveBeenCalled();
+  });
+
+  it('outside durable mode the post-commit dispatch is unchanged', async () => {
+    const { service, notifications } = submitFixture({ enqueued: false });
+    await service.submitLeaveRequest(currentUser, dto);
+    expect(notifications.emit).toHaveBeenCalledWith(
+      expect.objectContaining({ workflowEnqueued: false }),
     );
   });
 });

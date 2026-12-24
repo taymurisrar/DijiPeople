@@ -1,7 +1,9 @@
 "use client";
 /* eslint-disable react-hooks/set-state-in-effect -- fetch-on-mount sets state after awaits; the one-shot load is intended */
 
+import { formatDateTime } from "@/lib/formatting-context";
 import { useCallback, useEffect, useState } from "react";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 /**
  * DLP captures for one employee, shown on their record (TASK-0024). This is the
@@ -141,6 +143,7 @@ export function EmployeeDlpCaptures({ employeeId }: { employeeId: string }) {
 }
 
 function AlertRow({ alert }: { alert: DlpAlert }) {
+  const formattingContext = useFormattingContext();
   const [showShot, setShowShot] = useState(false);
   const [content, setContent] = useState<ClipboardContent | null>(null);
 
@@ -157,7 +160,7 @@ function AlertRow({ alert }: { alert: DlpAlert }) {
     <li className="rounded-2xl border border-border px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
-          {new Date(alert.occurredAt).toLocaleString()} · rule {alert.ruleId} ·{" "}
+          {formatDateTime(alert.occurredAt, formattingContext)} · rule {alert.ruleId} ·{" "}
           {alert.status}
         </p>
         <div className="flex gap-2">
@@ -203,6 +206,7 @@ function AlertRow({ alert }: { alert: DlpAlert }) {
 }
 
 function CaptureRow({ capture }: { capture: ClipboardCapture }) {
+  const formattingContext = useFormattingContext();
   const [content, setContent] = useState<ClipboardContent | null>(null);
 
   const reveal = useCallback(async () => {
@@ -217,7 +221,7 @@ function CaptureRow({ capture }: { capture: ClipboardCapture }) {
     <li className="rounded-2xl border border-border px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="truncate text-xs text-muted">
-          {new Date(capture.occurredAt).toLocaleString()} ·{" "}
+          {formatDateTime(capture.occurredAt, formattingContext)} ·{" "}
           {capture.sourceApp ?? "unknown"} →{" "}
           {capture.destinationApp ?? "unknown"} · {capture.contentBytes} bytes
           {capture.firedRuleId ? " · triggered a rule" : ""}

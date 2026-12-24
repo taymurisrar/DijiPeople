@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { TenantResolvedSettingsResponse } from "../settings/types";
+import { resolveSettingsTimezone } from "../_lib/tenant-formatting-core";
 import { setDefaultFormattingContext } from "@/lib/formatting-context";
 import {
   tenantSettingsChangedEvent,
@@ -138,11 +139,9 @@ export function SystemPreferencesProvider({
     const organization = resolvedSettings?.organization;
 
     return {
-      timezone:
-        apiContext?.timezone ??
-        system?.defaultTimezone ??
-        organization?.timezone ??
-        "UTC",
+      // Organisation first, as the API resolves it; the order is owned by
+      // resolveSettingsTimezone so the server pages cannot drift from it.
+      timezone: apiContext?.timezone ?? resolveSettingsTimezone(resolvedSettings),
       locale: apiContext?.locale ?? system?.locale ?? "en-US",
       currency:
         apiContext?.currency ??
@@ -151,8 +150,8 @@ export function SystemPreferencesProvider({
         "USD",
       dateFormat:
         apiContext?.dateFormat ??
-        system?.dateFormat ??
         organization?.dateFormat ??
+        system?.dateFormat ??
         "MMM d, yyyy",
       timeFormat: apiContext?.timeFormat ?? system?.timeFormat ?? "24h",
       numberFormat: apiContext?.numberFormat ?? system?.locale ?? "en-US",

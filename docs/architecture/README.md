@@ -22,6 +22,7 @@ so rather than guessing.
 | [`mfa.md`](mfa.md) | TOTP multi-factor authentication (ADR-0019): setup, login challenge, recovery codes, admin reset, platform lockout, audit, rate limits |
 | [`partners.md`](partners.md) | The partner program: `PartnerType` vs `PartnershipModel`, lifecycle, duplicate detection, audit, lead/customer attribution, deletion rules |
 | [`agreements.md`](agreements.md) | Agreement types and families, ADR-0020 contextual placeholders, template authoring, generation, signing evidence, source guards, the 30-scenario matrix |
+| [`industry-setup-wizard.md`](industry-setup-wizard.md) | The industry and work-profile setup wizard (WP-25.S1): packs, preview-then-apply, plan ceiling, idempotence and customisation rules |
 | [`monitoring.md`](monitoring.md) | Health overview, grouped/correlated errors, redaction, the platform audit trail, and the debugging workflow |
 
 ## Pre-existing design contracts
@@ -30,6 +31,7 @@ These predate the snapshot set and remain authoritative in their areas:
 
 | Document | Scope |
 |---|---|
+| [`rtl-and-localization-assessment.md`](rtl-and-localization-assessment.md) | RTL feasibility (no Arabic promise) and the tenant-locale / timezone sweep |
 | [`settings-and-branding.md`](settings-and-branding.md) | **Canonical** for tenant settings, branding, User/Employee boundary, work configuration, attendance schedule resolution |
 | [`reports-and-analytics.md`](reports-and-analytics.md) | **Canonical** for the reporting semantic layer, metric registry, query engine, and how tenant, row and field security compose |
 | [`module-runtime-overhaul.md`](module-runtime-overhaul.md) | The metadata-driven module runtime |

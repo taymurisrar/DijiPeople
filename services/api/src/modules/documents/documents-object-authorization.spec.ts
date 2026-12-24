@@ -64,6 +64,8 @@ describe('DocumentsService object authorization', () => {
     };
     const prisma = {
       tenantSetting: { findFirst: jest.fn(async () => null) },
+      // WP-13.S5: no case attachment unless a test says otherwise.
+      serviceCaseAttachment: { findFirst: jest.fn(async () => null) },
       employee: {
         findFirst: jest.fn(async () =>
           employeeVisible ? { id: 'employee-2' } : null,
@@ -192,6 +194,34 @@ describe('DocumentsService object authorization', () => {
       'Document was not found for this tenant.',
     );
     expect(repository.archiveDocument).not.toHaveBeenCalled();
+  });
+
+  /*
+   * DP-MASTER WP-13.S5. A service-case attachment is read through its case. Even a tenant-wide documents
+   * reader is refused the generic route unless they also manage service cases.
+   */
+  describe('service case attachments', () => {
+    it('are not opened by the generic route for a tenant-wide reader without service-cases.manage', async () => {
+      const { service, prisma, storage } = buildService(true);
+      prisma.serviceCaseAttachment.findFirst.mockResolvedValue({ id: 'att-1' });
+      await expect(
+        service.openForView(
+          buildUser(SecurityAccessLevel.TENANT),
+          'document-2',
+        ),
+      ).rejects.toThrow('Document was not found for this tenant.');
+      expect(storage.openFile).not.toHaveBeenCalled();
+    });
+
+    it('are opened by a case manager', async () => {
+      const { service, prisma } = buildService(true);
+      prisma.serviceCaseAttachment.findFirst.mockResolvedValue({ id: 'att-1' });
+      const manager = buildUser(SecurityAccessLevel.TENANT);
+      manager.permissionKeys.push('service-cases.manage');
+      await expect(
+        service.openForView(manager, 'document-2'),
+      ).resolves.toMatchObject({ document: { id: 'document-2' } });
+    });
   });
 
   /*

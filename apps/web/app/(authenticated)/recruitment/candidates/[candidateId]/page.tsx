@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { formatDateTime, type ResolvedFormattingContext } from "@/lib/formatting-context";
+import { getServerFormattingContext } from "../../../_lib/tenant-formatting";
 import { StandardModuleRecordPage } from "@/app/components/runtime";
 import { AccessDeniedState } from "@/app/(authenticated)/_components/access-denied-state";
 import { getSessionUser } from "@/lib/auth";
@@ -43,6 +45,7 @@ export default async function CandidateDetailPage({
       getSessionUser(),
     ]);
 
+  const formattingContext = await getServerFormattingContext();
   let candidate: CandidateRecord;
 
   try {
@@ -91,9 +94,9 @@ export default async function CandidateDetailPage({
         runtime={runtime}
         spec={recruitmentCandidateRuntimeSpec}
         tabContent={{
-          applications: <CandidateApplicationsTab candidate={candidate} />,
+          applications: <CandidateApplicationsTab candidate={candidate} formattingContext={formattingContext} />,
           documents: <CandidateDocumentsTab documents={candidate.documents} />,
-          parsing: <CandidateParsingTab jobs={candidate.parsingJobs} />,
+          parsing: <CandidateParsingTab formattingContext={formattingContext} jobs={candidate.parsingJobs} />,
         }}
         title={candidate.fullName || "Candidate"}
       />
@@ -103,8 +106,10 @@ export default async function CandidateDetailPage({
 
 function CandidateApplicationsTab({
   candidate,
+  formattingContext,
 }: {
   readonly candidate: CandidateRecord;
+  readonly formattingContext: ResolvedFormattingContext;
 }) {
   if (!candidate.applications.length) {
     return <EmptyPanel message="No applications recorded." />;
@@ -129,7 +134,7 @@ function CandidateApplicationsTab({
               </p>
               <p className="text-xs text-muted">
                 {application.jobOpening.code || "No code"} · Applied{" "}
-                {formatDate(application.appliedAt)}
+                {formatDate(application.appliedAt, formattingContext)}
               </p>
             </div>
             <RecruitmentStageBadge stage={application.stage} />
@@ -190,8 +195,10 @@ function CandidateDocumentsTab({
 }
 
 function CandidateParsingTab({
+  formattingContext,
   jobs,
 }: {
+  readonly formattingContext: ResolvedFormattingContext;
   readonly jobs: readonly CandidateParsingJobRecord[];
 }) {
   if (!jobs.length) {
@@ -210,7 +217,7 @@ function CandidateParsingTab({
               {job.documentReference.fileName}
             </p>
             <p className="text-xs text-muted">
-              {job.parserKey || "Parser"} · Requested {formatDate(job.requestedAt)}
+              {job.parserKey || "Parser"} · Requested {formatDate(job.requestedAt, formattingContext)}
             </p>
             {job.errorMessage ? (
               <p className="mt-2 text-sm text-danger">{job.errorMessage}</p>
@@ -239,11 +246,9 @@ function Tag({ label }: { readonly label: string }) {
   );
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return "Not captured";
-
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+function formatDate(
+  value: string | null | undefined,
+  context: ResolvedFormattingContext,
+) {
+  return formatDateTime(value, context) || "Not captured";
 }

@@ -6,19 +6,82 @@ import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { DataTable } from "@/app/components/data-table/data-table";
 import type { DataTableColumn } from "@/app/components/data-table/types";
+import { Button } from "@/app/components/ui/button";
 import { EmptyState } from "@/app/components/ui/empty-state";
 import { StatusPill } from "@/app/components/ui/status-pill";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 import { formatDateTime } from "@/lib/formatting-context";
 import type { InboxNotification, InboxResponse } from "./inbox-types";
 
-type InboxTableProps = {
-  response: InboxResponse;
+/*
+ * Which bulk actions the caller may offer. Cosmetic only: `POST /inbox/bulk`
+ * re-checks the privilege for the chosen status and each row's ownership, and
+ * answers per row.
+ */
+export type InboxBulkPermissions = {
+  read: boolean;
+  dismiss: boolean;
+  archive: boolean;
 };
 
-export function InboxTable({ response }: InboxTableProps) {
+type InboxTableProps = {
+  response: InboxResponse;
+  bulk?: InboxBulkPermissions;
+};
+
+type BulkStatus = "READ" | "DISMISSED" | "ARCHIVED";
+
+type BulkResponse = {
+  status: BulkStatus;
+  updated: number;
+  results: Array<{ id: string; ok: boolean; reason?: string }>;
+};
+
+export function InboxTable({ response, bulk }: InboxTableProps) {
   const router = useRouter();
+  // Explicit tenant context: see BUG-4789 (server and browser must format dates alike).
+  const formattingContext = useFormattingContext();
   const [items, setItems] = useState(response.items);
   const [notice, setNotice] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const canBulk = Boolean(bulk && (bulk.read || bulk.dismiss || bulk.archive));
+
+  const applyBulk = useCallback(
+    async (status: BulkStatus) => {
+      if (selected.length === 0) return;
+      setBulkBusy(true);
+      setNotice(null);
+      try {
+        const result = await requestJson<BulkResponse>("/api/inbox/bulk", {
+          method: "POST",
+          body: JSON.stringify({ ids: selected, status }),
+        });
+        const done = new Set(
+          result.results.filter((row) => row.ok).map((row) => row.id),
+        );
+        setItems((current) =>
+          current.map((item) =>
+            done.has(item.id) ? { ...item, status } : item,
+          ),
+        );
+        setSelected((current) => current.filter((id) => !done.has(id)));
+        const failed = result.results.length - result.updated;
+        setNotice(
+          failed > 0
+            ? `${result.updated} updated, ${failed} could not be updated.`
+            : `${result.updated} updated.`,
+        );
+      } catch (error) {
+        setNotice(
+          error instanceof Error ? error.message : "The bulk action failed.",
+        );
+      } finally {
+        setBulkBusy(false);
+      }
+    },
+    [selected],
+  );
 
   const openNotification = useCallback(async (id: string) => {
     setNotice(null);
@@ -99,7 +162,7 @@ export function InboxTable({ response }: InboxTableProps) {
         header: "Created",
         sortable: true,
         sortAccessor: (row) => new Date(row.createdAtUtc),
-        render: (row) => formatDateTime(row.createdAtUtc),
+        render: (row) => formatDateTime(row.createdAtUtc, formattingContext),
       },
       {
         key: "record",
@@ -142,14 +205,58 @@ export function InboxTable({ response }: InboxTableProps) {
         ),
       },
     ],
-    [openNotification, router, updateStatus],
+    [formattingContext, openNotification, router, updateStatus],
   );
 
   return (
     <div className="space-y-4">
       {notice ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div
+          role="status"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
           {notice}
+        </div>
+      ) : null}
+      {canBulk ? (
+        <div
+          role="toolbar"
+          aria-label="Bulk actions for selected notifications"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <span className="text-sm font-medium text-foreground">
+            {selected.length} selected
+          </span>
+          {bulk?.read ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.length === 0 || bulkBusy}
+              onClick={() => void applyBulk("READ")}
+            >
+              Mark read
+            </Button>
+          ) : null}
+          {bulk?.dismiss ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.length === 0 || bulkBusy}
+              onClick={() => void applyBulk("DISMISSED")}
+            >
+              Dismiss
+            </Button>
+          ) : null}
+          {bulk?.archive ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.length === 0 || bulkBusy}
+              onClick={() => void applyBulk("ARCHIVED")}
+            >
+              Archive
+            </Button>
+          ) : null}
         </div>
       ) : null}
       <DataTable
@@ -159,6 +266,9 @@ export function InboxTable({ response }: InboxTableProps) {
         getRowKey={(row) => row.id}
         rows={items}
         searchPlaceholder="Search inbox"
+        enableSelection={canBulk}
+        selectedRowKeys={selected}
+        onSelectedRowKeysChange={setSelected}
         pagination={response}
       />
     </div>

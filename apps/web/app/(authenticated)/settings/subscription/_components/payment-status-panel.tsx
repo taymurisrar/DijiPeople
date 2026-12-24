@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
+import { formatMoney } from "@/lib/formatting-context";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
@@ -36,6 +38,7 @@ export function PaymentStatusPanel({
   paymentId: string;
   returnedFrom: "success" | "cancel";
 }) {
+  const formattingContext = useFormattingContext();
   const [payment, setPayment] = useState<PaymentView | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [polls, setPolls] = useState(0);
@@ -97,10 +100,7 @@ export function PaymentStatusPanel({
     );
   }
 
-  const amount = new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: payment.currency,
-  }).format(payment.amount);
+  const amount = formatMoney(payment.amount, payment.currency, formattingContext);
 
   if (payment.status === "SUCCEEDED") {
     return (

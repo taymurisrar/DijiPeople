@@ -16,6 +16,8 @@ import {
   hasBusinessUnitScope,
 } from "../../_lib/business-unit-access";
 import { TenantResolvedSettingsResponse } from "../../settings/types";
+import { tenantToday } from "@/app/components/filters/period";
+import { resolveSettingsTimezone } from "../../_lib/tenant-formatting-core";
 import { loadEmployeeCustomFields } from "../custom-fields";
 import { EmployeeListResponse } from "../types";
 import { canCreateEmployee } from "../_lib/can-create-employee";
@@ -73,7 +75,9 @@ export default async function NewEmployeePage({
       timezone:
         resolvedSettings?.organization.timezone ||
         resolvedSettings?.system.defaultTimezone,
-      dateFormat: resolvedSettings?.system.dateFormat,
+      dateFormat:
+        resolvedSettings?.organization.dateFormat ||
+        resolvedSettings?.system.dateFormat,
       timeFormat: resolvedSettings?.system.timeFormat,
       currencyCode:
         resolvedSettings?.organization.currency ||
@@ -142,6 +146,10 @@ export default async function NewEmployeePage({
           defaultEmploymentType:
             resolvedSettings?.employee.defaultEmploymentType,
           defaultWorkMode: resolvedSettings?.employee.defaultWorkMode,
+          // The tenant's today, not the UTC date the adapter would fall back to.
+          hireDate: tenantToday({
+            timezone: resolveSettingsTimezone(resolvedSettings),
+          }),
         })}
         runtime={employeeRuntimeContext}
       />

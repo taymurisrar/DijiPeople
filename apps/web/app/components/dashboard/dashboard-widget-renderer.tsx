@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDate, formatDateTime } from "@/lib/formatting-context";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/formatting-context";
 import { humanizeEnumValue } from "@/lib/text/inflection";
 import type {
   DashboardAction,
@@ -106,7 +106,7 @@ function ChartCard({ widget }: { widget: DashboardWidget }) {
         <>
           <div className="mt-4 flex items-baseline gap-2">
             <span className="text-2xl font-semibold tracking-tight text-foreground">
-              {total.toLocaleString()}
+              {formatNumber(total)}
             </span>
             <span className="text-sm text-muted">
               across {slices.length} {slices.length === 1 ? "group" : "groups"}
@@ -152,7 +152,7 @@ function ChartCard({ widget }: { widget: DashboardWidget }) {
                   </span>
                   <span className="shrink-0 tabular-nums text-muted">
                     <span className="font-medium text-foreground">
-                      {slice.value.toLocaleString()}
+                      {formatNumber(slice.value)}
                     </span>{" "}
                     ({share(slice.value).toFixed(share(slice.value) < 10 ? 1 : 0)}%)
                   </span>
@@ -577,7 +577,7 @@ export function formatValue(value: unknown): string {
   }
 
   if (typeof value === "number") {
-    return value.toLocaleString();
+    return formatNumber(value);
   }
 
   if (typeof value === "boolean") {

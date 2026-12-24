@@ -15,6 +15,8 @@
  * Kept free of React so the Node test runner in this app can exercise it.
  */
 
+import { formatNumber } from "@/lib/formatting-context";
+
 export type AttendanceOutcomeKind =
   /** Recorded. */
   | "recorded"
@@ -365,7 +367,8 @@ function accuracyMessage(detail: AttendanceOutcome["detail"]) {
 }
 
 export function formatMeters(value: number) {
-  return `${Math.round(value).toLocaleString("en-US")} m`;
+  // Tenant number format, not a pinned en-US: grouping separators are locale.
+  return `${formatNumber(Math.round(value))} m`;
 }
 
 /**

@@ -7,18 +7,18 @@
 
 | | |
 |---|---|
-| Active sessions | **1** |
-| Active parent tasks | 5 |
+| Active sessions | **4** |
+| Active parent tasks | 6 |
 | Active work packages | 5 |
 | Blocked work packages | 0 |
 | Work packages waiting on the user | 0 |
-| Open questions | 0 |
+| Open questions | 1 |
 | Sessions declaring a schema write | 0 |
-| Open CRITICAL | **8** |
-| Open HIGH | 126 |
-| Awaiting Architect triage | 0 |
-| Owner decisions pending | 15 |
-| QA coverage gaps | 167 |
+| Open CRITICAL | **5** |
+| Open HIGH | 53 |
+| Awaiting Architect triage | 5 |
+| Owner decisions pending | 17 |
+| QA coverage gaps | 299 |
 | Scenarios blocked by infrastructure | 0 |
 
 ## Backlog health
@@ -30,12 +30,12 @@ survives every review by being unfalsifiable.
 | | |
 |---|---|
 | Ownerless actionable records | 0 |
-| No acceptance criteria | 311 |
-| No next action | 311 |
-| Aging — 7d / 30d / 90d | 297 / 295 / 12 |
-| Architecture and technical debt | 8 |
-| Security gaps | 50 |
-| Database gaps | 29 |
+| No acceptance criteria | 273 |
+| No next action | 273 |
+| Aging — 7d / 30d / 90d | 252 / 241 / 167 |
+| Architecture and technical debt | 13 |
+| Security gaps | 39 |
+| Database gaps | 24 |
 
 Ranked next-best actions weigh blast radius rather than severity alone, and
 are computed on demand so the reasons travel with the ranking:
@@ -49,6 +49,9 @@ node scripts/agent-health.mjs          # AGENT_HEALTH_REGRESSIONS
 
 | Session | Task | Title | Status | Branch | Target | Leases | Schema |
 |---|---|---|---|---|---|---|---|
+| [[SESSION-0139-dp-master-continuation-wp-15-s2-wp-38-s3-wp-18-s2-wp-37-secu|SESSION-0139]] | — | DP-MASTER continuation: WP-15.S2, WP-38.S3, WP-18.S2, WP-37, security dispositions | ACTIVE | `agent/dp-master-continue` | `develop` | — | NO |
+| [[SESSION-0138-dp-master-wp-01-baseline-traceability-and-r1-foundation-slic|SESSION-0138]] | — | DP-MASTER WP-01 baseline, traceability and R1 foundation slices | ACTIVE | `agent/dp-master-wp01-baseline` | `develop` | — | NO |
+| [[SESSION-0137-dependency-alert-remediation-111-dependabot-alerts-p0-exposu|SESSION-0137]] | — | Dependency alert remediation: 111 Dependabot alerts, P0 exposure triage | ACTIVE | `agent/dependency-alert-remediation` | `develop` | — | NO |
 | [[SESSION-0130-starter-go-live-remediation-dp-qa-002-010-011-012-005-and-p2|SESSION-0130]] | — | Starter go-live remediation: DP-QA-002/010/011/012/005 and P2/P3 | ACTIVE | `agent/starter-golive-remediation` | `develop` | — | NO |
 
 ## Active Tasks and Work Packages
@@ -60,6 +63,7 @@ node scripts/agent-health.mjs          # AGENT_HEALTH_REGRESSIONS
 | [[TASK-0008-self-service-customer-onboarding-tenant-provisioning-domain-|TASK-0008]] | Self-service customer onboarding, tenant provisioning, domain routing and central login | FEATURE | LARGE | 11/11 | — | — | — |
 | [[TASK-0028-enterprise-reports-and-analytics-platform|TASK-0028]] | Enterprise Reports and Analytics platform | FEATURE | LARGE | 5/15 | WP-08 | — | — |
 | [[TASK-0038-complete-multi-payment-billing-end-to-end|TASK-0038]] | Complete multi-payment billing end-to-end | FEATURE | LARGE | 0/8 | WP-01 | — | — |
+| [[TASK-0039-dp-master-program-workforce-operating-platform-master-plan-v|TASK-0039]] | DP-MASTER program - workforce operating platform (master plan v1.0) | FEATURE | LARGE | 0/1 | — | WP-01 | — |
 
 ## Branch model
 
@@ -107,10 +111,7 @@ what they own, and what the backlog and QA systems currently say.
 | [[BUG-3152-post-users-userid-roles-lets-a-delegated-role-assignment-adm|BUG-3152]] | POST /users/:userId/roles lets a delegated role-assignment admin self-grant GLOBAL_ADMIN | AUTHORIZATION | CRITICAL | FIXED | api:users/users.service.ts, api:users/users.controller.ts | DONE |
 | [[BUG-3154-employee-bank-accounts-ibans-cnics-and-tax-identifiers-are-s|BUG-3154]] | Employee bank accounts, IBANs, CNICs and tax identifiers are stored in plaintext beside an unused AES-256-GCM service | DATA_INTEGRITY | CRITICAL | OPEN | api:employees, api:compensation | PLAN_REQUIRED |
 | [[BUG-3155-fieldsecurityrule-masking-is-enforced-only-in-the-browser-th|BUG-3155]] | FieldSecurityRule masking is enforced only in the browser; the API sends the unmasked value | AUTHORIZATION | CRITICAL | OPEN | api:employees | FIX_NOW |
-| [[BUG-3580-agreement-preview-documents-print-unresolved-placeholders|BUG-3580]] | Agreement preview documents print unresolved placeholders | BUG | CRITICAL | FIXED | api:contracts | DONE |
-| [[BUG-3581-signature-date-placeholders-block-sending-and-freeze-a-fabri|BUG-3581]] | Signature-date placeholders block sending and freeze a fabricated date into signed agreements | BUG | CRITICAL | FIXED | api:contracts | DONE |
 | [[BUG-3862-new-critical-advisories-in-next-js-and-proxy-addr-and-a-cros|BUG-3862]] | New critical advisories in Next.js and proxy-addr, and a cross-tenant nodemailer advisory, block every develop integration | SECURITY | CRITICAL | FIXED | apps/web, apps/admin, apps/landing, notifications | FIX_NOW |
-| [[BUG-3883-employee-profile-returns-the-linked-user-s-password-hash-and|BUG-3883]] | Employee profile returns the linked user's password hash and MFA secrets, and 500s for MFA-enrolled users | SECURITY | CRITICAL | FIXED | employees, apps/web | FIX_NOW |
 
 ## Owner Decisions Pending
 
@@ -125,6 +126,8 @@ Questions where the engineering is understood and the **product answer is**
 - [[BUG-3333-tenant-buyers-choose-their-own-currency-and-the-three-price-|BUG-3333]] — **Tenant buyers choose their own currency and the three price schedules are not equivalent**
 - [[ITEM-0132-no-multi-factor-authentication-exists-anywhere-including-for|ITEM-0132]] — **No multi-factor authentication exists anywhere, including for platform super admins**
 - [[BUG-3845-admin-security-policies-settings-page-is-a-static-mock-that-|BUG-3845]] — **Admin Security policies settings page is a static mock that saves nothing**
+- [[ITEM-0237-idle-back-off-for-the-outbox-and-data-job-pollers-to-let-neo|ITEM-0237]] — **Worker polling load on Neon: decide autosuspend and connection pooling, then bound the pollers**
+- [[ITEM-0259-retainers-cannot-link-to-a-customer-contract-record-the-cont|ITEM-0259]] — **Retainers cannot link to a customer contract record: the contracts module holds DijiPeople platform agreements and a tenant has no customer-contract model**
 - [[ITEM-0193-decide-whether-the-hr-role-may-manage-notification-events|ITEM-0193]] — **Decide whether the hr role may manage notification events**
 - [[ITEM-0222-triage-the-monitoring-incident-queue-bulk-resolve-incidents-|ITEM-0222]] — **Triage the monitoring incident queue: bulk-resolve incidents covered by fixed records, and add bulk triage by fingerprint**
 - [[ITEM-0223-decide-which-lifecycle-events-the-platform-must-emit-to-the-|ITEM-0223]] — **Decide which lifecycle events the platform must emit to the Events stream**
@@ -307,18 +310,150 @@ gap into scope — or files a `TEST_GAP` item and says so.
 | [[PLAN-057-growth-demo|growth-demo]] | BROWSER |
 | [[PLAN-057-growth-demo|growth-demo]] | SECURITY |
 | [[PLAN-057-growth-demo|growth-demo]] | PERFORMANCE |
+| [[PLAN-058-work-management|work-management]] | UNIT |
+| [[PLAN-058-work-management|work-management]] | API |
+| [[PLAN-058-work-management|work-management]] | DATABASE |
+| [[PLAN-058-work-management|work-management]] | INTEGRATION |
+| [[PLAN-058-work-management|work-management]] | BROWSER |
+| [[PLAN-058-work-management|work-management]] | SECURITY |
+| [[PLAN-058-work-management|work-management]] | PERFORMANCE |
+| [[PLAN-059-work-quality|work-quality]] | UNIT |
+| [[PLAN-059-work-quality|work-quality]] | API |
+| [[PLAN-059-work-quality|work-quality]] | DATABASE |
+| [[PLAN-059-work-quality|work-quality]] | INTEGRATION |
+| [[PLAN-059-work-quality|work-quality]] | BROWSER |
+| [[PLAN-059-work-quality|work-quality]] | SECURITY |
+| [[PLAN-059-work-quality|work-quality]] | PERFORMANCE |
+| [[PLAN-060-work-incidents|work-incidents]] | UNIT |
+| [[PLAN-060-work-incidents|work-incidents]] | API |
+| [[PLAN-060-work-incidents|work-incidents]] | DATABASE |
+| [[PLAN-060-work-incidents|work-incidents]] | INTEGRATION |
+| [[PLAN-060-work-incidents|work-incidents]] | BROWSER |
+| [[PLAN-060-work-incidents|work-incidents]] | SECURITY |
+| [[PLAN-060-work-incidents|work-incidents]] | PERFORMANCE |
+| [[PLAN-061-work-skills|work-skills]] | UNIT |
+| [[PLAN-061-work-skills|work-skills]] | API |
+| [[PLAN-061-work-skills|work-skills]] | DATABASE |
+| [[PLAN-061-work-skills|work-skills]] | INTEGRATION |
+| [[PLAN-061-work-skills|work-skills]] | BROWSER |
+| [[PLAN-061-work-skills|work-skills]] | SECURITY |
+| [[PLAN-061-work-skills|work-skills]] | PERFORMANCE |
+| [[PLAN-062-work-training|work-training]] | UNIT |
+| [[PLAN-062-work-training|work-training]] | API |
+| [[PLAN-062-work-training|work-training]] | DATABASE |
+| [[PLAN-062-work-training|work-training]] | INTEGRATION |
+| [[PLAN-062-work-training|work-training]] | E2E |
+| [[PLAN-062-work-training|work-training]] | BROWSER |
+| [[PLAN-062-work-training|work-training]] | SECURITY |
+| [[PLAN-062-work-training|work-training]] | PERFORMANCE |
+| [[PLAN-063-work-certifications|work-certifications]] | UNIT |
+| [[PLAN-063-work-certifications|work-certifications]] | API |
+| [[PLAN-063-work-certifications|work-certifications]] | DATABASE |
+| [[PLAN-063-work-certifications|work-certifications]] | INTEGRATION |
+| [[PLAN-063-work-certifications|work-certifications]] | E2E |
+| [[PLAN-063-work-certifications|work-certifications]] | BROWSER |
+| [[PLAN-063-work-certifications|work-certifications]] | SECURITY |
+| [[PLAN-063-work-certifications|work-certifications]] | PERFORMANCE |
+| [[PLAN-064-work-qualifications|work-qualifications]] | UNIT |
+| [[PLAN-064-work-qualifications|work-qualifications]] | API |
+| [[PLAN-064-work-qualifications|work-qualifications]] | DATABASE |
+| [[PLAN-064-work-qualifications|work-qualifications]] | INTEGRATION |
+| [[PLAN-064-work-qualifications|work-qualifications]] | E2E |
+| [[PLAN-064-work-qualifications|work-qualifications]] | BROWSER |
+| [[PLAN-064-work-qualifications|work-qualifications]] | SECURITY |
+| [[PLAN-064-work-qualifications|work-qualifications]] | PERFORMANCE |
+| [[PLAN-065-work-development|work-development]] | UNIT |
+| [[PLAN-065-work-development|work-development]] | API |
+| [[PLAN-065-work-development|work-development]] | DATABASE |
+| [[PLAN-065-work-development|work-development]] | INTEGRATION |
+| [[PLAN-065-work-development|work-development]] | E2E |
+| [[PLAN-065-work-development|work-development]] | BROWSER |
+| [[PLAN-065-work-development|work-development]] | SECURITY |
+| [[PLAN-065-work-development|work-development]] | PERFORMANCE |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | UNIT |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | API |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | DATABASE |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | INTEGRATION |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | E2E |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | BROWSER |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | SECURITY |
+| [[PLAN-066-recruitment-requisitions|recruitment-requisitions]] | PERFORMANCE |
+| [[PLAN-067-announcements|announcements]] | UNIT |
+| [[PLAN-067-announcements|announcements]] | API |
+| [[PLAN-067-announcements|announcements]] | DATABASE |
+| [[PLAN-067-announcements|announcements]] | INTEGRATION |
+| [[PLAN-067-announcements|announcements]] | E2E |
+| [[PLAN-067-announcements|announcements]] | BROWSER |
+| [[PLAN-067-announcements|announcements]] | SECURITY |
+| [[PLAN-067-announcements|announcements]] | PERFORMANCE |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | UNIT |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | API |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | DATABASE |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | INTEGRATION |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | E2E |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | BROWSER |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | SECURITY |
+| [[PLAN-068-policy-acknowledgements|policy-acknowledgements]] | PERFORMANCE |
+| [[PLAN-069-service-catalogue|service-catalog]] | UNIT |
+| [[PLAN-069-service-catalogue|service-catalog]] | API |
+| [[PLAN-069-service-catalogue|service-catalog]] | DATABASE |
+| [[PLAN-069-service-catalogue|service-catalog]] | INTEGRATION |
+| [[PLAN-069-service-catalogue|service-catalog]] | E2E |
+| [[PLAN-069-service-catalogue|service-catalog]] | BROWSER |
+| [[PLAN-069-service-catalogue|service-catalog]] | SECURITY |
+| [[PLAN-069-service-catalogue|service-catalog]] | PERFORMANCE |
+| [[PLAN-070-knowledge|knowledge]] | UNIT |
+| [[PLAN-070-knowledge|knowledge]] | API |
+| [[PLAN-070-knowledge|knowledge]] | DATABASE |
+| [[PLAN-070-knowledge|knowledge]] | INTEGRATION |
+| [[PLAN-070-knowledge|knowledge]] | E2E |
+| [[PLAN-070-knowledge|knowledge]] | BROWSER |
+| [[PLAN-070-knowledge|knowledge]] | SECURITY |
+| [[PLAN-070-knowledge|knowledge]] | PERFORMANCE |
+| [[PLAN-071-surveys|surveys]] | UNIT |
+| [[PLAN-071-surveys|surveys]] | API |
+| [[PLAN-071-surveys|surveys]] | DATABASE |
+| [[PLAN-071-surveys|surveys]] | INTEGRATION |
+| [[PLAN-071-surveys|surveys]] | E2E |
+| [[PLAN-071-surveys|surveys]] | BROWSER |
+| [[PLAN-071-surveys|surveys]] | SECURITY |
+| [[PLAN-071-surveys|surveys]] | PERFORMANCE |
+| [[PLAN-072-work-competencies|work-competencies]] | UNIT |
+| [[PLAN-072-work-competencies|work-competencies]] | API |
+| [[PLAN-072-work-competencies|work-competencies]] | DATABASE |
+| [[PLAN-072-work-competencies|work-competencies]] | INTEGRATION |
+| [[PLAN-072-work-competencies|work-competencies]] | E2E |
+| [[PLAN-072-work-competencies|work-competencies]] | BROWSER |
+| [[PLAN-072-work-competencies|work-competencies]] | SECURITY |
+| [[PLAN-072-work-competencies|work-competencies]] | PERFORMANCE |
+| [[PLAN-073-work-kpis|work-kpis]] | UNIT |
+| [[PLAN-073-work-kpis|work-kpis]] | API |
+| [[PLAN-073-work-kpis|work-kpis]] | DATABASE |
+| [[PLAN-073-work-kpis|work-kpis]] | INTEGRATION |
+| [[PLAN-073-work-kpis|work-kpis]] | E2E |
+| [[PLAN-073-work-kpis|work-kpis]] | BROWSER |
+| [[PLAN-073-work-kpis|work-kpis]] | SECURITY |
+| [[PLAN-073-work-kpis|work-kpis]] | PERFORMANCE |
+| [[PLAN-074-service-cases|service-cases]] | UNIT |
+| [[PLAN-074-service-cases|service-cases]] | API |
+| [[PLAN-074-service-cases|service-cases]] | DATABASE |
+| [[PLAN-074-service-cases|service-cases]] | INTEGRATION |
+| [[PLAN-074-service-cases|service-cases]] | E2E |
+| [[PLAN-074-service-cases|service-cases]] | BROWSER |
+| [[PLAN-074-service-cases|service-cases]] | SECURITY |
+| [[PLAN-074-service-cases|service-cases]] | PERFORMANCE |
 
 ## Backlog Health
 
 | | |
 |---|---|
-| Open total | 311 |
+| Open total | 273 |
 | Blocked | 4 |
-| Deferred | 125 |
-| Awaiting a product decision | 15 |
-| Awaiting Architect triage | 0 |
+| Deferred | 128 |
+| Awaiting a product decision | 17 |
+| Awaiting Architect triage | 5 |
 
-Every ordinary record carries a disposition.
+**A record nobody has triaged is work nobody has decided about.** No ordinary record may stay `TRIAGE_REQUIRED` at the end of a task.
 
 ## Deployment
 

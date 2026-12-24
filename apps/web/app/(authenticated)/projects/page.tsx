@@ -1,5 +1,8 @@
 import { StandardModuleListPage } from "@/app/components/runtime";
+import { Button } from "@/app/components/ui/button";
 import { getSessionUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/permissions";
+import { FEATURE_KEYS, PERMISSION_KEYS } from "@/lib/security-keys";
 import {
   buildStandardModuleRuntimeContext,
   buildStandardRuntimePrincipal,
@@ -7,6 +10,7 @@ import {
 import { projectRuntimeSpec } from "@/lib/runtime/modules/standard-module-specs";
 import { apiRequestJson } from "@/lib/server-api";
 import { AccessDeniedState } from "../_components/access-denied-state";
+import { isModuleOnPlan } from "../_lib/module-plan-gate";
 import {
   getBusinessUnitAccessSummary,
   hasBusinessUnitScope,
@@ -33,11 +37,23 @@ export default async function ProjectsPage({
     );
   }
 
-  const [projectsResponse, params, sessionUser] = await Promise.all([
-    apiRequestJson<ProjectListResponse>("/projects"),
-    searchParams,
-    getSessionUser(),
-  ]);
+  const [projectsResponse, params, sessionUser, availability] =
+    await Promise.all([
+      apiRequestJson<ProjectListResponse>("/projects"),
+      searchParams,
+      getSessionUser(),
+      apiRequestJson<{ enabledKeys?: string[] }>(
+        "/tenant-settings/features/availability",
+      ).catch(() => null),
+    ]);
+  // Templates create work, so the link needs Work management on the plan too.
+  const showTemplates =
+    hasPermission(
+      sessionUser?.permissionKeys ?? [],
+      PERMISSION_KEYS.PROJECTS_READ,
+    ) &&
+    availability !== null &&
+    isModuleOnPlan(availability.enabledKeys ?? null, FEATURE_KEYS.WORK_MANAGEMENT);
   const runtime = buildStandardModuleRuntimeContext({
     pageKind: "list",
     principal: buildStandardRuntimePrincipal({
@@ -58,6 +74,13 @@ export default async function ProjectsPage({
 
   return (
     <div className="dp-theme-scope dp-projects-scope grid gap-6">
+      {showTemplates ? (
+        <div className="flex justify-end">
+          <Button href="/projects/templates" variant="outline">
+            Templates
+          </Button>
+        </div>
+      ) : null}
       <StandardModuleListPage
         activeView={activeView}
         formatting={{

@@ -1,7 +1,7 @@
 # Component Index
 
-> **Last verified:** 2026-11-12
-> **Verified against commit:** 2f3c8851
+> **Last verified:** 2026-12-25
+> **Verified against commit:** 73b33d56
 >
 > **This file is generated. Do not hand-edit it.**
 > `node scripts/generate-component-index.mjs` rebuilds it;
@@ -16,8 +16,8 @@ question an agent can answer by retrieval rather than by reading a directory.
 comment beside it is the reasoning; this document is a route to both. Every row
 carries `file`:`line` for that reason — read the source before changing it.
 
-**An export missing from here is undocumented, not absent.** 935 of
-1327 exports across these kits carry no
+**An export missing from here is undocumented, not absent.** 938 of
+1335 exports across these kits carry no
 doc-comment and are omitted rather than listed as bare names. That ratio is
 itself worth knowing: it is where a UI/UX or Frontend agent is working without
 stated rationale, and where adding one is worth more than a new abstraction.
@@ -92,7 +92,7 @@ re-derived on each run.
 | `TenantTimelinePanel` | component | 1 | `apps/admin/app/_components/tenants/tenant-timeline-panel.tsx`:54 | Timeline — readable operational history, not the compliance audit log. |
 | `TenantControlPlaneError` | component | 0 | `apps/admin/app/_components/tenants/tenant-control-plane.client.ts`:512 | An API failure with the context needed to chase it. |
 | `useTenantResource` | function | 10 | `apps/admin/app/_components/tenants/tenant-control-plane.client.ts`:606 | Load one tab's data. Every tab owns its own request and is only fired when that tab is opened, so arriving on Overview does not pull Commercial, Apps and Operations with it. |
-| `relativeTime` | function | 5 | `apps/admin/app/_components/tenants/tenant-panel-ui.tsx`:439 | Relative time for heartbeat and last-seen columns. |
+| `relativeTime` | function | 6 | `apps/admin/app/_components/tenants/tenant-panel-ui.tsx`:439 | Relative time for heartbeat and last-seen columns. |
 | `humanizeLabel` | function | 4 | `apps/admin/lib/runtime/humanize-label.ts`:89 | Display text for a stored enum value, lookup key or similar. |
 | `runStandardRecordCommand` | function | 4 | `apps/admin/lib/runtime/standard-record-commands.ts`:23 | Back, New and Refresh for the record pages that are **not** the runtime. |
 | `useReasonPrompt` | function | 4 | `apps/admin/app/_components/runtime/use-reason-prompt.tsx`:62 | Collects a governed reason through the design system instead of `window.prompt` (BUG-0020). |
@@ -215,7 +215,7 @@ re-derived on each run.
 
 Metadata-driven UI is the default. New modules are declared through `lib/runtime/` and rendered by the standard runtime pages; a bespoke page needs a stated reason in the plan.
 
-231 documented export(s); 624 undocumented export(s) omitted.
+236 documented export(s); 627 undocumented export(s) omitted.
 
 | Export | Kind | Used by | Where | What it is |
 |---|---|---|---|---|
@@ -227,7 +227,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `ChartValueGrid` | component | 3 | `apps/web/app/components/charts/chart-chrome.tsx`:182 | Horizontal gridlines and their value labels. |
 | `AttendanceCorrectionForm` | component | 2 | `apps/web/app/components/attendance-corrections/attendance-correction-form.tsx`:38 | The employee's correction request form. |
 | `ChartPatternDefs` | component | 2 | `apps/web/app/components/charts/chart-chrome.tsx`:69 | One `<pattern>` per series: the series colour, overlaid with a hatch whose geometry differs per index. |
-| `DialogCloseButton` | component | 2 | `apps/web/app/components/ui/dialog.tsx`:374 | The close affordance most dialogs want in their footer or header. |
+| `DialogCloseButton` | component | 2 | `apps/web/app/components/ui/dialog.tsx`:379 | The close affordance most dialogs want in their footer or header. |
 | `MfaEnrolmentPanel` | component | 2 | `apps/web/app/components/security/mfa-panels.tsx`:121 | Scan (or type) the key, then prove it with a code. |
 | `OneTimeCodeField` | component | 2 | `apps/web/app/components/security/mfa-panels.tsx`:36 | A six-digit authenticator code: numeric keypad, and SMS/app autofill. |
 | `PasswordField` | component | 2 | `apps/web/app/components/ui/password-field.tsx`:25 | One password input with a show/hide toggle, so the activation and reset screens stop hand-rolling bare <input type="password"> elements. |
@@ -237,6 +237,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `AttendanceCorrectionPanel` | component | 1 | `apps/web/app/components/attendance-corrections/attendance-correction-panel.tsx`:29 | Raising a correction against the record the employee is already reading. |
 | `ChartLegend` | component | 1 | `apps/web/app/components/charts/chart-chrome.tsx`:301 | The legend. A list, not a row of divs, because it is a list — and because that is what lets a screen reader announce how many series there are before reading them. |
 | `GeofenceMap` | component | 1 | `apps/web/app/components/location/geofence-map.tsx`:37 | A minimal slippy map: raster tiles, one pin, one radius circle. |
+| `InboxWorkTable` | component | 1 | `apps/web/app/components/inbox/inbox-work-table.tsx`:25 | The unified work queue. |
 | `InheritedOptionChoices` | component | 1 | `apps/web/app/components/runtime/inherited-setting-control.tsx`:132 | The radio group an overridden value itself is chosen with. |
 | `InheritedSettingControl` | component | 1 | `apps/web/app/components/runtime/inherited-setting-control.tsx`:18 | "Use the inherited value" versus "Override here", made explicit. |
 | `LocationGeofencePicker` | component | 1 | `apps/web/app/components/location/location-geofence-picker.tsx`:51 | Pin, geofence circle and radius, as one control. |
@@ -245,11 +246,12 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `WorkspaceEnvironmentBanner` | component | 1 | `apps/web/app/components/workspace-environment-banner.tsx`:38 | A persistent marker on non-production workspaces. |
 | `CommandRequestError` | component | 0 | `apps/web/lib/runtime/command-failure-message.ts`:77 | An adapter's failed request, carrying the response it failed with. |
 | `WorkspaceContextLabel` | component | 0 | `apps/web/app/components/workspace-environment-banner.tsx`:66 | The workspace label for the app shell. |
-| `useFormattingContext` | function | 26 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
+| `useFormattingContext` | function | 119 | `apps/web/app/components/filters/use-formatting-context.ts`:28 | The tenant's formatting context, safe to use during render. |
 | `withRouteCustomFields` | function | 21 | `apps/web/lib/runtime/custom-fields-server.ts`:63 | A generic record page's runtime, with its tenant's custom fields merged in. |
 | `useDialogBehavior` | function | 16 | `apps/web/app/components/ui/dialog.tsx`:130 | The behaviour half of {@link Dialog}, on its own. |
-| `useSideToast` | function | 11 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |
+| `useSideToast` | function | 12 | `apps/web/app/components/notifications/use-side-toast.tsx`:19 | Local toast state plus the element that renders it. |
 | `formatChartValue` | function | 10 | `apps/web/app/components/charts/chart-format.ts`:47 | Render one measured number the way the tenant has asked for numbers to be rendered. |
+| `tenantToday` | function | 9 | `apps/web/app/components/filters/period.ts`:237 | The calendar date it is *right now, where the tenant is*. |
 | `hasChartData` | function | 8 | `apps/web/app/components/charts/chart-types.ts`:97 | `true` when there is nothing to draw: no series, or every series empty. |
 | `toClaimRuntimeRecord` | function | 7 | `apps/web/lib/runtime/modules/claims-runtime-specs.ts`:528 | The claim API nests the employee and each line's type and subtype; the list columns, the record header and the line-item subgrid all read flat names. |
 | `customFieldErrors` | function | 6 | `apps/web/lib/runtime/custom-fields.ts`:164 | BUG-3697 — the API reports a custom field's error as `details["customFields.<field>"]`; on a form the field is `<field>`. |
@@ -266,6 +268,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `linearScale` | function | 4 | `apps/web/app/components/charts/chart-geometry.ts`:67 | A linear mapping from a data domain onto a pixel range. |
 | `pointActionAccessibleLabel` | function | 4 | `apps/web/app/components/charts/chart-format.ts`:212 | The accessible name for an interactive point. |
 | `readAnalyticsFilters` | function | 4 | `apps/web/app/components/filters/analytics-search-params.ts`:115 | Read the recognised filters out of a URL, ignoring everything else. |
+| `resolvePeriod` | function | 4 | `apps/web/app/components/filters/period.ts`:329 | Turn a preset into a concrete inclusive date range. |
 | `seriesExtent` | function | 4 | `apps/web/app/components/charts/chart-geometry.ts`:1197 | The `[min, max]` across every point of every series, always including zero. |
 | `buildLinePath` | function | 3 | `apps/web/app/components/charts/chart-geometry.ts`:552 | An SVG `d` for a polyline through `points`, in data space, mapped by the given scales. |
 | `computeShares` | function | 3 | `apps/web/app/components/charts/chart-geometry.ts`:876 | Percentage shares that add up. |
@@ -275,7 +278,6 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `loadLookupOptions` | function | 3 | `apps/web/lib/runtime/custom-lookup-options.ts`:132 | Loads a lookup's options from its target's list endpoint. |
 | `niceTicks` | function | 3 | `apps/web/app/components/charts/chart-geometry.ts`:160 | Axis ticks a person would have chosen: round steps, covering `[min, max]`, roughly `count` of them. "Roughly" is honest — the returned length is usually `count` or `count + 1` and is never forced, because forcing an exact count is what produces axes labelled 0, 23.75, 47.5, 71.25, 95. |
 | `resolveComparison` | function | 3 | `apps/web/app/components/filters/period.ts`:429 | The window a period should be measured against. |
-| `resolvePeriod` | function | 3 | `apps/web/app/components/filters/period.ts`:329 | Turn a preset into a concrete inclusive date range. |
 | `resolvePlotArea` | function | 3 | `apps/web/app/components/charts/chart-geometry.ts`:229 | The drawable rectangle inside a viewBox once axis gutters are removed. |
 | `useChartIdPrefix` | function | 3 | `apps/web/app/components/charts/chart-chrome.tsx`:51 | A stable, per-instance id prefix for SVG defs. |
 | `buildApprovalRecord` | function | 2 | `apps/web/app/components/approvals/approval-record.ts`:15 | One approval, flattened into the shape the runtime record page reads. |
@@ -288,6 +290,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `readMfaError` | function | 2 | `apps/web/app/components/security/mfa-panels.tsx`:309 | Reads `message` from a JSON error body, whatever shape the proxy used. |
 | `resolvableLookupTarget` | function | 2 | `apps/web/lib/runtime/custom-lookup-options.ts`:65 | The lookup target this module resolves for a field: always for a custom field, and for any lookup when the page's own adapter has no resolver (a custom module's fields). |
 | `supportedCustomFields` | function | 2 | `apps/web/lib/runtime/custom-fields.ts`:48 | A lookup whose target has no list source here would render a dropdown that can never fill; it is left off rather than shown empty. |
+| `validateDraft` | function | 2 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:206 | Checks a draft before it is sent. |
 | `activeAnalyticsFilterCount` | function | 1 | `apps/web/app/components/filters/analytics-search-params.ts`:196 | How many scope filters are narrowing the data. |
 | `buildCreateClaimPayload` | function | 1 | `apps/web/lib/runtime/modules/claim-editor.ts`:51 | `CreateClaimRequestDto` never accepts an empty optional string — omit it. |
 | `buildLineItemPayload` | function | 1 | `apps/web/lib/runtime/modules/claim-editor.ts`:180 | `claimCurrencyCode` is always the claim request's own currency — every line must match it (`buildLineItemData` throws `BadRequestException` otherwise), so the form never lets the user pick a different one. |
@@ -304,7 +307,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `donutArcs` | function | 1 | `apps/web/app/components/charts/chart-geometry.ts`:1119 | Arc paths for a donut, in input order. |
 | `employeeCustomFieldsPayload` | function | 1 | `apps/web/lib/runtime/modules/employee-custom-fields.ts`:84 | Form values → the `customFields` part of a create or update payload. |
 | `employeeCustomFieldValues` | function | 1 | `apps/web/lib/runtime/modules/employee-custom-fields.ts`:73 | Record → form values: the API returns them under `customFields`. |
-| `emptyStateMessage` | function | 1 | `apps/web/app/components/data-table/utils.ts`:274 | Which empty state is true. |
+| `emptyStateMessage` | function | 1 | `apps/web/app/components/data-table/utils.ts`:278 | Which empty state is true. |
 | `fieldValidationErrorsAreVisible` | function | 1 | `apps/web/lib/runtime/command-failure-visibility.ts`:20 | Whether a failed command's field errors will actually appear somewhere the user can see them. |
 | `filterToFormFields` | function | 1 | `apps/web/lib/runtime/related-record-create-values.ts`:76 | Drop anything the child form does not declare, which is what gets posted. |
 | `funnelStages` | function | 1 | `apps/web/app/components/charts/chart-geometry.ts`:980 | Per-stage width and step-to-step conversion for a funnel. |
@@ -318,6 +321,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `mapPublishedForm` | function | 1 | `apps/web/lib/runtime/modules/standard-module-route-helpers.ts`:131 | Exported so the custom-module runtime (BUG-3494) turns a published form layout into FormMetadata through this one mapping rather than a second copy that would drift from what system modules render. |
 | `omitPrimaryLocationFromEmployeeUpdate` | function | 1 | `apps/web/lib/runtime/modules/employee-work-sites.ts`:130 | ADR-0014 — the employee update request never carries `locationId`: the primary site changes only through Make primary. |
 | `otherBucketLabel` | function | 1 | `apps/web/app/components/charts/chart-tokens.ts`:166 | The bucket's label carries the count, because "Other" alone hides whether the reader is looking at two rolled-up rows or two hundred. |
+| `pickQuery` | function | 1 | `apps/web/app/components/inbox/inbox-query.ts`:12 | Only the named parameters, first value each. |
 | `postEmployeeAction` | function | 1 | `apps/web/lib/runtime/modules/employee-account-actions.ts`:79 | POSTs an employee account action and throws a failure that keeps the response's status and envelope (see `CommandRequestError`), so an expected refusal is classified as one. |
 | `resolveAnalyticsPeriod` | function | 1 | `apps/web/app/components/filters/analytics-search-params.ts`:236 | The single interpretation of a URL's period, used by both the filter bar and whatever loads the data. |
 | `resolveCommandFailureMessage` | function | 1 | `apps/web/lib/runtime/command-failure-message.ts`:116 | The one line a user reads when a runtime command fails. |
@@ -329,6 +333,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `resolveSectionColumnClass` | function | 1 | `apps/web/lib/runtime/form-layout-grid.ts`:58 | ITEM-0184 (H10) — how many columns a record's sections sit in, per breakpoint. |
 | `resolveVisibleSelectedOption` | function | 1 | `apps/web/lib/runtime/lookup-search.ts`:107 | Which option should render as "selected" this render. |
 | `seedDraftFromEntry` | function | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:454 | A draft that opens showing what the record already says. |
+| `serverSearchHref` | function | 1 | `apps/web/app/components/data-table/utils.ts`:293 | BUG-3176. In server mode the search box has to reach the backend: the rows on screen are one page of a larger result, so filtering them locally can only ever find matches that happen to be on the current page. |
 | `serverViewKey` | function | 1 | `apps/web/lib/runtime/custom-modules/custom-module-runtime.ts`:192 | The key to send the API for the active view, or undefined when the view is not one the tenant published (the synthetic "all" list of a module published with no views). |
 | `stackedExtent` | function | 1 | `apps/web/app/components/charts/chart-geometry.ts`:759 | The `[min, max]` a stacked chart's value axis must cover. |
 | `stackSeries` | function | 1 | `apps/web/app/components/charts/chart-geometry.ts`:686 | Turn parallel series into cumulative segments, one column per point key. |
@@ -336,7 +341,6 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `summarizeChartShape` | function | 1 | `apps/web/app/components/charts/chart-format.ts`:256 | A one-line summary of what a chart contains, for the caption beneath it. |
 | `timestampFieldFor` | function | 1 | `apps/web/lib/runtime/related-subgrid-rows.ts`:40 | ITEM-0184 (C4) — a column with no field metadata printed its raw value, so the Assign Roles tab's "Assigned On" read `2026-09-12T22:36:04.512Z`. |
 | `toLocalDateTimeInput` | function | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:399 | An ISO instant as a `datetime-local` input value, in the viewer's own zone. |
-| `validateDraft` | function | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:206 | Checks a draft before it is sent. |
 | `validateLineItemDraft` | function | 1 | `apps/web/lib/runtime/modules/claim-editor.ts`:147 | Mirrors the server checks a line-item save will make (`buildLineItemData` in `claims.service.ts`) so the user sees the same rejection before a round trip rather than after one. |
 | `visibleRowActions` | function | 1 | `apps/web/lib/runtime/related-subgrid-rows.ts`:19 | ITEM-0179 — the declared row actions this viewer may run on this row. |
 | `withCustomFields` | function | 1 | `apps/web/lib/runtime/custom-fields.ts`:222 | Entity and forms of a runtime bundle, with the custom fields merged in. |
@@ -366,7 +370,6 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `resolveVisibleByRules` | function | 0 | `apps/web/lib/runtime/visibility.resolver.ts`:84 | Filters any list of rule-carrying items. |
 | `sparklineAriaLabel` | function | 0 | `apps/web/app/components/charts/sparkline.tsx`:169 | A ready-made `ariaLabel` for the common case: a metric over a period. |
 | `startOfWeek` | function | 0 | `apps/web/app/components/filters/period.ts`:468 | Start of the week containing `date`. |
-| `tenantToday` | function | 0 | `apps/web/app/components/filters/period.ts`:237 | The calendar date it is *right now, where the tenant is*. |
 | `truncateLabel` | function | 0 | `apps/web/app/components/charts/chart-chrome.tsx`:276 | SVG has no text overflow, so a long department name runs off the canvas and over the next chart. |
 | `myClaimRuntimeSpec` | value | 5 | `apps/web/lib/runtime/modules/claims-runtime-specs.ts`:429 | Self-service. Read is claims.read-own; every write route under /me/claims is guarded by claims.create (see claims.controller.ts), which is why `update` and Submit name claims.create rather than claims.update. |
 | `employeeAccountActionCommands` | value | 1 | `apps/web/lib/runtime/modules/employee-account-actions.ts`:11 | The employee record's account actions — Reset Password and Send Invitation. |
@@ -417,6 +420,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `AttendanceEntrySeed` | type | 1 | `apps/web/app/components/attendance-corrections/correction-form-fields.ts`:347 | The attendance record a correction can be seeded from. |
 | `ChartPoint` | type | 1 | `apps/web/app/components/charts/chart-types.ts`:27 | One measured value. `key` identifies the point for React keys, drill-down and stacking across series; it is a record id or a stable slug, never a display string. |
 | `CommandFailureContract` | type | 1 | `apps/web/lib/runtime/command-failure-message.ts`:22 | What a failed runtime command means, read out of whatever the adapter threw. |
+| `InboxWorkItem` | type | 1 | `apps/web/app/components/inbox/inbox-types.ts`:33 | One row of the unified work queue (`GET /inbox/work`), composed server-side. |
 | `ModuleViewType` | type | 1 | `apps/web/app/components/runtime/module-view-selector.tsx`:15 | The one view selector. |
 | `AnalyticsScopeFilter` | type | 0 | `apps/web/app/components/filters/analytics-filter-bar.tsx`:39 | The filter bar for every analytics screen. |
 | `AnalyticsSearchParamsInput` | type | 0 | `apps/web/app/components/filters/analytics-search-params.ts`:79 | Next's `searchParams` prop, or a real `URLSearchParams`, or a query string. |
@@ -442,6 +446,7 @@ Metadata-driven UI is the default. New modules are declared through `lib/runtime
 | `GovernedInputRequest` | type | 0 | `apps/web/app/components/feedback/use-governed-input.tsx`:37 | Collect a governed value through the design system, instead of `window.prompt`. |
 | `HierarchyCardState` | type | 0 | `apps/web/lib/runtime/modules/employee-hierarchy-tree.ts`:21 | BUG-3499 — the reporting hierarchy dialog's interaction rules, as pure functions so they can be tested without a DOM (`apps/web` jest has none). |
 | `HorizontalBarListProps` | type | 0 | `apps/web/app/components/charts/horizontal-bar-list.tsx`:43 | Ranked proportions: "how is this split up, and what is at the top". |
+| `InboxBulkPermissions` | type | 0 | `apps/web/app/components/inbox/inbox-table.tsx`:21 | Which bulk actions the caller may offer. |
 | `Point2D` | type | 0 | `apps/web/app/components/charts/chart-geometry.ts`:33 | Every calculation a chart in this directory performs, with no React in sight. |
 | `QuickCreateSubmission` | type | 0 | `apps/web/lib/runtime/quick-create-metadata.ts`:130 | Whether a quick-create dialog may submit, and what to say when it may not. |
 | `RuntimeErrorDisposition` | type | 0 | `apps/web/app/components/errors/runtime-error-classification.ts`:16 | How the global client error handler treats an error the browser raised on its own (a window `error` event or an unhandled rejection), as opposed to a failed API call. |

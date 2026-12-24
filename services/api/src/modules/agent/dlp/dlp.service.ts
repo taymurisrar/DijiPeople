@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SecretEncryptionService } from '../../../common/security/secret-encryption.service';
 import { StorageService } from '../../../common/storage/storage.service';
+import { resolveEmployeeLabels } from '../../../common/security/employee-labels';
+import { hasCurrentMonitoringConsent } from './dlp-consent';
 import { AuditService } from '../../audit/audit.service';
 import type { AuthenticatedUser } from '../../../common/interfaces/authenticated-request.interface';
 import {
@@ -16,15 +18,6 @@ import {
   ScreenCaptureBatchDto,
   UpsertDlpRuleDto,
 } from '../dto/dlp-capture.dto';
-
-/**
- * The legal-document slug an employee must have acknowledged before capture is
- * accepted, when a tenant turns `dlpConsentRequired` on. The tenant authors that
- * document through the legal module; until it exists and is acknowledged, a
- * consent-required tenant captures nothing — the gate fails closed rather than
- * collecting without a record of consent.
- */
-const DLP_MONITORING_POLICY_SLUG = 'dlp-monitoring-policy';
 
 const DEFAULT_ALERT_LIMIT = 100;
 const MAX_ALERT_LIMIT = 500;
@@ -77,7 +70,7 @@ export class DlpService {
       return { accepted: 0, captureEnabled: false };
     }
     if (
-      settings.dlpConsentRequired &&
+      // Consent is mandatory whenever capture is on; the tenant flag cannot waive it.
       !(await this.hasMonitoringConsent(user.tenantId, user.userId))
     ) {
       this.logger.warn(
@@ -153,7 +146,7 @@ export class DlpService {
       return { accepted: 0, captureEnabled: false };
     }
     if (
-      settings.dlpConsentRequired &&
+      // Consent is mandatory whenever capture is on; the tenant flag cannot waive it.
       !(await this.hasMonitoringConsent(user.tenantId, user.userId))
     ) {
       this.logger.warn(
@@ -322,7 +315,7 @@ export class DlpService {
     query: DlpAlertQueryDto,
   ) {
     const limit = Math.min(query.limit ?? DEFAULT_ALERT_LIMIT, MAX_ALERT_LIMIT);
-    return this.prisma.clipboardCaptureEvent.findMany({
+    const captures = await this.prisma.clipboardCaptureEvent.findMany({
       where: {
         tenantId: user.tenantId,
         ...(query.employeeId ? { employeeId: query.employeeId } : {}),
@@ -341,11 +334,15 @@ export class DlpService {
         firedRuleId: true,
       },
     });
+    return this.withRuleNames(
+      user,
+      await this.withEmployeeLabels(user, captures),
+    );
   }
 
   async listAlerts(user: AuthenticatedUser, query: DlpAlertQueryDto) {
     const limit = Math.min(query.limit ?? DEFAULT_ALERT_LIMIT, MAX_ALERT_LIMIT);
-    return this.prisma.dlpAlert.findMany({
+    const alerts = await this.prisma.dlpAlert.findMany({
       where: {
         tenantId: user.tenantId,
         ...(query.employeeId ? { employeeId: query.employeeId } : {}),
@@ -354,6 +351,59 @@ export class DlpService {
       orderBy: { occurredAt: 'desc' },
       take: limit,
     });
+    return this.withRuleNames(
+      user,
+      await this.withEmployeeLabels(user, alerts),
+    );
+  }
+
+  /**
+   * Adds `ruleName` beside `ruleId` / `firedRuleId` so the screen names the rule
+   * instead of printing its id. Rules are tenant-owned; one that is gone (or never
+   * belonged to this tenant) is simply unnamed.
+   */
+  private async withRuleNames<
+    T extends { ruleId?: string; firedRuleId?: string | null },
+  >(user: AuthenticatedUser, rows: T[]) {
+    const ids = [
+      ...new Set(
+        rows
+          .map((row) => row.ruleId ?? row.firedRuleId)
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const rules = ids.length
+      ? await this.prisma.dlpRule.findMany({
+          where: { tenantId: user.tenantId, id: { in: ids } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const names = new Map(rules.map((rule) => [rule.id, rule.name]));
+    return rows.map((row) => ({
+      ...row,
+      ruleName: names.get(row.ruleId ?? row.firedRuleId ?? '') ?? null,
+    }));
+  }
+
+  /**
+   * Adds `employeeName` / `employeeCode` so the review screen shows a person,
+   * not an id. Resolved inside the caller's employee read scope: an employee the
+   * caller may not read stays unnamed (both null) rather than leaking a name.
+   */
+  private async withEmployeeLabels<T extends { employeeId: string }>(
+    user: AuthenticatedUser,
+    rows: T[],
+  ) {
+    const labels = await resolveEmployeeLabels(
+      this.prisma,
+      user,
+      rows.map((row) => row.employeeId),
+    );
+    return rows.map((row) => ({
+      ...row,
+      employeeName: labels.get(row.employeeId)?.name ?? null,
+      employeeCode: labels.get(row.employeeId)?.code ?? null,
+    }));
   }
 
   /**
@@ -570,19 +620,11 @@ export class DlpService {
     );
   }
 
-  private async hasMonitoringConsent(
+  private hasMonitoringConsent(
     tenantId: string,
     userId: string,
   ): Promise<boolean> {
-    const ack = await this.prisma.legalDocumentAcknowledgement.findFirst({
-      where: {
-        tenantId,
-        userId,
-        version: { document: { slug: DLP_MONITORING_POLICY_SLUG } },
-      },
-      select: { id: true },
-    });
-    return !!ack;
+    return hasCurrentMonitoringConsent(this.prisma, tenantId, userId);
   }
 
   private async auditRuleChange(

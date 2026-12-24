@@ -60,7 +60,15 @@ describe('PayrollJournalService', () => {
       },
       payComponent: { findFirst: jest.fn() },
       taxRule: { findFirst: jest.fn() },
+      // Generate takes a row lock on the run inside a transaction (BUG-4639
+      // follow-up); the callback receives this same mock as its client.
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
+    Object.assign(prisma as object, {
+      $transaction: jest.fn(async (callback: (tx: unknown) => unknown) =>
+        callback(prisma as unknown),
+      ),
+    });
     resolver = { resolveRule: jest.fn().mockResolvedValue(postingRule()) };
     service = new PayrollJournalService(
       prisma,
@@ -88,6 +96,44 @@ describe('PayrollJournalService', () => {
       new Prisma.Decimal(0),
     );
     expect(debit.equals(credit)).toBe(true);
+  });
+
+  it('names the journal a reversal reverses, not its id (ITEM-0262)', async () => {
+    const original = journal({ id: 'journal-1', journalNumber: 'GL-1' });
+    const reversal = journal({
+      id: 'journal-2',
+      journalNumber: null,
+      originalJournalId: 'journal-1',
+    });
+    const foreign = journal({
+      id: 'journal-3',
+      journalNumber: 'GL-3',
+      originalJournalId: 'journal-0',
+    });
+    prisma.payrollJournalEntry.findMany = jest
+      .fn()
+      .mockResolvedValueOnce([original, reversal, foreign])
+      .mockResolvedValueOnce([{ id: 'journal-0', journalNumber: 'GL-0' }]);
+
+    const result = await service.listJournals(
+      { tenantId: 'tenant-1' } as never,
+      'run-1',
+    );
+
+    const byId = Object.fromEntries(
+      result.map((j) => [j.id, j.originalJournalNumber]),
+    );
+    expect(byId).toEqual({
+      'journal-1': null,
+      'journal-2': 'GL-1',
+      'journal-3': 'GL-0',
+    });
+    // The out-of-run original is looked up inside the tenant, by id, once.
+    const lookup = prisma.payrollJournalEntry.findMany.mock.calls[1][0];
+    expect(lookup.where).toEqual({
+      tenantId: 'tenant-1',
+      id: { in: ['journal-0'] },
+    });
   });
 
   it('creates a payroll exception when a posting rule is missing', async () => {
@@ -245,7 +291,11 @@ describe('PayrollJournalService', () => {
     const createMany = jest.fn().mockResolvedValue({ count: 2 });
     prisma.$transaction = jest.fn(async (callback) =>
       callback({
+        // The reversal locks the original row, then re-checks for an existing
+        // reversal under the lock (BUG-4639 follow-up): none here.
+        $queryRaw: jest.fn().mockResolvedValue([]),
         payrollJournalEntry: {
+          findFirst: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({
             id: 'reversal-1',
             journalNumber: 'GL-202604-1-REV',

@@ -38,11 +38,18 @@ export class TaxRuleResolverService {
       orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
     });
 
+    // BUG-4798: a bracket's own effective dates select the slabs in force on
+    // the calculation date. The admin list keeps showing every bracket.
+    const inForce = rules.map((rule) => ({
+      ...rule,
+      brackets: bracketsInForce(rule.brackets, input.effectiveDate),
+    }));
+
     if (input.assignedTaxRuleId) {
-      return rules.filter((rule) => rule.id === input.assignedTaxRuleId);
+      return inForce.filter((rule) => rule.id === input.assignedTaxRuleId);
     }
 
-    return rules
+    return inForce
       .map((rule) => ({ rule, score: scoreRule(rule, input) }))
       .filter((item) => item.score > 0)
       .sort(
@@ -50,6 +57,16 @@ export class TaxRuleResolverService {
       )
       .map((item) => item.rule);
   }
+}
+
+export function bracketsInForce<
+  T extends { effectiveFrom: Date | null; effectiveTo: Date | null },
+>(brackets: T[], effectiveDate: Date): T[] {
+  return brackets.filter(
+    (bracket) =>
+      (!bracket.effectiveFrom || bracket.effectiveFrom <= effectiveDate) &&
+      (!bracket.effectiveTo || bracket.effectiveTo >= effectiveDate),
+  );
 }
 
 function scoreRule(

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/formatting-context";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,6 +33,7 @@ import {
   JobOpeningMatchCriteria,
   RecruitmentStage,
 } from "../types";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 const DEFAULT_STAGE_ORDER: RecruitmentStage[] = [
   "APPLIED",
@@ -537,7 +539,8 @@ function ApplicationCard({
   dragging?: boolean;
   listeners?: SortableListeners;
 }) {
-  const appliedDate = new Date(application.appliedAt).toLocaleDateString();
+  const formattingContext = useFormattingContext();
+  const appliedDate = formatDate(application.appliedAt, formattingContext);
 
   return (
     <article

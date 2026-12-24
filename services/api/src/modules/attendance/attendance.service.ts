@@ -45,6 +45,10 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { buildCsvTemplate, type CsvFile } from '../../common/utils/csv.util';
 import { EmployeesRepository } from '../employees/employees.repository';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
 import { TenantSettingsResolverService } from '../tenant-settings/tenant-settings-resolver.service';
 import { ConfigurationResolverService } from '../tenant-settings/configuration-resolver.service';
 import {
@@ -888,33 +892,44 @@ export class AttendanceService {
     }
 
     const now = new Date();
-    const request = await this.prisma.attendanceCorrectionRequest.create({
-      data: {
-        tenantId: currentUser.tenantId,
-        attendanceEntryId: attendanceEntry?.id ?? null,
-        employeeId: employee.id,
-        requestedByUserId: currentUser.userId,
-        requestNumber: await this.nextCorrectionRequestNumber(
-          currentUser.tenantId,
-        ),
-        correctionType: dto.correctionType,
-        originalCheckInAtUtc: attendanceEntry?.checkIn ?? null,
-        originalCheckOutAtUtc: attendanceEntry?.checkOut ?? null,
-        requestedCheckInAtUtc,
-        requestedCheckOutAtUtc,
-        attendanceDate,
-        requestedWorkMode: dto.requestedWorkMode ?? null,
-        requestedWorkSiteId: dto.requestedWorkSiteId ?? null,
-        requestedOvertimeMinutes: dto.requestedOvertimeMinutes ?? null,
-        isWebFallback: Boolean(dto.fallbackReason),
-        fallbackReason: normalizeOptionalText(dto.fallbackReason),
-        reason: dto.reason.trim(),
-        // Always pending, whatever the client sent. Approval state is never a
-        // field a requester supplies.
-        status: AttendanceCorrectionStatus.PENDING_APPROVAL,
-        submittedAtUtc: now,
-      },
-      include: attendanceCorrectionInclude,
+    const requestNumber = await this.nextCorrectionRequestNumber(
+      currentUser.tenantId,
+    );
+    let workflowEnqueued = false;
+    const request = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.attendanceCorrectionRequest.create({
+        data: {
+          tenantId: currentUser.tenantId,
+          attendanceEntryId: attendanceEntry?.id ?? null,
+          employeeId: employee.id,
+          requestedByUserId: currentUser.userId,
+          requestNumber,
+          correctionType: dto.correctionType,
+          originalCheckInAtUtc: attendanceEntry?.checkIn ?? null,
+          originalCheckOutAtUtc: attendanceEntry?.checkOut ?? null,
+          requestedCheckInAtUtc,
+          requestedCheckOutAtUtc,
+          attendanceDate,
+          requestedWorkMode: dto.requestedWorkMode ?? null,
+          requestedWorkSiteId: dto.requestedWorkSiteId ?? null,
+          requestedOvertimeMinutes: dto.requestedOvertimeMinutes ?? null,
+          isWebFallback: Boolean(dto.fallbackReason),
+          fallbackReason: normalizeOptionalText(dto.fallbackReason),
+          reason: dto.reason.trim(),
+          // Always pending, whatever the client sent. Approval state is never a
+          // field a requester supplies.
+          status: AttendanceCorrectionStatus.PENDING_APPROVAL,
+          submittedAtUtc: now,
+        },
+        include: attendanceCorrectionInclude,
+      });
+      // WP-03.S6: the workflow event commits with the request, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          this.buildCorrectionSubmittedEvent(created, currentUser),
+        );
+      return created;
     });
 
     await this.syncGenericAttendanceCorrectionApproval(
@@ -922,7 +937,11 @@ export class AttendanceService {
       currentUser,
       ApprovalActionType.SUBMITTED,
     );
-    await this.emitAttendanceCorrectionSubmitted(request, currentUser);
+    await this.emitAttendanceCorrectionSubmitted(
+      request,
+      currentUser,
+      workflowEnqueued,
+    );
 
     await this.auditService.log({
       tenantId: currentUser.tenantId,
@@ -996,6 +1015,7 @@ export class AttendanceService {
       );
     }
 
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.attendanceCorrectionRequest.update({
         where: { id: request.id },
@@ -1006,10 +1026,20 @@ export class AttendanceService {
         },
       });
 
-      return tx.attendanceCorrectionRequest.findFirstOrThrow({
+      const cancelled = await tx.attendanceCorrectionRequest.findFirstOrThrow({
         where: { id: request.id, tenantId: currentUser.tenantId },
         include: attendanceCorrectionInclude,
       });
+      // WP-03.S6: the workflow event commits with the withdrawal, or not at all.
+      const event = this.buildCorrectionCancelledEvent(cancelled, currentUser);
+      if (event) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            event,
+          );
+      }
+      return cancelled;
     });
 
     await this.syncGenericAttendanceCorrectionApproval(
@@ -1018,7 +1048,11 @@ export class AttendanceService {
       ApprovalActionType.CANCELLED,
       dto.comment,
     );
-    await this.emitAttendanceCorrectionCancelled(updated, currentUser);
+    await this.emitAttendanceCorrectionCancelled(
+      updated,
+      currentUser,
+      workflowEnqueued,
+    );
 
     await this.auditService.log({
       tenantId: currentUser.tenantId,
@@ -1670,6 +1704,7 @@ export class AttendanceService {
         : AttendanceCorrectionStatus.REJECTED;
     const now = new Date();
 
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       const requestForAction =
         requestedCheckInAtUtc !== request.requestedCheckInAtUtc ||
@@ -1698,10 +1733,17 @@ export class AttendanceService {
         },
       });
 
-      return tx.attendanceCorrectionRequest.findFirstOrThrow({
+      const actioned = await tx.attendanceCorrectionRequest.findFirstOrThrow({
         where: { id: request.id, tenantId: currentUser.tenantId },
         include: attendanceCorrectionInclude,
       });
+      // WP-03.S6: the workflow event commits with the decision, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          this.buildCorrectionActionedEvent(actioned, currentUser, action),
+        );
+      return actioned;
     });
 
     await this.syncGenericAttendanceCorrectionApproval(
@@ -1712,7 +1754,12 @@ export class AttendanceService {
         : ApprovalActionType.REJECTED,
       dto.comment,
     );
-    await this.emitAttendanceCorrectionActioned(updated, currentUser, action);
+    await this.emitAttendanceCorrectionActioned(
+      updated,
+      currentUser,
+      action,
+      workflowEnqueued,
+    );
 
     await this.auditService.log({
       tenantId: currentUser.tenantId,
@@ -2298,15 +2345,25 @@ export class AttendanceService {
   private emitAttendanceCorrectionSubmitted(
     request: AttendanceCorrectionWithRelations,
     currentUser: AuthenticatedUser,
+    workflowEnqueued = false,
+  ) {
+    return this.notificationsService.emit({
+      ...this.buildCorrectionSubmittedEvent(request, currentUser),
+      workflowEnqueued,
+    });
+  }
+
+  private buildCorrectionSubmittedEvent(
+    request: AttendanceCorrectionWithRelations,
+    currentUser: AuthenticatedUser,
   ) {
     const approverUserId = request.employee.manager?.userId ?? null;
-    return this.notificationsService.emit({
+    return buildWiredWorkflowEvent('ATTENDANCE_CORRECTION_SUBMITTED_APPROVER', {
       tenantId: currentUser.tenantId,
-      eventKey: 'attendance.correction.submitted.approver',
-      moduleKey: 'attendance',
       actorUserId: currentUser.userId,
-      relatedEntityType: 'attendanceCorrectionRequest',
       relatedEntityId: request.id,
+      // A request is submitted once.
+      transitionId: workflowTransitionId('submitted', request.id),
       relatedRecordNumber: request.requestNumber,
       metadata: {
         employeeId: request.employeeId,
@@ -2324,27 +2381,40 @@ export class AttendanceService {
     request: AttendanceCorrectionWithRelations,
     currentUser: AuthenticatedUser,
     action: 'approve' | 'reject',
+    workflowEnqueued = false,
   ) {
     return this.notificationsService.emit({
-      tenantId: currentUser.tenantId,
-      eventKey:
-        action === 'approve'
-          ? 'attendance.correction.approved.employee'
-          : 'attendance.correction.rejected.employee',
-      moduleKey: 'attendance',
-      actorUserId: currentUser.userId,
-      relatedEntityType: 'attendanceCorrectionRequest',
-      relatedEntityId: request.id,
-      relatedRecordNumber: request.requestNumber,
-      metadata: {
-        employeeId: request.employeeId,
-        employeeName: formatEmployeeName(request.employee),
-        correctionRequestId: request.id,
-        correctionType: request.correctionType,
-        eventAtUtc: new Date().toISOString(),
-        targetUrl: `/attendance/corrections/${request.id}`,
-      },
+      ...this.buildCorrectionActionedEvent(request, currentUser, action),
+      workflowEnqueued,
     });
+  }
+
+  private buildCorrectionActionedEvent(
+    request: AttendanceCorrectionWithRelations,
+    currentUser: AuthenticatedUser,
+    action: 'approve' | 'reject',
+  ) {
+    return buildWiredWorkflowEvent(
+      action === 'approve'
+        ? 'ATTENDANCE_CORRECTION_APPROVED_EMPLOYEE'
+        : 'ATTENDANCE_CORRECTION_REJECTED_EMPLOYEE',
+      {
+        tenantId: currentUser.tenantId,
+        actorUserId: currentUser.userId,
+        relatedEntityId: request.id,
+        // A request is decided once.
+        transitionId: workflowTransitionId(action, request.id),
+        relatedRecordNumber: request.requestNumber,
+        metadata: {
+          employeeId: request.employeeId,
+          employeeName: formatEmployeeName(request.employee),
+          correctionRequestId: request.id,
+          correctionType: request.correctionType,
+          eventAtUtc: new Date().toISOString(),
+          targetUrl: `/attendance/corrections/${request.id}`,
+        },
+      },
+    );
   }
 
   /**
@@ -2355,17 +2425,26 @@ export class AttendanceService {
   private emitAttendanceCorrectionCancelled(
     request: AttendanceCorrectionWithRelations,
     currentUser: AuthenticatedUser,
+    workflowEnqueued = false,
+  ) {
+    const event = this.buildCorrectionCancelledEvent(request, currentUser);
+    if (!event) return Promise.resolve();
+    return this.notificationsService.emit({ ...event, workflowEnqueued });
+  }
+
+  private buildCorrectionCancelledEvent(
+    request: AttendanceCorrectionWithRelations,
+    currentUser: AuthenticatedUser,
   ) {
     const approverUserId = request.employee.manager?.userId ?? null;
-    if (!approverUserId) return Promise.resolve();
+    if (!approverUserId) return null;
 
-    return this.notificationsService.emit({
+    return buildWiredWorkflowEvent('ATTENDANCE_CORRECTION_CANCELLED_APPROVER', {
       tenantId: currentUser.tenantId,
-      eventKey: 'attendance.correction.cancelled.approver',
-      moduleKey: 'attendance',
       actorUserId: currentUser.userId,
-      relatedEntityType: 'attendanceCorrectionRequest',
       relatedEntityId: request.id,
+      // A request is withdrawn once.
+      transitionId: workflowTransitionId('cancelled', request.id),
       relatedRecordNumber: request.requestNumber,
       metadata: {
         employeeId: request.employeeId,

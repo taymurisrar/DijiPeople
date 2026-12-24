@@ -288,12 +288,219 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     availability: 'NOT_YET_AVAILABLE',
   },
   {
+    code: 'work.digest.ready',
+    name: 'Work digest ready',
+    description:
+      'Sent to a person who subscribed to a stakeholder digest when a run of it is delivered, in the app or by email.',
+    category: NotificationEventCategory.TASKS,
+    defaultChannels: [NotificationChannel.IN_APP, NotificationChannel.EMAIL],
+    enabledByDefault: true,
+    systemTemplateKey: 'WORK_DIGEST_READY',
+  },
+  {
+    code: 'work.daily-update.missed',
+    name: 'Daily update missed',
+    description:
+      "Sent to a reporting manager when a team member's daily update is still missing after the escalation window of the policy that governs them.",
+    category: NotificationEventCategory.TASKS,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
     code: 'employee.onboarding.task.assigned',
     name: 'Employee onboarding task assigned',
     description: 'Created when an onboarding task is assigned.',
     category: NotificationEventCategory.ONBOARDING,
     defaultChannels: [NotificationChannel.IN_APP],
     enabledByDefault: true,
+  },
+  {
+    code: 'certification.expiry.reminder',
+    name: 'Certificate expiry reminder',
+    description:
+      'Sent once at the closest configured stage before a certificate expires, and once when it has expired.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'training.assignment.reminder',
+    name: 'Training assignment reminder',
+    description:
+      'Sent once when an assigned course is due soon, due today and overdue.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.return.requested',
+    name: 'Asset return requested',
+    description:
+      "Sent to the asset owner, the issuer and the holder's manager when the holder asks for an asset to be collected.",
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.submitted',
+    name: 'Access request submitted',
+    description:
+      'Sent to the people who may decide a new access request: the resource owner, or HR when the resource has none.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.approved',
+    name: 'Access request approved',
+    description:
+      'Sent to the provisioner (and HR when none is named) when an access request is approved and is waiting to be carried out.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.rejected',
+    name: 'Access request rejected',
+    description:
+      'Sent to the requester and the person the access was for when a request is rejected.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.provisioned',
+    name: 'Access provisioned',
+    description:
+      'Sent to the requester and the person the access was for once a provisioner has confirmed the access was granted.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'announcement.published',
+    name: 'Announcement published',
+    description:
+      'Sent to the people an announcement is addressed to when it is published, or when its scheduled time arrives.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'service.case.submitted',
+    name: 'Service case submitted',
+    description:
+      'Sent to the people who handle a queue when a request is routed to it.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'service.case.updated',
+    name: 'Service case updated',
+    description:
+      'Sent to the person who asked when their case is answered, resolved or needs their reply.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'service.case.escalated',
+    name: 'Service case escalated',
+    description: 'Sent to a queue lead when a case passes its service level.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'survey.opened',
+    name: 'Survey opened',
+    description:
+      'Sent to the people a survey or pulse check is addressed to when it is opened.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'survey.reminder',
+    name: 'Survey reminder',
+    description:
+      'Sent to the invited people who have not yet taken part when HR sends a reminder. HR sees only how many were reminded.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'policy.acknowledgement.requested',
+    name: 'Policy acknowledgement requested',
+    description:
+      'Sent to the people a policy acknowledgement campaign is addressed to when it is launched.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'policy.acknowledgement.reminder',
+    name: 'Policy acknowledgement reminder',
+    description:
+      'Sent to the people who have not yet acknowledged a policy when HR sends a reminder.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'access.request.revoked',
+    name: 'Access revoked',
+    description:
+      'Sent to the person the access was for once the removal of their access is confirmed.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'clearance.completed',
+    name: 'Clearance completed',
+    description:
+      "Sent to the person who opened a clearance case and the leaver's manager when every item is cleared or waived and HR finishes the case.",
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.warranty.expiring',
+    name: 'Asset warranty expiring',
+    description:
+      'Sent once to the asset owner and the register keepers when an asset warranty is about to end.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.maintenance.due',
+    name: 'Asset maintenance due',
+    description:
+      'Sent once to the asset owner and the register keepers when scheduled maintenance is coming due.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'work.asset.report.filed',
+    name: 'Asset loss or damage reported',
+    description:
+      'Sent to the asset owner and the register keepers when a holder or keeper reports an asset lost or damaged.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: true,
+  },
+  {
+    code: 'recruitment.application.stage.changed',
+    name: 'Recruitment application stage changed',
+    description:
+      'Raised after an application moves to a new stage (including rejection and hire). Selectable in workflows and notification rules. Does not imply an interview was scheduled.',
+    category: NotificationEventCategory.EMPLOYEE,
+    defaultChannels: [NotificationChannel.IN_APP],
+    enabledByDefault: false,
   },
   {
     code: 'TIMESHEET_APPROVAL_REQUEST',
@@ -498,6 +705,15 @@ export const NOTIFICATION_EVENT_CATALOG: NotificationEventDefinition[] = [
     description: 'Sent when a loan request is rejected.',
     category: NotificationEventCategory.APPROVAL,
     defaultChannels: [NotificationChannel.IN_APP, NotificationChannel.EMAIL],
+    enabledByDefault: true,
+  },
+  {
+    code: 'LOAN_SETTLED',
+    name: 'Loan settled early',
+    description:
+      'Sent when an active loan is settled early and its remaining installments are waived. Workflows can be authored against it.',
+    category: NotificationEventCategory.PAYROLL,
+    defaultChannels: [NotificationChannel.IN_APP],
     enabledByDefault: true,
   },
   {

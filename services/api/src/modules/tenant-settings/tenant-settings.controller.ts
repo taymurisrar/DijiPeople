@@ -21,6 +21,7 @@ import {
   RequirePermission,
 } from '../../common/decorators/permissions.decorator';
 import { Public } from '../../common/decorators/public.decorator';
+import { PublicRateLimitGuard } from '../../common/guards/public-rate-limit.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
@@ -91,6 +92,7 @@ export class TenantSettingsController {
   }
 
   @Public()
+  @UseGuards(PublicRateLimitGuard)
   @Get('public-branding')
   async getPublicBranding(@Query('tenantSlug') tenantSlug?: string) {
     return this.service.getPublicBranding(tenantSlug);
@@ -200,6 +202,13 @@ export class TenantSettingsController {
     @Body() dto: UpdateTenantFeaturesDto,
   ) {
     return this.service.updateTenantFeatures(user, dto);
+  }
+
+  @Get('work-operations-thresholds')
+  @Permissions(SETTINGS_READ_PERMISSION)
+  @RequirePermission(ENTITY_KEYS.SETTINGS, 'read')
+  async getWorkOperationsThresholds(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getWorkOperationsThresholds(user.tenantId);
   }
 
   @Get(':category')

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCalendarDate } from "@/lib/formatting-context";
+import { formatDateTime } from "@/lib/formatting-context";
 import type { ViewMetadata } from "@/lib/runtime/metadata-runtime.types";
 import {
   Check,
@@ -19,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 import { PermissionGate } from "../../_components/permission-gate";
+import { useFormattingContext } from "@/app/components/filters/use-formatting-context";
 
 type ExportItem = {
   id: string;
@@ -104,6 +107,7 @@ export function TimesheetExportActions({
   selectedRecordIds: readonly string[];
   timezone: string;
 }) {
+  const formattingContext = useFormattingContext();
   const rootRef = useRef<HTMLDivElement>(null);
   const [format, setFormat] = useState<ExportFormat>("XLSX");
   const [items, setItems] = useState<ExportItem[]>([]);
@@ -362,7 +366,7 @@ export function TimesheetExportActions({
                 onChange={(month) =>
                   setAdvanced((current) => ({ ...current, month }))
                 }
-                options={monthOptions()}
+                options={monthOptions(formattingContext)}
                 value={advanced.month}
               />
               <CompactSelect
@@ -472,7 +476,7 @@ export function TimesheetExportActions({
                     </p>
                     <p className="truncate text-xs text-muted">
                       {item.rowCount} rows ·{" "}
-                      {new Date(item.requestedAt).toLocaleString()}
+                      {formatDateTime(item.requestedAt, formattingContext)}
                     </p>
                     {item.failureReason ? (
                       <p className="mt-1 text-xs text-danger">
@@ -751,12 +755,10 @@ function resolveCurrentViewFilters({
   return resolved;
 }
 
-function monthOptions() {
+function monthOptions(context: ReturnType<typeof useFormattingContext>) {
   return Array.from({ length: 12 }, (_, index) => ({
     id: String(index + 1),
-    label: new Intl.DateTimeFormat(undefined, { month: "short" }).format(
-      new Date(2024, index, 1),
-    ),
+    label: formatCalendarDate(new Date(Date.UTC(2024, index, 1)), "month-short", context),
   }));
 }
 

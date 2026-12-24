@@ -8,7 +8,7 @@ aliases: [Domain Map]
 
 Attribution is by counted Prisma call sites, not by name. A model with no call site anywhere is listed under **Unattributed** — that is a finding, not a gap in the tooling. See [[known-gaps]].
 
-**344 models · 322 enums · 269 tenant-scoped · 13 with an entity note**
+**469 models · 428 enums · 394 tenant-scoped · 13 with an entity note**
 
 Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 
@@ -25,32 +25,125 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `RefreshToken` | yes | `auth` | — |
 | `Role` | yes | `roles` | [[entity-role|documented]] |
 | `RoleMiscPermission` | yes | `roles` | — |
-| `RolePermission` | yes | `roles` | — |
+| `RolePermission` | yes | `permissions` | — |
 | `RolePrivilege` | yes | `permissions` | — |
 | `UserInvitation` | yes | `auth` | — |
 | `UserMfaRecoveryCode` | yes | `auth` | — |
 | `UserPermission` | yes | `users` | — |
 | `UserRole` | yes | `users` | — |
 
-## People — 15 models
+## People — 108 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
+| `AccessProvisioningAttempt` | yes | `work-items` | — |
+| `AccessProvisioningCallback` | yes | `work-items` | — |
+| `AccessProvisioningCredential` | yes | `work-items` | — |
+| `AccessRequest` | yes | `work-items` | — |
+| `AccessRequestEvent` | yes | `work-items` | — |
+| `AccessResource` | yes | `work-items` | — |
 | `BusinessUnit` | yes | `organization` | [[entity-business-unit|documented]] |
+| `CertificationReminder` | yes | `work-intelligence` | — |
+| `CertificationType` | yes | `work-intelligence` | — |
+| `ClearanceCase` | yes | `work-items` | — |
+| `ClearanceException` | yes | `work-items` | — |
+| `ClearanceItem` | yes | `work-items` | — |
+| `Competency` | yes | `work-intelligence` | — |
+| `CompetencyLevel` | yes | `work-intelligence` | — |
+| `ContributionEntry` | yes | `contributions` | — |
+| `DailyUpdate` | yes | `daily-updates` | — |
+| `DailyUpdateEscalation` | yes | `daily-updates` | — |
+| `DailyUpdateItem` | yes | `daily-updates` | — |
+| `DailyUpdatePolicy` | yes | `daily-updates` | — |
+| `DailyUpdateScopePolicy` | yes | `daily-updates` | — |
+| `DecisionAction` | yes | `work-items` | — |
 | `Department` | yes | `organization` | — |
 | `Designation` | yes | `organization` | — |
+| `DevelopmentPlan` | yes | `work-intelligence` | — |
+| `DevelopmentPlanItem` | yes | `work-intelligence` | — |
+| `DigestRun` | yes | `work-digests` | — |
+| `DigestSubscription` | yes | `work-digests` | — |
 | `DocumentVersion` | yes | `employees` | — |
+| `DutyChecklistItem` | yes | `work-items` | — |
+| `DutyHandover` | yes | `work-items` | — |
+| `DutyOccurrence` | yes | `work-items` | — |
+| `DutyOccurrenceCheck` | yes | `work-items` | — |
+| `DutyTemplate` | yes | `work-items` | — |
 | `Employee` | yes | `employees` | [[entity-employee|documented]] |
+| `EmployeeCertification` | yes | `work-intelligence` | — |
 | `EmployeeEducation` | yes | `employees` | — |
 | `EmployeeHistory` | yes | `employees` | — |
 | `EmployeeLevel` | yes | `employee-levels` | — |
 | `EmployeePreviousEmployment` | yes | `employees` | — |
+| `EmployeeSkill` | yes | `work-intelligence` | — |
+| `EmployeeWorkProfileAssignment` | yes | `work-profiles` | — |
 | `EmploymentType` | yes | `employment-types` | — |
+| `InternalOpportunity` | yes | `work-intelligence` | — |
+| `KpiAssignment` | yes | `work-intelligence` | — |
+| `KpiDefinition` | yes | `work-intelligence` | — |
+| `KpiDefinitionVersion` | yes | `work-intelligence` | — |
+| `KpiEligibilityRule` | yes | `work-intelligence` | — |
+| `KpiSourceBinding` | yes | `work-intelligence` | — |
+| `LaborRate` | yes | `work-intelligence` | — |
 | `Location` | yes | `organization` | — |
+| `MeetingAttendee` | yes | `work-items` | — |
+| `MeetingRecord` | yes | `work-items` | — |
+| `OpenShift` | yes | `work-items` | — |
+| `OpportunityApplication` | yes | `work-intelligence` | — |
 | `Organization` | yes | `organization` | — |
+| `ProjectClosure` | yes | `work-items` | — |
+| `ProjectRetainer` | yes | `work-intelligence` | — |
+| `ProjectTemplate` | yes | `work-items` | — |
+| `QualificationRequirement` | yes | `work-intelligence` | — |
+| `RoleCompetencyProfile` | yes | `work-intelligence` | — |
+| `RosterEntry` | yes | `work-items` | — |
+| `ShiftSwapRequest` | yes | `work-items` | — |
+| `SkillDefinition` | yes | `work-intelligence` | — |
+| `SkillMappingBatch` | yes | `work-intelligence` | — |
+| `SkillProficiencyScale` | yes | `work-intelligence` | — |
+| `SkillRequirement` | yes | `work-intelligence` | — |
 | `Team` | yes | `teams` | — |
 | `TeamMember` | yes | `teams` | — |
 | `TeamRole` | yes | `teams` | — |
+| `TrainingAssignment` | yes | `work-intelligence` | — |
+| `TrainingAssignmentRule` | yes | `work-intelligence` | — |
+| `TrainingContentItem` | yes | `work-intelligence` | — |
+| `TrainingCourse` | yes | `work-intelligence` | — |
+| `TrainingCourseVersion` | yes | `work-intelligence` | — |
+| `TrainingProgress` | yes | `work-intelligence` | — |
+| `TrainingQuiz` | yes | `work-intelligence` | — |
+| `TrainingQuizAttempt` | yes | `work-intelligence` | — |
+| `TrainingQuizOption` | yes | `work-intelligence` | — |
+| `TrainingQuizQuestion` | yes | `work-intelligence` | — |
+| `TrainingReminder` | yes | `work-intelligence` | — |
+| `TrainingVersionSkill` | yes | `work-intelligence` | — |
+| `WorkAsset` | yes | `work-items` | — |
+| `WorkAssetAssignment` | yes | `work-items` | — |
+| `WorkAssetMaintenance` | yes | `work-items` | — |
+| `WorkAssetMaintenanceSchedule` | yes | `work-items` | — |
+| `WorkAssetReminder` | yes | `work-items` | — |
+| `WorkAssetReport` | yes | `work-items` | — |
+| `WorkBlockerReroute` | yes | `work-items` | — |
+| `WorkDecision` | yes | `work-items` | — |
+| `WorkDiscussionMessage` | yes | `work-items` | — |
+| `WorkDowntimeEvent` | yes | `work-items` | — |
+| `WorkIncident` | yes | `work-items` | — |
+| `WorkIncidentAction` | yes | `work-items` | — |
+| `WorkItem` | yes | `work-items` | — |
+| `WorkItemBlocker` | yes | `work-items` | — |
+| `WorkItemContributor` | yes | `work-items` | — |
+| `WorkItemDependency` | yes | `work-items` | — |
+| `WorkItemOwnerChange` | yes | `work-items` | — |
+| `WorkProfile` | yes | `work-profiles` | — |
+| `WorkProfileVersion` | yes | `work-profiles` | — |
+| `WorkQualityDefectCategory` | yes | `work-items` | — |
+| `WorkQualityReview` | yes | `work-items` | — |
+| `WorkQualityRubric` | yes | `work-items` | — |
+| `WorkQualityRubricVersion` | yes | `work-items` | — |
+| `WorkQualitySamplingPlan` | yes | `work-items` | — |
+| `WorkQueue` | yes | `work-items` | — |
+| `WorkServiceFeedback` | yes | `work-items` | — |
+| `WorkUnit` | yes | `work-profiles` | — |
 
 ## Time — 43 models
 
@@ -158,7 +251,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `TravelAllowancePolicy` | yes | `business-trips` | — |
 | `TravelAllowanceRule` | yes | `business-trips` | — |
 
-## Talent — 26 models
+## Talent — 31 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -179,17 +272,22 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DocumentReference` | yes | `recruitment` | — |
 | `DocumentType` | yes | `documents` | — |
 | `EmployeeOnboarding` | yes | `onboarding` | — |
+| `HeadcountBudget` | yes | `recruitment` | — |
+| `HiringRequisition` | yes | `recruitment` | — |
+| `HiringRequisitionEvent` | yes | `recruitment` | — |
 | `JobOpening` | yes | `recruitment` | — |
 | `OnboardingTask` | yes | `onboarding` | — |
 | `OnboardingTemplate` | yes | `onboarding` | — |
 | `Policy` | yes | `policies` | — |
+| `PolicyAcknowledgement` | yes | `policies` | — |
+| `PolicyAcknowledgementCampaign` | yes | `policies` | — |
 | `PolicyAssignment` | yes | `policies` | — |
 | `Project` | yes | `projects` | — |
 | `ProjectAssignment` | yes | `projects` | — |
 | `RecruitmentPipeline` | yes | `recruitment` | — |
 | `RecruitmentPipelineStage` | yes | `recruitment` | — |
 
-## Governance — 12 models
+## Governance — 14 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -205,8 +303,10 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `Workflow` | yes | `workflows` | — |
 | `WorkflowAction` | no | `workflows` | — |
 | `WorkflowRun` | yes | `workflows` | — |
+| `WorkflowRunStep` | yes | `workflows` | — |
+| `WorkflowVersion` | yes | `workflows` | — |
 
-## Commercial — 78 models
+## Commercial — 77 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -233,7 +333,6 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `Lead` | no | `leads` | — |
 | `LeadAttributionCorrection` | no | `leads` | — |
 | `LegalDocument` | no | **none** | — |
-| `LegalDocumentAcknowledgement` | yes | `legal` | — |
 | `LegalDocumentVersion` | no | `legal` | — |
 | `Market` | no | `super-admin` | — |
 | `MarketCountry` | no | `super-admin` | — |
@@ -334,21 +433,45 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkSchedule` | yes | `tenant-settings` | — |
 | `WorkScheduleDay` | yes | `tenant-settings` | — |
 
-## Messaging — 9 models
+## Messaging — 33 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
+| `Announcement` | yes | `announcements` | — |
+| `AnnouncementAudience` | yes | `announcements` | — |
+| `AnnouncementRead` | yes | `announcements` | — |
 | `EmailDeliveryLog` | yes | `notifications` | — |
 | `EmailProviderSetting` | yes | `notifications` | — |
 | `EmailTemplate` | yes | `notifications` | — |
+| `EmailTemplateRevision` | yes | `notifications` | — |
+| `KnowledgeArticle` | yes | `knowledge` | — |
+| `KnowledgeArticleAudience` | yes | `knowledge` | — |
+| `KnowledgeArticleLink` | yes | `knowledge` | — |
+| `KnowledgeArticleVersion` | yes | `knowledge` | — |
 | `Notification` | yes | `notifications` | — |
 | `NotificationEvent` | no | `notifications` | — |
 | `NotificationPreference` | yes | `notifications` | — |
 | `NotificationRecipient` | yes | `notifications` | — |
 | `NotificationRule` | yes | `notifications` | — |
 | `NotificationTemplate` | yes | **none** | — |
+| `ServiceCase` | yes | `service-cases` | — |
+| `ServiceCaseAttachment` | yes | `service-cases` | — |
+| `ServiceCaseEvent` | yes | `service-cases` | — |
+| `ServiceCaseQueue` | yes | `service-cases` | — |
+| `ServiceCaseQueueMember` | yes | `service-cases` | — |
+| `ServiceCaseRoute` | yes | `service-cases` | — |
+| `ServiceCatalogItem` | yes | `service-catalog` | — |
+| `ServiceRequest` | yes | `service-catalog` | — |
+| `ServiceRequestType` | yes | `service-catalog` | — |
+| `SlaPolicy` | yes | **none** | — |
+| `Survey` | yes | `surveys` | — |
+| `SurveyAudience` | yes | `surveys` | — |
+| `SurveyParticipation` | yes | `surveys` | — |
+| `SurveyQuestion` | yes | `surveys` | — |
+| `SurveyResponse` | yes | `surveys` | — |
+| `SurveySettings` | yes | `surveys` | — |
 
-## Platform ops — 38 models
+## Platform ops — 39 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -366,6 +489,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DlpRule` | yes | `agent` | — |
 | `EmployeeDevice` | yes | `agent` | — |
 | `EmployeeDocumentReference` | yes | **none** | — |
+| `LegalDocumentAcknowledgement` | yes | `agent` | — |
 | `NotificationInteractionLog` | yes | `inbox` | — |
 | `OutboxEvent` | yes | `outbox` | — |
 | `OutboxEventConsumption` | no | `outbox` | — |
@@ -391,7 +515,7 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `WorkforceSnapshotDaily` | yes | `reporting` | — |
 | `WorkSession` | yes | `agent` | — |
 
-## Unattributed — 15 models
+## Unattributed — 16 models
 
 | Model | Tenant | Owning module | Note |
 |---|---|---|---|
@@ -399,14 +523,15 @@ Related: [[data-model-overview]] · [[glossary]] · [[discovery-status]]
 | `DataJobBatch` | yes | **none** | — |
 | `DataMappingProfile` | yes | **none** | — |
 | `EmergencyContact` | yes | **none** | — |
+| `KpiTarget` | yes | **none** | — |
 | `PlatformNumberSequence` | no | **none** | — |
+| `PolicyCampaignAudience` | yes | **none** | — |
 | `PolicySnapshot` | yes | **none** | — |
 | `ProcessingCycle` | yes | **none** | — |
 | `ProjectRole` | yes | **none** | — |
 | `SalaryComponent` | yes | **none** | — |
 | `SlaEscalationLevel` | yes | **none** | — |
 | `SlaMilestone` | yes | **none** | — |
-| `SlaPolicy` | yes | **none** | — |
 | `Subprocessor` | no | **none** | — |
 | `TenantEnvironmentGroup` | no | **none** | — |
 | `TimesheetMigrationResult` | yes | **none** | — |

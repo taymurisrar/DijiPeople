@@ -1,3 +1,4 @@
+import { formatDateTime as formatTenantDateTime } from "@/lib/formatting-context";
 import type {
   ConnectionMode,
   IntegrationReadiness,
@@ -166,7 +167,7 @@ export function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleString();
+  return formatTenantDateTime(parsed);
 }
 
 /** "Every 30 minutes", or a plain dash when nothing is scheduled. */

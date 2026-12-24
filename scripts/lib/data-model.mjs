@@ -49,6 +49,14 @@ export const MODULE_DOMAINS = new Map(
     employees: 'People',
     'employee-levels': 'People',
     'employment-types': 'People',
+    'work-profiles': 'People',
+    'work-items': 'People',
+    contributions: 'People',
+    'daily-updates': 'People',
+    'work-intelligence': 'People',
+    'work-digests': 'People',
+    'work-dashboards': 'People',
+    'work-operations': 'People',
     teams: 'People',
     organization: 'People',
 
@@ -100,6 +108,11 @@ export const MODULE_DOMAINS = new Map(
     'platform-runtime': 'Configuration',
 
     notifications: 'Messaging',
+    announcements: 'Messaging',
+    'service-catalog': 'Messaging',
+    'service-cases': 'Messaging',
+    knowledge: 'Messaging',
+    surveys: 'Messaging',
 
     'platform-auth': 'Platform ops',
     'platform-users': 'Platform ops',

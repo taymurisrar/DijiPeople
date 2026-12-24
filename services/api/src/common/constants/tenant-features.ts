@@ -19,6 +19,8 @@ export const TENANT_FEATURE_KEYS = {
   ATTENDANCE: 'attendance',
   TIMESHEETS: 'timesheets',
   PROJECTS: 'projects',
+  WORK_MANAGEMENT: 'work-management',
+  WORK_INTELLIGENCE: 'work-intelligence',
   RECRUITMENT: 'recruitment',
   ONBOARDING: 'onboarding',
   DOCUMENTS: 'documents',
@@ -67,6 +69,12 @@ export const ENTITLEMENT_GATED_MODULES: Readonly<
   payroll: TENANT_FEATURE_KEYS.PAYROLL,
   payslips: TENANT_FEATURE_KEYS.PAYROLL,
   projects: TENANT_FEATURE_KEYS.PROJECTS,
+  'work-items': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'work-digests': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'work-dashboards': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'daily-updates': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  'work-profiles': TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  contributions: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
   recruitment: TENANT_FEATURE_KEYS.RECRUITMENT,
   'tax-rules': TENANT_FEATURE_KEYS.PAYROLL,
   'time-payroll': TENANT_FEATURE_KEYS.PAYROLL,
@@ -105,6 +113,61 @@ export const ENTITLEMENT_GATED_CONTROLLERS: Readonly<
   AttendanceOperationsController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
   GatewayAdminController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
   WorkSiteReadinessController: TENANT_FEATURE_KEYS.ATTENDANCE_INTEGRATIONS,
+  // DP-MASTER WP-15.S1 (ADR-0032): one module, two tiers. Basic utilization is part of
+  // work-management (Growth and Enterprise); labor rates and project cost are
+  // work-intelligence (Enterprise only), so the module cannot be gated as a whole.
+  // Work-component ALM packaging is also work-intelligence, still enforced in the
+  // service layer (TenantEntitlementService.assertEntitled) because those controllers
+  // are shared with work-management.
+  WorkUtilizationController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  LaborRatesController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  WorkLaborCostController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  // WP-15.S2: project budget burn and the delivery forecast.
+  WorkPlanningController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  // WP-18.S2: the operations center is work-management; only its forecast wraps the
+  // work-intelligence planning forecast, so it is Enterprise.
+  WorkOperationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  AccessResourcesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  AccessRequestsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  ClearanceController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  AccessProvisioningController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkAssetSchedulesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkAssetReportsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  WorkOperationsForecastController: TENANT_FEATURE_KEYS.WORK_INTELLIGENCE,
+  WorkRetainersController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // ITEM-0258: retainer HOURS are work-management (Growth and Enterprise); the allocated
+  // value, currency and contract reference are Enterprise and are refused in the service.
+  WorkRetainerSetupController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  EmployeeSkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-12.S1: the skill catalogue and proficiency scale, sold with work management.
+  SkillsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  SkillRequirementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-12.S3: the training catalogue. Sold with work management for now; a dedicated
+  // `learning` key is a commercial (D04) decision, recorded as owner-gated.
+  TrainingCoursesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  TrainingAssignmentsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  TrainingQuizzesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  QualificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  DevelopmentController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  CompetenciesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  KpiDefinitionsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  KpiAssignmentsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  KpiSourcesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  TrainingRulesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  CertificationTypesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  CertificationsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S2: sold with work management (Growth and Enterprise); a dedicated key is an owner decision.
+  AnnouncementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S3: policy acknowledgement campaigns ride with work management until an owner decision adds a key.
+  PolicyAcknowledgementsController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S4: the service catalogue rides with work management until an owner decision adds a key.
+  ServiceCatalogController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S5: service cases ride with work management until an owner decision adds a key.
+  ServiceCasesController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S7: the knowledge base rides with work management until an owner decision adds a key.
+  KnowledgeController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
+  // WP-13.S8: surveys ride with work management until an owner decision (the slice text proposes Enterprise only).
+  SurveysController: TENANT_FEATURE_KEYS.WORK_MANAGEMENT,
 };
 
 /** Controllers that must stay open whatever the plan, and why. */

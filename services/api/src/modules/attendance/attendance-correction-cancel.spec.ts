@@ -88,7 +88,10 @@ function buildService(correction: ReturnType<typeof buildCorrection>) {
     {} as never,
     {} as never,
     { log: jest.fn() } as never,
-    { emit: jest.fn().mockResolvedValue(undefined) } as never,
+    {
+      emit: jest.fn().mockResolvedValue(undefined),
+      enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+    } as never,
     prisma as never,
     {} as never,
     {} as never,

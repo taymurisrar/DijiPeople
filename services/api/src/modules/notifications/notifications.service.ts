@@ -57,7 +57,8 @@ import {
 } from './notification-event-delivery';
 import { SecretEncryptionService } from '../../common/security/secret-encryption.service';
 import { NotificationsRepository } from './notifications.repository';
-import { WorkflowRuntimeService } from '../workflows/workflow-runtime.service';
+import { WorkflowDispatchService } from '../workflows/workflow-dispatch.service';
+import type { WiredWorkflowEvent } from '../workflows/workflow-registry';
 import type {
   EmailDeliveryLogCreateInput,
   EmailProviderLookupInput,
@@ -68,6 +69,19 @@ import type {
 const CATALOG_BY_CODE = new Map(
   NOTIFICATION_EVENT_CATALOG.map((event) => [event.code, event]),
 );
+
+export interface WorkflowEmitInput {
+  tenantId: string;
+  eventKey: string;
+  moduleKey: string;
+  actorUserId?: string | null;
+  relatedEntityType: string;
+  relatedEntityId: string;
+  relatedRecordNumber?: string | null;
+  metadata?: Record<string, unknown> | null;
+  /** Stable identity of the transition, so a duplicate emission collapses. */
+  transitionId?: string | null;
+}
 
 function notificationEventNotFound() {
   return new NotFoundException({
@@ -85,8 +99,8 @@ export class NotificationsService {
     private readonly notificationsRepository: NotificationsRepository,
     private readonly emailService: EmailService,
     private readonly secretEncryption: SecretEncryptionService,
-    @Inject(forwardRef(() => WorkflowRuntimeService))
-    private readonly workflowRuntime: WorkflowRuntimeService,
+    @Inject(forwardRef(() => WorkflowDispatchService))
+    private readonly workflowDispatch: WorkflowDispatchService,
     private readonly effectiveProvider: EffectiveEmailProviderService,
     private readonly auditService: AuditService,
   ) {}
@@ -1016,16 +1030,68 @@ export class NotificationsService {
     return this.notificationsRepository.createDeliveryLog(input);
   }
 
-  async emit(input: {
-    tenantId: string;
-    eventKey: string;
-    moduleKey: string;
-    actorUserId?: string | null;
-    relatedEntityType: string;
-    relatedEntityId: string;
-    relatedRecordNumber?: string | null;
-    metadata?: Record<string, unknown> | null;
-  }) {
+  /**
+   * DP-MASTER WP-03.S6. Write the workflow event for a business transition in
+   * the producer's OWN transaction, so the state change and the event commit or
+   * roll back together and a crash between commit and enqueue cannot lose it.
+   *
+   * Returns true when the event is now durably recorded; the producer then
+   * passes `workflowEnqueued: true` to `emit` after commit so the workflows are
+   * not also run inline. Returns false when durable delivery is not in force
+   * (inline mode, the default) or the transition has no stable id; the producer
+   * changes nothing and `emit` dispatches after commit exactly as before. A
+   * failure to write the event while durable propagates and rolls the producer
+   * back: the caller asked for a guarantee and must not be told it has one.
+   * Only events registered WIRED in workflows/workflow-registry.ts type-check
+   * here, and a failure AFTER commit never undoes the producer.
+   */
+  async enqueueWorkflowEventInTransaction(
+    tx: Prisma.TransactionClient,
+    input: WiredWorkflowEvent,
+  ): Promise<boolean> {
+    if (
+      this.workflowDispatch.mode() !== 'durable' ||
+      !input.transitionId?.trim()
+    ) {
+      return false;
+    }
+    await this.workflowDispatch.enqueue(tx, this.toWorkflowContext(input));
+    return true;
+  }
+
+  private toWorkflowContext(input: WorkflowEmitInput) {
+    const moduleKey = input.moduleKey.toLowerCase();
+    return {
+      tenantId: input.tenantId,
+      eventCode: input.eventKey,
+      moduleKey,
+      actorUserId: input.actorUserId ?? null,
+      correlationId: input.relatedEntityId,
+      transitionId: input.transitionId ?? null,
+      relatedEntityType: input.relatedEntityType,
+      relatedEntityId: input.relatedEntityId,
+      variables: {
+        ...(input.metadata ?? {}),
+        eventKey: input.eventKey,
+        moduleKey,
+        relatedEntityType: input.relatedEntityType,
+        relatedEntityId: input.relatedEntityId,
+        relatedRecordNumber: input.relatedRecordNumber ?? '',
+      },
+    };
+  }
+
+  async emit(
+    input: WorkflowEmitInput & {
+      /**
+       * True when the producer already enqueued this transition's workflow
+       * event inside its transaction (`enqueueWorkflowEventInTransaction`).
+       * Workflows are then NOT dispatched again here; the outbox worker is only
+       * nudged so the event does not wait for the next poll.
+       */
+      workflowEnqueued?: boolean;
+    },
+  ) {
     const moduleKey = input.moduleKey.toLowerCase();
     const rules = await this.notificationsRepository.listEnabledRules({
       tenantId: input.tenantId,
@@ -1040,24 +1106,14 @@ export class NotificationsService {
      * about. This never throws, so a bad workflow cannot fail the action that
      * caused it.
      */
-    const triggerWorkflows = () =>
-      this.workflowRuntime.handleEvent({
-        tenantId: input.tenantId,
-        eventCode: input.eventKey,
-        moduleKey,
-        actorUserId: input.actorUserId ?? null,
-        correlationId: input.relatedEntityId,
-        relatedEntityType: input.relatedEntityType,
-        relatedEntityId: input.relatedEntityId,
-        variables: {
-          ...(input.metadata ?? {}),
-          eventKey: input.eventKey,
-          moduleKey,
-          relatedEntityType: input.relatedEntityType,
-          relatedEntityId: input.relatedEntityId,
-          relatedRecordNumber: input.relatedRecordNumber ?? '',
-        },
-      });
+    const triggerWorkflows = async () => {
+      if (input.workflowEnqueued) {
+        // Already durable, in the producer's transaction. Only hurry the worker.
+        this.workflowDispatch.kick();
+        return;
+      }
+      await this.workflowDispatch.dispatch(this.toWorkflowContext(input));
+    };
 
     /*
      * ITEM-0180. Turning an event's In-app channel off writes

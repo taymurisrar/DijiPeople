@@ -73,6 +73,48 @@ export const ENTITY_KEYS = {
   PAYROLL_JOURNAL: 'payroll-journal',
   PAY_COMPONENTS: 'pay-components',
   COMPENSATION: 'compensation',
+  LABOR_RATES: 'labor-rates',
+  // DP-MASTER WP-38.S3: equipment/asset downtime events; READ and MANAGE only.
+  WORK_DOWNTIME: 'work-downtime',
+  // DP-MASTER WP-14.S1: the equipment register has its own keys, and the cost view is a
+  // separate financial privilege.
+  WORK_ASSETS: 'work-assets',
+  WORK_ASSET_COSTS: 'work-asset-costs',
+  ACCESS_REQUESTS: 'access-requests',
+  CLEARANCE: 'clearance',
+  // DP-MASTER WP-37.S1: quality rubrics, sampling plans and reviews; READ, APPROVE (review) and MANAGE.
+  WORK_QUALITY: 'work-quality',
+  WORK_INCIDENTS: 'work-incidents',
+  // DP-MASTER WP-12.S1: the skill catalogue; READ and MANAGE only.
+  SKILLS: 'skills',
+  // DP-MASTER WP-12.S3: the training catalogue; READ and MANAGE (assign comes with S4).
+  TRAINING: 'training',
+  // DP-MASTER WP-12.S6: employee certificates and their types.
+  CERTIFICATIONS: 'certifications',
+  // DP-MASTER WP-12.S8: development plans and internal opportunities; READ, CREATE (own) and MANAGE.
+  DEVELOPMENT: 'development',
+  // DP-MASTER WP-11.S4: the competency framework and role competency profiles; READ and MANAGE.
+  COMPETENCIES: 'competencies',
+  // DP-MASTER WP-31.S1: KPI definitions and their immutable versions; READ and MANAGE.
+  KPI_DEFINITIONS: 'kpi-definitions',
+  // DP-MASTER WP-07.S1: hiring requisitions and headcount budgets; READ, CREATE, APPROVE and MANAGE.
+  REQUISITIONS: 'requisitions',
+  // DP-MASTER WP-13.S2: announcements; READ is the notices addressed to you, MANAGE authors them.
+  ANNOUNCEMENTS: 'announcements',
+  // DP-MASTER WP-13.S7: the knowledge base; READ is the articles addressed to you, MANAGE writes, versions and publishes them.
+  KNOWLEDGE: 'knowledge',
+  // DP-MASTER WP-13.S8: surveys; READ lists yours, CREATE answers, MANAGE writes and runs them, EXPORT reads the aggregate results.
+  SURVEYS: 'surveys',
+  // DP-MASTER WP-13.S3: a person's own acknowledgements of policy campaigns; managing campaigns is policies:MANAGE.
+  POLICY_ACKNOWLEDGEMENTS: 'policy-acknowledgements',
+  // DP-MASTER WP-13.S4: the service catalogue; READ is the visible catalogue and your own requests, CREATE submits your own, MANAGE shapes it.
+  SERVICE_CATALOG: 'service-catalog',
+  // DP-MASTER WP-13.S5: service cases; READ is your own cases, CREATE answers on them, WRITE is queue handling, MANAGE shapes queues and routes.
+  SERVICE_CASES: 'service-cases',
+  // ITEM-0251 (ADR-0033): a project's labor cost and margin; READ and MANAGE only.
+  PROJECT_COSTS: 'project-costs',
+  // ITEM-0254 (ADR-0034): templates, apply-template and closure; MANAGE only.
+  PROJECT_LIFECYCLE: 'project-lifecycle',
   POLICIES: 'policies',
   DOCUMENTS: 'documents',
   PROJECTS: 'projects',
@@ -301,6 +343,121 @@ export const RBAC_ENTITIES: RbacEntityDefinition[] = [
     key: ENTITY_KEYS.COMPENSATION,
     label: 'Compensation',
     category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.LABOR_RATES,
+    label: 'Labor Rates',
+    category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.WORK_DOWNTIME,
+    label: 'Work Downtime',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_ASSETS,
+    label: 'Work Assets',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_ASSET_COSTS,
+    label: 'Work Asset Costs',
+    category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.ACCESS_REQUESTS,
+    label: 'Access Requests',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.CLEARANCE,
+    label: 'Clearance',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_QUALITY,
+    label: 'Work Quality',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.WORK_INCIDENTS,
+    label: 'Work Incidents',
+    category: 'Operations',
+  },
+  {
+    key: ENTITY_KEYS.SKILLS,
+    label: 'Skills',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.TRAINING,
+    label: 'Training',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.CERTIFICATIONS,
+    label: 'Certifications',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.DEVELOPMENT,
+    label: 'Development',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.COMPETENCIES,
+    label: 'Competencies',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.KPI_DEFINITIONS,
+    label: 'KPI Definitions',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.REQUISITIONS,
+    label: 'Hiring Requisitions',
+    category: 'Recruitment',
+  },
+  {
+    key: ENTITY_KEYS.ANNOUNCEMENTS,
+    label: 'Announcements',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.KNOWLEDGE,
+    label: 'Knowledge base',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.SURVEYS,
+    label: 'Surveys',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.POLICY_ACKNOWLEDGEMENTS,
+    label: 'Policy acknowledgements',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.SERVICE_CATALOG,
+    label: 'Service catalogue',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.SERVICE_CASES,
+    label: 'Service cases',
+    category: 'People',
+  },
+  {
+    key: ENTITY_KEYS.PROJECT_COSTS,
+    label: 'Project Costs',
+    category: 'Finance',
+  },
+  {
+    key: ENTITY_KEYS.PROJECT_LIFECYCLE,
+    label: 'Project Lifecycle',
+    category: 'Operations',
   },
   { key: ENTITY_KEYS.POLICIES, label: 'Policies', category: 'Administration' },
   { key: ENTITY_KEYS.DOCUMENTS, label: 'Documents', category: 'Operations' },
@@ -661,6 +818,28 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     }),
   },
   [ROLE_KEYS.SYSTEM_CUSTOMIZER]: matrix(SecurityAccessLevel.NONE, {
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
+    // WP-12.S1: the catalogue is not sensitive; everyone may read what skills exist.
+    'skills:READ': SecurityAccessLevel.SELF,
+    'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
+    'development:CREATE': SecurityAccessLevel.SELF,
     'user-preferences:READ': SecurityAccessLevel.SELF,
     'user-preferences:WRITE': SecurityAccessLevel.SELF,
     'tenant-settings-resolved:READ': SecurityAccessLevel.TENANT,
@@ -674,6 +853,12 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'customization:CONFIGURE': SecurityAccessLevel.TENANT,
     'customization:CUSTOMIZE': SecurityAccessLevel.TENANT,
     'customization:EXPORT': SecurityAccessLevel.TENANT,
+    // ITEM-0248 (ADR-0032): package import routes require this privilege, which the
+    // role did not hold, so it could add components to a package but not import one.
+    // Deliberately NO employees privilege: the work profile and queue configuration
+    // routes accept customization:READ/CONFIGURE (ADR-0032), so this role has no
+    // access to employee data.
+    'customization:IMPORT': SecurityAccessLevel.TENANT,
     'settings:CUSTOMIZE': SecurityAccessLevel.TENANT,
     'documents:READ': SecurityAccessLevel.TENANT,
     'documents:CONFIGURE': SecurityAccessLevel.TENANT,
@@ -704,6 +889,52 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'desktop-analytics:EXPORT': SecurityAccessLevel.ORGANIZATION,
     'tenant-administration:READ': SecurityAccessLevel.TENANT,
     'hierarchy:READ': SecurityAccessLevel.TENANT,
+    // WP-15.S1: the CEO reads confidential labor rates and project margin; managing
+    // them stays with HR and the administrators.
+    'labor-rates:READ': SecurityAccessLevel.TENANT,
+    // WP-38.S3: the CEO reads downtime across the tenant; recording it stays below.
+    'work-downtime:READ': SecurityAccessLevel.TENANT,
+    // WP-14.S1: the CEO reads the register and what it cost; keeping it stays below.
+    'work-assets:READ': SecurityAccessLevel.TENANT,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.TENANT,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.TENANT,
+    'work-asset-costs:READ': SecurityAccessLevel.TENANT,
+    // WP-37.S1: the CEO reads quality figures across the tenant; reviewing stays below.
+    'work-quality:READ': SecurityAccessLevel.TENANT,
+    // WP-37.S2: the CEO reads incident records across the tenant and reports like anyone.
+    'work-incidents:READ': SecurityAccessLevel.TENANT,
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.TENANT,
+    'training:READ': SecurityAccessLevel.TENANT,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.TENANT,
+    'development:READ': SecurityAccessLevel.TENANT,
+
+    'competencies:READ': SecurityAccessLevel.TENANT,
+
+    'kpi-definitions:READ': SecurityAccessLevel.TENANT,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
+    'surveys:READ': SecurityAccessLevel.SELF,
+    'surveys:CREATE': SecurityAccessLevel.SELF,
+    'service-catalog:READ': SecurityAccessLevel.SELF,
+    'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.TENANT,
+    'requisitions:APPROVE': SecurityAccessLevel.TENANT,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
+    'development:CREATE': SecurityAccessLevel.SELF,
+    // ITEM-0251 (ADR-0033): READ only. Managing budgets stays with the administrators.
+    'project-costs:READ': SecurityAccessLevel.TENANT,
   }),
   /**
    * A manager owns the operational data of their reporting line: they may
@@ -724,6 +955,56 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'employees:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'employees:EXPORT': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'employee-levels:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-38.S3: a manager records and reviews downtime for their reporting line.
+    'work-downtime:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-downtime:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-14.S1: a manager keeps and issues equipment within their unit; no cost view.
+    'work-assets:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'work-assets:MANAGE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-assets:ASSIGN': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-37.S1: a manager reads and reviews samples of their reporting line; defining
+    // rubrics and plans stays with HR and the administrators.
+    'work-quality:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-quality:APPROVE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-37.S2: a manager reads their reporting line's incidents and investigates those
+    // assigned to them; assigning, verifying and closing stays with HR and administrators.
+    'work-incidents:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-incidents:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'training:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'development:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+
+    'competencies:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+
+    'kpi-definitions:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
+    'surveys:READ': SecurityAccessLevel.SELF,
+    'surveys:CREATE': SecurityAccessLevel.SELF,
+    'service-catalog:READ': SecurityAccessLevel.SELF,
+    'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'requisitions:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'requisitions:APPROVE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
+    'development:CREATE': SecurityAccessLevel.SELF,
+    // WP-12.S4: a manager assigns and reviews training for their reporting line.
+    'training:ASSIGN': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'attendance:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
@@ -749,6 +1030,10 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'projects:READ': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'projects:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     'projects:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    // ITEM-0254 (ADR-0034): templates, apply-template and closure on projects the
+    // manager runs. Below TENANT, so the service narrows it to projects they manage.
+    'project-lifecycle:CREATE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
+    'project-lifecycle:WRITE': SecurityAccessLevel.PARENT_CHILD_BUSINESS_UNIT,
     // Read only. A manager reaches no settings mutation route — it holds none
     // of the `settings.update` / `approval-matrices.*` legacy keys those routes
     // also demand — so CREATE/WRITE/DELETE here would have been privilege the
@@ -877,8 +1162,114 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'reports:EXPORT': SecurityAccessLevel.ORGANIZATION,
     'desktop-analytics:READ': SecurityAccessLevel.ORGANIZATION,
     'desktop-analytics:EXPORT': SecurityAccessLevel.ORGANIZATION,
+    'labor-rates:READ': SecurityAccessLevel.ORGANIZATION,
+    'labor-rates:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-downtime:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-downtime:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    // WP-14.S1: HR keeps the register, issues equipment and sees the purchase cost.
+    'work-assets:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'work-assets:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-assets:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:READ': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'access-requests:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'clearance:READ': SecurityAccessLevel.ORGANIZATION,
+    'clearance:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'clearance:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'work-asset-costs:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-asset-costs:WRITE': SecurityAccessLevel.ORGANIZATION,
+    'work-quality:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-quality:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'work-quality:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:READ': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:WRITE': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-12.S1: HR owns the skill catalogue, the scale and the legacy mapping.
+    'skills:READ': SecurityAccessLevel.ORGANIZATION,
+    'training:READ': SecurityAccessLevel.ORGANIZATION,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.ORGANIZATION,
+    'development:READ': SecurityAccessLevel.ORGANIZATION,
+
+    'competencies:READ': SecurityAccessLevel.ORGANIZATION,
+
+    'kpi-definitions:READ': SecurityAccessLevel.ORGANIZATION,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.ORGANIZATION,
+    'knowledge:READ': SecurityAccessLevel.ORGANIZATION,
+    'surveys:READ': SecurityAccessLevel.ORGANIZATION,
+    'surveys:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'service-catalog:READ': SecurityAccessLevel.ORGANIZATION,
+    'service-catalog:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:READ': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:WRITE': SecurityAccessLevel.ORGANIZATION,
+    'service-cases:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'service-catalog:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'policy-acknowledgements:READ': SecurityAccessLevel.ORGANIZATION,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'announcements:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'knowledge:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'surveys:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'surveys:EXPORT': SecurityAccessLevel.ORGANIZATION,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:APPROVE': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'certifications:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'development:CREATE': SecurityAccessLevel.ORGANIZATION,
+    'certifications:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'development:MANAGE': SecurityAccessLevel.ORGANIZATION,
+
+    'competencies:MANAGE': SecurityAccessLevel.ORGANIZATION,
+
+    'kpi-definitions:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'kpi-definitions:ASSIGN': SecurityAccessLevel.ORGANIZATION,
+    'skills:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'training:MANAGE': SecurityAccessLevel.ORGANIZATION,
+    'training:ASSIGN': SecurityAccessLevel.ORGANIZATION,
   }),
   [ROLE_KEYS.RECRUITER]: matrix(SecurityAccessLevel.NONE, {
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.SELF,
+    'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
+    'surveys:READ': SecurityAccessLevel.SELF,
+    'surveys:CREATE': SecurityAccessLevel.SELF,
+    'service-catalog:READ': SecurityAccessLevel.SELF,
+    'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
+    // WP-07.S1: hiring requisitions.
+    'requisitions:READ': SecurityAccessLevel.ORGANIZATION,
+    'requisitions:CREATE': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
+    'development:CREATE': SecurityAccessLevel.SELF,
     // A recruiter reaches the Reports workspace, but every row it returns is
     // still scoped by the data source’s own entity (candidates, employees,
     // attendance...), so this widens the surface, never the data.
@@ -904,6 +1295,39 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'hierarchy:READ': SecurityAccessLevel.BUSINESS_UNIT,
   }),
   [ROLE_KEYS.PAYROLL_MANAGER]: matrix(SecurityAccessLevel.NONE, {
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.SELF,
+    'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
+    'surveys:READ': SecurityAccessLevel.SELF,
+    'surveys:CREATE': SecurityAccessLevel.SELF,
+    'service-catalog:READ': SecurityAccessLevel.SELF,
+    'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:WRITE': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
+    'development:CREATE': SecurityAccessLevel.SELF,
     // Own documents only. Every role that signs in to the tenant app can load the
     // tenant logo, which is served through the documents route (DP-QA-016); this
     // was the one role holding no documents access at all.
@@ -1025,6 +1449,40 @@ export const SYSTEM_ROLE_PRIVILEGES: Record<
     'business-trips:CREATE': SecurityAccessLevel.SELF,
     'business-trips:DELETE': SecurityAccessLevel.SELF,
     'hierarchy:READ': SecurityAccessLevel.SELF,
+    // Reports their own downtime for review; the service refuses any other person.
+    'work-downtime:CREATE': SecurityAccessLevel.SELF,
+    // WP-37.S2: any employee may report an incident or hazard.
+    'work-incidents:CREATE': SecurityAccessLevel.SELF,
+    // WP-14.S1: an employee reads (only) the assets they hold.
+    'work-assets:READ': SecurityAccessLevel.SELF,
+    'work-assets:WRITE': SecurityAccessLevel.SELF,
+    'access-requests:READ': SecurityAccessLevel.SELF,
+    'access-requests:CREATE': SecurityAccessLevel.SELF,
+    'access-requests:APPROVE': SecurityAccessLevel.SELF,
+    'access-requests:ASSIGN': SecurityAccessLevel.SELF,
+    'clearance:READ': SecurityAccessLevel.SELF,
+    'skills:READ': SecurityAccessLevel.SELF,
+    'training:READ': SecurityAccessLevel.SELF,
+    // WP-12.S6: certificates. Everyone reads their own and submits their own; managers read their line.
+    'certifications:READ': SecurityAccessLevel.SELF,
+    'development:READ': SecurityAccessLevel.SELF,
+
+    'competencies:READ': SecurityAccessLevel.SELF,
+
+    'kpi-definitions:READ': SecurityAccessLevel.SELF,
+    // WP-13.S2: every role reads the notices addressed to it; HR authors them.
+    'announcements:READ': SecurityAccessLevel.SELF,
+    'knowledge:READ': SecurityAccessLevel.SELF,
+    'surveys:READ': SecurityAccessLevel.SELF,
+    'surveys:CREATE': SecurityAccessLevel.SELF,
+    'service-catalog:READ': SecurityAccessLevel.SELF,
+    'service-catalog:CREATE': SecurityAccessLevel.SELF,
+    'service-cases:READ': SecurityAccessLevel.SELF,
+    'service-cases:CREATE': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:READ': SecurityAccessLevel.SELF,
+    'policy-acknowledgements:CREATE': SecurityAccessLevel.SELF,
+    'certifications:CREATE': SecurityAccessLevel.SELF,
+    'development:CREATE': SecurityAccessLevel.SELF,
     // Self-service download of the desktop agent, and the authenticated
     // update-feed the installed agent checks (TASK-0025). The AGENT read
     // privilege pairs with the `appDownloads.read` legacy key granted below;
@@ -1057,6 +1515,9 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     ...DATA_MANAGEMENT_PERMISSION_KEYS,
     'recruitment.advance',
     ...MISC_PERMISSION_DEFINITIONS.map((permission) => permission.key),
+    'roster.read',
+    'roster.manage',
+    'roster.exception',
     'approvals.read',
     'timeline.read',
     'inbox.archive',
@@ -1071,6 +1532,15 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     ...MISC_PERMISSION_DEFINITIONS.map((permission) => permission.key).filter(
       (key) => key !== MISC_PERMISSION_KEYS.SUPPORT_IMPERSONATE,
     ),
+    // ITEM-0254 (ADR-0034): the administrator held none of the work keys, so the
+    // routes that demand them (apply-template, closure) worked only through the
+    // elevated-role bypass. Held explicitly now, so the role editor and any
+    // check that does not apply the bypass tell the truth.
+    'work-items.read',
+    'work-items.write',
+    'roster.read',
+    'roster.manage',
+    'roster.exception',
     'approvals.read',
     'timeline.read',
     'inbox.archive',
@@ -1094,6 +1564,12 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     MISC_PERMISSION_KEYS.CUSTOMIZATION_PACKAGES_RELEASE,
     MISC_PERMISSION_KEYS.CUSTOMIZATION_PACKAGES_IMPORT,
     MISC_PERMISSION_KEYS.CUSTOMIZATION_PACKAGES_UNINSTALL,
+    // ITEM-0248 (ADR-0032): the role that owns ALM packaging also owns the work
+    // components a package carries, so one seeded role can add them to a package.
+    'work-profiles.read',
+    'work-profiles.manage',
+    'work-queues.read',
+    'work-queues.manage',
     MISC_PERMISSION_KEYS.CUSTOMIZATION_PUBLISH_CENTER_READ,
     MISC_PERMISSION_KEYS.CUSTOMIZATION_IMPORT_PREVIEW,
     MISC_PERMISSION_KEYS.CUSTOMIZATION_EXPORT,
@@ -1116,6 +1592,11 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     'notifications.read',
   ],
   [ROLE_KEYS.CEO]: [
+    'work-items.read',
+    'work-queues.read',
+    'contributions.read',
+    'daily-updates.read',
+    'roster.read',
     // `dashboard.view` gates GET /employees/me/context and /dashboard/summary, so every
     // role that signs in to the tenant app needs it (DP-QA-002). It is listed in
     // BASE_ROLE_PERMISSION_KEYS, but nothing in production reads that map, so
@@ -1132,6 +1613,18 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
   ],
   [ROLE_KEYS.MANAGER]: [
     'dashboard.view',
+    // Rosters inside their reach; a governed exception stays with HR (WP-09.S3).
+    'roster.read',
+    'roster.manage',
+    'work-items.read',
+    'work-items.write',
+    'work-queues.read',
+    'contributions.read',
+    'contributions.write',
+    'contributions.verify',
+    'daily-updates.read',
+    'daily-updates.write',
+    'daily-updates.acknowledge',
     MISC_PERMISSION_KEYS.REPORTS_EXPORT,
     'approvals.readAssigned',
     'attendance.correction.create',
@@ -1232,6 +1725,22 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
     'locations.update',
     'employment-types.read',
     'employment-types.manage',
+    'work-profiles.read',
+    'work-profiles.manage',
+    'work-items.read',
+    'work-items.write',
+    'work-queues.read',
+    'work-queues.manage',
+    'contributions.read',
+    'contributions.write',
+    'contributions.verify',
+    'daily-updates.read',
+    'daily-updates.write',
+    'daily-updates.acknowledge',
+    'daily-updates.manage',
+    'roster.read',
+    'roster.manage',
+    'roster.exception',
     'documents.categories.manage',
     'documents.types.manage',
     'hierarchy.read',
@@ -1293,6 +1802,18 @@ export const SYSTEM_ROLE_MISC_PERMISSIONS: Record<SystemRoleKey, string[]> = {
   ],
   [ROLE_KEYS.EMPLOYEE]: [
     'dashboard.view',
+    // Your own work and your own evidence. What else you reach is decided in the
+    // service by your access level on employees (SELF for an employee).
+    'work-items.read',
+    'work-items.write',
+    'work-queues.read',
+    'contributions.read',
+    'contributions.write',
+    'daily-updates.read',
+    'daily-updates.write',
+    // Their own roster, and the swap and claim actions on their own records; the
+    // service decides by employee identity, so this is no wider than reading.
+    'roster.read',
     // Routes demand these and BASE_ROLE_PERMISSION_KEYS said employees hold them,
     // but nothing granted them, so no employee could submit a timesheet (found
     // when the wiring invariant stopped trusting that map).
@@ -1370,6 +1891,43 @@ export function matrixPrivilegeToPermissionKey(
     'hierarchy:read': 'hierarchy.read',
     'hierarchy:write': 'hierarchy.update',
     'hierarchy:manage': 'hierarchy.update',
+    // WP-37.S1: the review act is named for what it is, not for the matrix action.
+    'work-quality:approve': 'work-quality.review',
+    // WP-37.S2: named for the act, not the matrix action.
+    // WP-12.S6: recording your own certificate is a submission.
+    'certifications:create': 'certifications.submit',
+    // WP-12.S8: putting yourself forward or drafting your own plan is a submission.
+    'development:create': 'development.submit',
+    // WP-07.S1: named for the act, under the recruitment family.
+    'requisitions:read': 'recruitment.requisition.read',
+    'requisitions:create': 'recruitment.requisition.create',
+    'requisitions:approve': 'recruitment.requisition.approve',
+    'requisitions:manage': 'recruitment.requisition.manage',
+    // WP-13.S3: acknowledging is the act; the matrix CREATE is only its carrier.
+    'policy-acknowledgements:create': 'policy-acknowledgements.acknowledge',
+    // WP-13.S4: requesting is the act; the matrix CREATE is only its carrier.
+    'service-catalog:create': 'service-catalog.request',
+    // WP-13.S5: answering on your own case and working a queue are named for the act.
+    'service-cases:create': 'service-cases.respond',
+    'service-cases:write': 'service-cases.handle',
+    // WP-13.S8: answering and reading results are named for the act; the matrix CREATE and EXPORT only carry them.
+    'surveys:create': 'surveys.respond',
+    'surveys:export': 'surveys.results',
+    'work-incidents:create': 'work-incidents.report',
+    'work-incidents:write': 'work-incidents.investigate',
+    // Self-reported downtime: named for the act, not the matrix action.
+    'work-downtime:create': 'work-downtime.report',
+    // WP-14.S2: named for the act, not the matrix action.
+    'work-assets:write': 'work-assets.acknowledge',
+    // WP-31.S1: the entity is kpi-definitions; the legacy family is kpi.
+    'kpi-definitions:read': 'kpi.read',
+    'kpi-definitions:manage': 'kpi.manage',
+    'kpi-definitions:assign': 'kpi.assign',
+    // WP-14.S3: named for the act.
+    'access-requests:create': 'access-requests.request',
+    'access-requests:assign': 'access-requests.provision',
+    // WP-14.S4: named for the act.
+    'clearance:approve': 'clearance.waive',
     'leave-requests:read': 'leave-requests.read',
     'leave-requests:create': 'leave-requests.create',
     'leave-requests:approve': 'leave-requests.approve',
@@ -1502,6 +2060,7 @@ export function matrixPrivilegeToPermissionKey(
     'documents:create': 'documents.upload',
     'documents:write': 'documents.update',
     'projects:assign': 'projects.assign',
+    'project-lifecycle:write': 'project-lifecycle.update',
     'settings:configure': 'settings.update',
     'customization:configure': 'customization.publish',
     'customization:customize': 'customization.publish',
@@ -1552,6 +2111,29 @@ export function matrixPrivilegeToPermissionKey(
     `${entityKey}.${normalizedPrivilege}`
   );
 }
+
+/**
+ * ITEM-0254 (ADR-0034): action-level backfill of the project-lifecycle privileges.
+ * A custom role that held projects.create (with an explicit projects:CREATE row
+ * above NONE) could create a template; one that held projects.update (with an
+ * explicit projects:WRITE row above NONE) could edit one, apply one and close a
+ * project. Each source maps to exactly one target, at the matching row's level, so
+ * introducing the narrower privileges neither revokes nor widens anything.
+ */
+export const PROJECT_LIFECYCLE_BACKFILL_MAP = [
+  {
+    legacyKey: 'projects.create',
+    projectsPrivilege: SecurityPrivilege.CREATE,
+    lifecyclePrivilege: SecurityPrivilege.CREATE,
+    lifecyclePermissionKey: 'project-lifecycle.create',
+  },
+  {
+    legacyKey: 'projects.update',
+    projectsPrivilege: SecurityPrivilege.WRITE,
+    lifecyclePrivilege: SecurityPrivilege.WRITE,
+    lifecyclePermissionKey: 'project-lifecycle.update',
+  },
+] as const;
 
 export type MatrixPrivilegeRequirement = {
   entityKey: string;
@@ -1981,6 +2563,26 @@ export function legacyPermissionToMatrixPrivileges(
       ENTITY_KEYS.EMPLOYEES,
       SecurityPrivilege.MANAGE,
     ],
+    [['work-profiles.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['work-profiles.manage'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.MANAGE],
+    [['work-items.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['work-items.write'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.WRITE],
+    [['work-queues.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['work-queues.manage'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.MANAGE],
+    [['contributions.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['contributions.write'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.WRITE],
+    [['contributions.verify'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['daily-updates.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['daily-updates.write'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.WRITE],
+    [
+      ['daily-updates.acknowledge'],
+      ENTITY_KEYS.EMPLOYEES,
+      SecurityPrivilege.READ,
+    ],
+    [['daily-updates.manage'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.MANAGE],
+    [['roster.read'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.READ],
+    [['roster.manage'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.WRITE],
+    [['roster.exception'], ENTITY_KEYS.EMPLOYEES, SecurityPrivilege.MANAGE],
     [
       [
         'leave-types.read',

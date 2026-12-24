@@ -1,5 +1,7 @@
 import { ApplicationPlatform, ApplicationReleaseChannel } from '@prisma/client';
+import { createPublicKey, verify } from 'node:crypto';
 import { UpdateFeedService } from './update-feed.service';
+import { canonicalUpdateManifest } from './update-manifest-signature';
 
 /*
  * BUG-0034 — the desktop agent's updater requested `<url>/latest.yml` and
@@ -167,5 +169,106 @@ describe('UpdateFeedService', () => {
     );
 
     expect(yml).toContain("releaseDate: '2026-08-17T09:00:00.000Z'");
+  });
+});
+
+/*
+ * WP-16.S5 — signed manifest. TEST-ONLY key (fixed all-0x07 seed); see
+ * update-manifest-signature.spec.ts.
+ */
+const TEST_PRIVATE_KEY_B64 =
+  'LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1DNENBUUF3QlFZREsyVndCQ0lFSUFjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0gKLS0tLS1FTkQgUFJJVkFURSBLRVktLS0tLQo=';
+const TEST_PUBLIC_KEY_PEM =
+  '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\n-----END PUBLIC KEY-----\n';
+
+function buildSigned(key: string | undefined, rel: unknown = release) {
+  const prisma = {
+    applicationRelease: { findFirst: jest.fn(async () => rel) },
+  };
+  const config = { get: jest.fn(() => key) };
+  return new UpdateFeedService(prisma as never, config as never);
+}
+
+function field(yml: string, name: string): string {
+  const line = yml.split('\n').find((l) => l.startsWith(`${name}: `));
+  return (line ?? '').slice(name.length + 2).replace(/^'|'$/g, '');
+}
+
+describe('UpdateFeedService signed manifest (WP-16.S5)', () => {
+  it('signs the manifest with the configured key and the signature verifies', async () => {
+    const yml = (await buildSigned(TEST_PRIVATE_KEY_B64).latestYml(
+      'agent-desktop',
+      ApplicationPlatform.WINDOWS,
+    ))!;
+    expect(field(yml, 'dpChannel')).toBe('STABLE');
+    expect(field(yml, 'dpSignatureVersion')).toBe('dp-update-v1');
+    const ok = verify(
+      null,
+      Buffer.from(
+        canonicalUpdateManifest({
+          version: '1.10.0',
+          sha512: 'Zm9vYmFyc2hhNTEyZGlnZXN0',
+          size: 84_215_296,
+          fileName: 'DijiPeople-Agent-Setup-1.10.0.exe',
+          channel: 'STABLE',
+          releaseDate: '2026-08-18T09:00:00.000Z',
+        }),
+        'utf8',
+      ),
+      createPublicKey(TEST_PUBLIC_KEY_PEM),
+      Buffer.from(field(yml, 'dpSignature'), 'base64'),
+    );
+    expect(ok).toBe(true);
+  });
+
+  it('old-installer compatibility: every legacy key is still present and unchanged when signing is on', async () => {
+    const signed = (await buildSigned(TEST_PRIVATE_KEY_B64).latestYml(
+      'agent-desktop',
+      ApplicationPlatform.WINDOWS,
+    ))!;
+    const unsigned = (await buildSigned(undefined).latestYml(
+      'agent-desktop',
+      ApplicationPlatform.WINDOWS,
+    ))!;
+    const legacy = unsigned.split('\n').filter((l) => !l.startsWith('dp'));
+    for (const line of legacy) expect(signed.split('\n')).toContain(line);
+    for (const k of ['version', 'path', 'sha512', 'releaseDate', 'files']) {
+      expect(unsigned).toContain(`${k}:`);
+    }
+  });
+
+  it('without a key the feed stays unsigned (no dpSignature) and still serves', async () => {
+    const yml = (await buildSigned(undefined).latestYml(
+      'agent-desktop',
+      ApplicationPlatform.WINDOWS,
+    ))!;
+    expect(yml).not.toContain('dpSignature');
+    expect(yml).toContain("dpChannel: 'STABLE'");
+  });
+
+  it('a malformed key never throws into the request and never produces a signature', async () => {
+    const yml = (await buildSigned('garbage').latestYml(
+      'agent-desktop',
+      ApplicationPlatform.WINDOWS,
+    ))!;
+    expect(yml).toContain("version: '1.10.0'");
+    expect(yml).not.toContain('dpSignature');
+  });
+
+  it('only STABLE, active, published, checksummed releases are ever queried (no unreviewed channel)', async () => {
+    const prisma = {
+      applicationRelease: { findFirst: jest.fn(async () => release) },
+    };
+    const service = new UpdateFeedService(prisma as never);
+    await service.latestYml('agent-desktop', ApplicationPlatform.WINDOWS);
+    await service.findPublishableByFileName('agent-desktop', 'x.exe');
+    for (const call of prisma.applicationRelease.findFirst.mock.calls) {
+      const where = (call as unknown as [{ where: Record<string, unknown> }])[0]
+        .where;
+      expect(where.channel).toBe(ApplicationReleaseChannel.STABLE);
+      expect(where.isActive).toBe(true);
+      expect(where.publishedAt).toEqual({ not: null });
+      expect(where.checksumSha512).toEqual({ not: null });
+    }
   });
 });

@@ -27,6 +27,10 @@ import { ApprovalsService } from '../approvals/approvals.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
+import {
   CopyPreviousTimesheetWeekDto,
   RequestTimesheetCorrectionDto,
   SubmitTimesheetWeekDto,
@@ -271,6 +275,12 @@ export class TimesheetWorkflowService {
           where: { tenantId: user.tenantId, timesheetDayId: day.id },
         });
         if (inputDay.entries.length) {
+          await assertWorkItemLinks(
+            tx,
+            user.tenantId,
+            week.timesheet.employeeId,
+            inputDay.entries,
+          );
           await tx.timesheetEntry.createMany({
             data: inputDay.entries.map((entry) => ({
               tenantId: user.tenantId,
@@ -610,6 +620,22 @@ export class TimesheetWorkflowService {
     const approvalIds = affected.flatMap((week) =>
       week.approvalRequestId ? [week.approvalRequestId] : [],
     );
+    let workflowEnqueued = false;
+    let correctionVersion = 0;
+    // The timesheet's own version is bumped by this very transition, so it
+    // identifies it: a replay of the same return has the same version.
+    const buildCorrectionEvent = (version: number) =>
+      buildWiredWorkflowEvent('TIMESHEET_CORRECTION_REQUESTED', {
+        tenantId: user.tenantId,
+        actorUserId: user.userId,
+        relatedEntityId: timesheetId,
+        transitionId: workflowTransitionId('correction-requested', version),
+        metadata: {
+          timesheetId,
+          candidateUserIds: [timesheet.employee.userId],
+          reason,
+        },
+      });
     await this.prisma.$transaction(async (tx) => {
       if (approvalIds.length) {
         await tx.approvalRequest.updateMany({
@@ -652,7 +678,7 @@ export class TimesheetWorkflowService {
           updatedById: user.userId,
         },
       });
-      await tx.timesheet.update({
+      const returned = await tx.timesheet.update({
         where: { id: timesheetId },
         data: {
           status: TimesheetStatus.DRAFT,
@@ -678,20 +704,20 @@ export class TimesheetWorkflowService {
         },
         tx,
       );
+      correctionVersion = returned.version;
+      // WP-03.S6: the workflow event commits with the return, or not at all.
+      if (timesheet.employee.userId) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            buildCorrectionEvent(correctionVersion),
+          );
+      }
     });
     if (timesheet.employee.userId) {
       await this.notificationsService.emit({
-        tenantId: user.tenantId,
-        eventKey: 'TIMESHEET_REJECTED',
-        moduleKey: 'timesheet',
-        actorUserId: user.userId,
-        relatedEntityType: 'timesheet',
-        relatedEntityId: timesheetId,
-        metadata: {
-          timesheetId,
-          candidateUserIds: [timesheet.employee.userId],
-          reason,
-        },
+        ...buildCorrectionEvent(correctionVersion),
+        workflowEnqueued,
       });
     }
     return this.calculationService.recalculate(user.tenantId, timesheetId);
@@ -775,6 +801,22 @@ export class TimesheetWorkflowService {
     });
     this.assertApprovalRouteResolved(route, employee, 'submission');
     const workflowEntityId = `${week.id}:v${week.approvalVersion}`;
+    let workflowEnqueued = false;
+    const buildSubmittedEvent = (approvalRequestId: string) =>
+      buildWiredWorkflowEvent('TIMESHEET_APPROVAL_REQUEST', {
+        tenantId: user.tenantId,
+        actorUserId: user.userId,
+        relatedEntityId: workflowEntityId,
+        // The approval request is created by this submission, once.
+        transitionId: workflowTransitionId('submitted', approvalRequestId),
+        relatedRecordNumber: `${week.timesheet.year}-${week.timesheet.month}-W${week.weekNumber}`,
+        metadata: {
+          timesheetId,
+          timesheetWeekId: week.id,
+          employeeName: `${employee.firstName} ${employee.lastName}`,
+          candidateUserIds: route.flatMap((step) => step.candidateUserIds),
+        },
+      });
     const updated = await this.prisma.$transaction(async (tx) => {
       const approval = await this.approvalsService.createWorkflow(
         {
@@ -859,22 +901,17 @@ export class TimesheetWorkflowService {
         },
         tx,
       );
+      // WP-03.S6: the workflow event commits with the submission, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildSubmittedEvent(approval.id),
+        );
       return approval;
     });
     await this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'TIMESHEET_APPROVAL_REQUEST',
-      moduleKey: 'timesheet',
-      actorUserId: user.userId,
-      relatedEntityType: 'timesheetWeek',
-      relatedEntityId: workflowEntityId,
-      relatedRecordNumber: `${week.timesheet.year}-${week.timesheet.month}-W${week.weekNumber}`,
-      metadata: {
-        timesheetId,
-        timesheetWeekId: week.id,
-        employeeName: `${employee.firstName} ${employee.lastName}`,
-        candidateUserIds: route.flatMap((step) => step.candidateUserIds),
-      },
+      ...buildSubmittedEvent(updated.id),
+      workflowEnqueued,
     });
     return {
       approvalRequestId: updated.id,
@@ -986,6 +1023,21 @@ export class TimesheetWorkflowService {
         : (dto as TimesheetWeekDecisionDto).comment;
     if (action === 'REJECTED' && !comment?.trim())
       throw new BadRequestException('A rejection reason is required.');
+    let workflowEnqueued = false;
+    const buildRejectedEvent = (approvalRequestId: string) =>
+      buildWiredWorkflowEvent('TIMESHEET_REJECTED', {
+        tenantId: user.tenantId,
+        actorUserId: user.userId,
+        relatedEntityId: week.id,
+        // A rejection ends its approval request, so the request is the identity.
+        transitionId: workflowTransitionId('rejected', approvalRequestId),
+        metadata: {
+          timesheetId,
+          timesheetWeekId: week.id,
+          candidateUserIds: [week.timesheet.employee.userId],
+          reason: comment,
+        },
+      });
     const result = await this.prisma.$transaction(async (tx) => {
       const approval = await this.approvalsService.action(
         { user, approvalRequestId: week.approvalRequestId!, action, comment },
@@ -1064,23 +1116,21 @@ export class TimesheetWorkflowService {
         },
         tx,
       );
+      // WP-03.S6: the workflow event commits with the rejection, or not at all.
+      if (nextStatus === TimesheetWeekStatus.REJECTED) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            buildRejectedEvent(week.approvalRequestId!),
+          );
+      }
       return { status: nextStatus, approvalRequestStatus: approval.status };
     });
     await this.calculationService.recalculate(user.tenantId, timesheetId);
     if (result.status === TimesheetWeekStatus.REJECTED) {
       await this.notificationsService.emit({
-        tenantId: user.tenantId,
-        eventKey: 'TIMESHEET_REJECTED',
-        moduleKey: 'timesheet',
-        actorUserId: user.userId,
-        relatedEntityType: 'timesheetWeek',
-        relatedEntityId: week.id,
-        metadata: {
-          timesheetId,
-          timesheetWeekId: week.id,
-          candidateUserIds: [week.timesheet.employee.userId],
-          reason: comment,
-        },
+        ...buildRejectedEvent(week.approvalRequestId),
+        workflowEnqueued,
       });
     }
     return result;
@@ -1349,6 +1399,21 @@ export class TimesheetWorkflowService {
         'This reopening request has no approval workflow.',
       );
     const now = new Date();
+    let workflowEnqueued = false;
+    const buildReopenedEvent = () =>
+      buildWiredWorkflowEvent('TIMESHEET_REOPENED', {
+        tenantId: user.tenantId,
+        actorUserId: user.userId,
+        relatedEntityId: week.id,
+        // A reopening request is decided once.
+        transitionId: workflowTransitionId('reopened', request.id),
+        metadata: {
+          timesheetId,
+          timesheetWeekId: week.id,
+          reopeningRequestId: request.id,
+          candidateUserIds: [week.timesheet.employee.userId],
+        },
+      });
     const outcome = await this.prisma.$transaction(async (tx) => {
       const approval = await this.approvalsService.action(
         {
@@ -1428,6 +1493,14 @@ export class TimesheetWorkflowService {
         },
         tx,
       );
+      // WP-03.S6: the workflow event commits with the decision, or not at all.
+      if (approved) {
+        workflowEnqueued =
+          await this.notificationsService.enqueueWorkflowEventInTransaction(
+            tx,
+            buildReopenedEvent(),
+          );
+      }
       return {
         status: approved
           ? TimesheetReopeningStatus.APPROVED
@@ -1436,18 +1509,8 @@ export class TimesheetWorkflowService {
     });
     if (outcome.status === TimesheetReopeningStatus.APPROVED) {
       await this.notificationsService.emit({
-        tenantId: user.tenantId,
-        eventKey: 'TIMESHEET_REOPENED',
-        moduleKey: 'timesheet',
-        actorUserId: user.userId,
-        relatedEntityType: 'timesheetWeek',
-        relatedEntityId: week.id,
-        metadata: {
-          timesheetId,
-          timesheetWeekId: week.id,
-          reopeningRequestId: request.id,
-          candidateUserIds: [week.timesheet.employee.userId],
-        },
+        ...buildReopenedEvent(),
+        workflowEnqueued,
       });
     }
     return outcome;
@@ -1508,6 +1571,23 @@ export class TimesheetWorkflowService {
       },
     });
     if (existing?.status === TimesheetPayrollStatus.EXPORTED) return existing;
+    let workflowEnqueued = false;
+    const buildExportedEvent = (
+      handoffId: string,
+      payrollReference: string | null,
+    ) =>
+      buildWiredWorkflowEvent('TIMESHEET_PAYROLL_EXPORTED', {
+        tenantId: user.tenantId,
+        actorUserId: user.userId,
+        relatedEntityId: handoffId,
+        // One handoff row per execution key, exported once.
+        transitionId: workflowTransitionId('exported', handoffId),
+        metadata: {
+          timesheetId,
+          candidateUserIds: [timesheet.employee.userId],
+          payrollReference,
+        },
+      });
     const completed = await this.prisma.$transaction(async (tx) => {
       const handoff = await tx.timesheetPayrollHandoff.upsert({
         where: {
@@ -1617,20 +1697,17 @@ export class TimesheetWorkflowService {
         },
         tx,
       );
+      // WP-03.S6: the workflow event commits with the export, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildExportedEvent(completed.id, completed.payrollReference),
+        );
       return completed;
     });
     await this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'TIMESHEET_PAYROLL_EXPORTED',
-      moduleKey: 'timesheet',
-      actorUserId: user.userId,
-      relatedEntityType: 'timesheetPayrollHandoff',
-      relatedEntityId: completed.id,
-      metadata: {
-        timesheetId,
-        candidateUserIds: [timesheet.employee.userId],
-        payrollReference: completed.payrollReference,
-      },
+      ...buildExportedEvent(completed.id, completed.payrollReference),
+      workflowEnqueued,
     });
     return completed;
   }
@@ -2025,4 +2102,66 @@ function daysBetween(start: Date, end: Date) {
   return Math.floor(
     (startOfDay(end).getTime() - startOfDay(start).getTime()) / 86_400_000,
   );
+}
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/*
+ * DP-MASTER WP-06.S3. An entry's `taskId` may name a work item (ADR-0030). It
+ * stays a free-text task label for every tenant that already uses it that way:
+ * only a value that IS the id of a work item of this tenant is treated as a link.
+ * A link must be to work the employee actually owns or shares, and must agree with
+ * the entry's project when both name one, so time is never booked to work nobody
+ * assigned to the person.
+ */
+export async function assertWorkItemLinks(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  employeeId: string,
+  entries: Array<{ taskId?: string | null; projectId?: string | null }>,
+) {
+  const candidates = [
+    ...new Set(
+      entries
+        .map((entry) => entry.taskId?.trim())
+        .filter((value): value is string => !!value && UUID.test(value)),
+    ),
+  ];
+  if (!candidates.length) return;
+  const items = await tx.workItem.findMany({
+    where: { tenantId, id: { in: candidates } },
+    select: {
+      id: true,
+      projectId: true,
+      ownerEmployeeId: true,
+      archivedAt: true,
+      contributors: { where: { employeeId }, select: { employeeId: true } },
+    },
+  });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  for (const entry of entries) {
+    const id = entry.taskId?.trim();
+    const item = id ? byId.get(id) : undefined;
+    if (!id || !item) continue; // free text, or an id that is not a work item
+    const mine =
+      item.ownerEmployeeId === employeeId || item.contributors.length > 0;
+    if (!mine || item.archivedAt) {
+      throw new BadRequestException({
+        code: 'TIMESHEET_WORK_ITEM_NOT_YOURS',
+        message:
+          'Time can only be booked to a work item you own or share, and that is not archived.',
+      });
+    }
+    if (
+      entry.projectId &&
+      item.projectId &&
+      entry.projectId !== item.projectId
+    ) {
+      throw new BadRequestException({
+        code: 'TIMESHEET_WORK_ITEM_PROJECT',
+        message: 'The work item belongs to a different project than the entry.',
+      });
+    }
+  }
 }

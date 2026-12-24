@@ -87,6 +87,13 @@ const runDetailInclude = {
   },
 } satisfies Prisma.PayrollRunInclude;
 
+/**
+ * How long a CALCULATING claim is honoured before another request may take it
+ * over (BUG-3196). A calculation that is still running has just set its start
+ * time; one older than this was abandoned by a crashed or restarted process.
+ */
+const PAYROLL_CALCULATION_STALE_MS = 30 * 60 * 1000;
+
 @Injectable()
 export class PayrollRunService {
   constructor(
@@ -424,7 +431,40 @@ export class PayrollRunService {
 
   async getPayrollRun(user: AuthenticatedUser, id: string) {
     const run = await this.findRunOrThrow(user.tenantId, id);
-    return mapRun(run);
+    const mapped = mapRun(run);
+    // A line's `sourceId` is an internal key; the screen needs a name. Only tax
+    // lines point at a record with a name worth showing (the tax rule), so those
+    // are resolved here, inside the tenant, in one query. Other sources show
+    // their type only.
+    const taxRuleIds = [
+      ...new Set(
+        mapped.employees.flatMap((employee) =>
+          employee.lineItems.flatMap((line) =>
+            line.sourceType === 'TAX' && line.sourceId ? [line.sourceId] : [],
+          ),
+        ),
+      ),
+    ];
+    const taxRules = taxRuleIds.length
+      ? await this.prisma.taxRule.findMany({
+          where: { tenantId: user.tenantId, id: { in: taxRuleIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const taxRuleNames = new Map(taxRules.map((rule) => [rule.id, rule.name]));
+    return {
+      ...mapped,
+      employees: mapped.employees.map((employee) => ({
+        ...employee,
+        lineItems: employee.lineItems.map((line) => ({
+          ...line,
+          sourceLabel:
+            line.sourceType === 'TAX' && line.sourceId
+              ? (taxRuleNames.get(line.sourceId) ?? null)
+              : null,
+        })),
+      })),
+    };
   }
 
   async deletePayrollRun(user: AuthenticatedUser, id: string) {
@@ -991,13 +1031,52 @@ export class PayrollRunService {
       orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
     });
 
-    await this.prisma.payrollRun.update({
-      where: { id },
+    /*
+     * BUG-3196. The status guard above is a plain read, so two requests on one run
+     * both passed it, and the second one's clearRunDraftData deleted the rows the
+     * first was still writing. The claim is a conditional write: only one caller
+     * moves the run into CALCULATING. A run already CALCULATING is refused, unless
+     * its claim is older than the stale window, which is how a run left behind by a
+     * crashed process (nothing else ever moves it out) is recovered.
+     */
+    const claimed = await this.prisma.payrollRun.updateMany({
+      where: {
+        id,
+        tenantId: user.tenantId,
+        OR: [
+          {
+            status: {
+              notIn: [
+                PayrollRunStatus.CALCULATING,
+                PayrollRunStatus.APPROVED,
+                PayrollRunStatus.PAID,
+                PayrollRunStatus.LOCKED,
+              ],
+            },
+          },
+          {
+            status: PayrollRunStatus.CALCULATING,
+            OR: [
+              { calculationStartedAt: null },
+              {
+                calculationStartedAt: {
+                  lt: new Date(Date.now() - PAYROLL_CALCULATION_STALE_MS),
+                },
+              },
+            ],
+          },
+        ],
+      },
       data: {
         status: PayrollRunStatus.CALCULATING,
         calculationStartedAt: new Date(),
       },
     });
+    if (claimed.count !== 1) {
+      throw new ConflictException(
+        'This payroll run is already being calculated.',
+      );
+    }
 
     await this.clearRunDraftData(user.tenantId, id, user.userId);
 
@@ -1222,7 +1301,18 @@ export class PayrollRunService {
           continue;
         }
 
+        const preparedTimeInputs =
+          await this.timePayrollPreparation.prepareTimeInputsForPayroll({
+            tenantId: user.tenantId,
+            employeeId: employee.id,
+            payrollPeriodId: period.id,
+            actorUserId: user.userId,
+          });
         const leaveInputs = await this.buildLeavePayrollInputs({
+          policy: preparedTimeInputs.policy,
+          preparedWorkingDays: countPreparedWorkingDays(
+            preparedTimeInputs.inputs,
+          ),
           tenantId: user.tenantId,
           employeeId: employee.id,
           periodStart: period.periodStart,
@@ -1245,13 +1335,6 @@ export class PayrollRunService {
           tenantId: user.tenantId,
           employeeId: employee.id,
         });
-        const preparedTimeInputs =
-          await this.timePayrollPreparation.prepareTimeInputsForPayroll({
-            tenantId: user.tenantId,
-            employeeId: employee.id,
-            payrollPeriodId: period.id,
-            actorUserId: user.userId,
-          });
         const timeInputs = this.buildTimePayrollInputs({
           prepared: preparedTimeInputs,
           baseAmount: compensation.baseAmount,
@@ -2016,6 +2099,10 @@ export class PayrollRunService {
   }
 
   private async buildLeavePayrollInputs(params: {
+    policy: Awaited<
+      ReturnType<TimePayrollPreparationService['prepareTimeInputsForPayroll']>
+    >['policy'];
+    preparedWorkingDays: Prisma.Decimal;
     tenantId: string;
     employeeId: string;
     periodStart: Date;
@@ -2053,15 +2140,30 @@ export class PayrollRunService {
     const snapshots: LeavePayrollSnapshot[] = [];
     const lineItems: PayrollLineItemDraft[] = [];
 
+    const leaveWarnings: TimePayrollWarning[] = [];
+    // BUG-4795: the deduction rate follows the tenant proration basis, exactly
+    // like the no-show deduction. Without a policy the legacy calendar basis
+    // is kept.
+    const dailyRate = params.policy
+      ? resolveDailyRate({
+          baseAmount: params.baseAmount,
+          calendarDays: periodDays,
+          workingDays: params.preparedWorkingDays,
+          standardWorkingDaysPerMonth:
+            params.policy.standardWorkingDaysPerMonth,
+          prorationBasis: params.policy.prorationBasis,
+          warnings: leaveWarnings,
+        })
+      : params.baseAmount.div(periodDays);
+
     for (const leave of approvedLeaves) {
-      const days = new Prisma.Decimal(
-        countOverlapDays(
-          leave.startDate,
-          leave.endDate,
-          params.periodStart,
-          params.periodEnd,
-        ),
-      );
+      const days = resolveApprovedLeaveDaysInPeriod({
+        startDate: leave.startDate,
+        endDate: leave.endDate,
+        totalDays: leave.totalDays,
+        periodStart: params.periodStart,
+        periodEnd: params.periodEnd,
+      });
 
       if (days.lte(0)) {
         continue;
@@ -2085,7 +2187,7 @@ export class PayrollRunService {
         continue;
       }
 
-      const amount = params.baseAmount.div(periodDays).mul(days);
+      const amount = dailyRate.mul(days);
       unpaidDays = unpaidDays.plus(days);
       unpaidDeduction = unpaidDeduction.plus(amount);
       lineItems.push({
@@ -2095,7 +2197,7 @@ export class PayrollRunService {
         sourceId: leave.id,
         label: 'Unpaid Leave',
         quantity: days,
-        rate: params.baseAmount.div(periodDays),
+        rate: dailyRate,
         amount,
         currencyCode: params.currencyCode,
         isTaxable: false,
@@ -2402,12 +2504,8 @@ export class PayrollRunService {
     const calendarDays = new Prisma.Decimal(
       countInclusiveDays(params.periodStart, params.periodEnd),
     );
-    const preparedWorkingDays = new Prisma.Decimal(
-      new Set(
-        params.prepared.inputs
-          .filter((input) => input.regularHours.gt(0))
-          .map((input) => input.workDate.toISOString().slice(0, 10)),
-      ).size,
+    const preparedWorkingDays = countPreparedWorkingDays(
+      params.prepared.inputs,
     );
     const dailyRate = resolveDailyRate({
       baseAmount: params.baseAmount,
@@ -2866,6 +2964,50 @@ function countInclusiveDays(startDate: Date, endDate: Date) {
   return Math.floor((end - start) / 86_400_000) + 1;
 }
 
+/**
+ * Approved leave days that fall in a payroll period (BUG-4795).
+ *
+ * LeaveRequest.totalDays is the approved quantity (working days, half days
+ * included). A leave wholly inside the period counts totalDays. A leave that
+ * crosses a period boundary counts totalDays pro-rated by the share of its
+ * calendar span that overlaps the period (decision recorded in BUG-4795), so
+ * the parts across periods add back to totalDays. A non-positive totalDays
+ * falls back to the legacy calendar-day overlap.
+ */
+export function resolveApprovedLeaveDaysInPeriod(input: {
+  startDate: Date;
+  endDate: Date;
+  totalDays: Prisma.Decimal | null;
+  periodStart: Date;
+  periodEnd: Date;
+}) {
+  const overlap = countOverlapDays(
+    input.startDate,
+    input.endDate,
+    input.periodStart,
+    input.periodEnd,
+  );
+  if (overlap <= 0) return new Prisma.Decimal(0);
+  if (!input.totalDays || input.totalDays.lte(0)) {
+    return new Prisma.Decimal(overlap);
+  }
+  const span = countInclusiveDays(input.startDate, input.endDate);
+  if (overlap >= span) return input.totalDays;
+  return input.totalDays.mul(overlap).div(span);
+}
+
+function countPreparedWorkingDays(
+  inputs: { regularHours: Prisma.Decimal; workDate: Date }[],
+) {
+  return new Prisma.Decimal(
+    new Set(
+      inputs
+        .filter((input) => input.regularHours.gt(0))
+        .map((input) => input.workDate.toISOString().slice(0, 10)),
+    ).size,
+  );
+}
+
 function countOverlapDays(
   leaveStart: Date,
   leaveEnd: Date,
@@ -3017,7 +3159,9 @@ function buildLineItems(
         rate: null,
         amount: compensation.baseAmount,
         currencyCode: compensation.currencyCode,
-        isTaxable: false,
+        // BUG-4793: base pay is taxable income. A component-less compensation
+        // used to emit a non-taxable line, so income-tax rules saw a zero base.
+        isTaxable: true,
         affectsGrossPay: true,
         affectsNetPay: true,
         displayOnPayslip: true,

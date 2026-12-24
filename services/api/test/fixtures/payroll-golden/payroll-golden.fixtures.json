@@ -1,0 +1,909 @@
+{
+  "_meta": {
+    "work": "WP-10.S1",
+    "status": "ILLUSTRATIVE_UNVERIFIED",
+    "warning": "Every rate, threshold and slab in this file is an illustrative TEST PARAMETER. None is a verified Pakistan statutory value. Statutory verification is an owner-gated item (D-WP10-01).",
+    "generator": "node independent-oracle.cjs --write  (BigInt rationals, shares no code with the engine)",
+    "rounding": "Persisted at 2dp, half away from zero (PostgreSQL numeric on INSERT). Engine intermediate values are unrounded."
+  },
+  "taxScenarios": [
+    {
+      "id": "PK-T01",
+      "hand": "monthly 40,000 is inside the 0% band -> 0",
+      "method": "BRACKET",
+      "taxableBase": "40000",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "40000",
+        "employeeExact": "0",
+        "employerExact": "0",
+        "finalEmployeeExact": "0",
+        "employeePersisted": "0.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T02",
+      "hand": "exactly at 50,000: lower bound inclusive, 5% of 0 excess -> 0",
+      "method": "BRACKET",
+      "taxableBase": "50000",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "50000",
+        "employeeExact": "0",
+        "employerExact": "0",
+        "finalEmployeeExact": "0",
+        "employeePersisted": "0.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T03",
+      "hand": "5% of 25,250.55 = 1,262.5275 -> 1,262.53 (half-up)",
+      "method": "BRACKET",
+      "taxableBase": "75250.55",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "75250.55",
+        "employeeExact": "1262.5275",
+        "employerExact": "0",
+        "finalEmployeeExact": "1262.5275",
+        "employeePersisted": "1262.53",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T04",
+      "hand": "exactly 100,000: 5% of 50,000 = 2,500",
+      "method": "BRACKET",
+      "taxableBase": "100000",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "100000",
+        "employeeExact": "2500",
+        "employerExact": "0",
+        "finalEmployeeExact": "2500",
+        "employeePersisted": "2500.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T05",
+      "hand": "2,500 + 15% of 85,000.99 = 15,250.1485 -> 15,250.15",
+      "method": "BRACKET",
+      "taxableBase": "185000.99",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "185000.99",
+        "employeeExact": "15250.1485",
+        "employerExact": "0",
+        "finalEmployeeExact": "15250.1485",
+        "employeePersisted": "15250.15",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T06",
+      "hand": "exactly 300,000: 2,500+15,000+25,000 = 42,500",
+      "method": "BRACKET",
+      "taxableBase": "300000",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "300000",
+        "employeeExact": "42500",
+        "employerExact": "0",
+        "finalEmployeeExact": "42500",
+        "employeePersisted": "42500.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T07",
+      "hand": "42,500 + 30% of 112,345.67 = 76,203.701 -> 76,203.70",
+      "method": "BRACKET",
+      "taxableBase": "412345.67",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "412345.67",
+        "employeeExact": "76203.701",
+        "employerExact": "0",
+        "finalEmployeeExact": "76203.701",
+        "employeePersisted": "76203.70",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T08",
+      "hand": "base-plus-excess table must equal progressive: 15,250.1485",
+      "method": "BRACKET",
+      "taxableBase": "185000.99",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0",
+          "employeeFixed": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5",
+          "employeeFixed": "0"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15",
+          "employeeFixed": "2500"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25",
+          "employeeFixed": "17500"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30",
+          "employeeFixed": "42500"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "185000.99",
+        "employeeExact": "15250.1485",
+        "employerExact": "0",
+        "finalEmployeeExact": "15250.1485",
+        "employeePersisted": "15250.15",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T09",
+      "hand": "8.5% employee / 12.25% employer contribution-shaped percentage rule",
+      "method": "PERCENTAGE",
+      "taxableBase": "123456.78",
+      "employeeRate": "8.5",
+      "employerRate": "12.25",
+      "expected": {
+        "taxableBaseAfterExemption": "123456.78",
+        "employeeExact": "10493.8263",
+        "employerExact": "15123.45555",
+        "finalEmployeeExact": "10493.8263",
+        "employeePersisted": "10493.83",
+        "employerPersisted": "15123.46"
+      }
+    },
+    {
+      "id": "PK-T10",
+      "hand": "fixed amounts 250.50 / 500.75 regardless of base",
+      "method": "FIXED",
+      "taxableBase": "90000",
+      "fixedEmployee": "250.50",
+      "fixedEmployer": "500.75",
+      "expected": {
+        "taxableBaseAfterExemption": "90000",
+        "employeeExact": "250.5",
+        "employerExact": "500.75",
+        "finalEmployeeExact": "250.5",
+        "employeePersisted": "250.50",
+        "employerPersisted": "500.75"
+      }
+    },
+    {
+      "id": "PK-T11",
+      "hand": "formula taxableBase*1.5%+100 on 80,000.40 = 1,300.006 -> 1,300.01",
+      "method": "FORMULA",
+      "taxableBase": "80000.40",
+      "formula": {
+        "percent": "1.5",
+        "plus": "100"
+      },
+      "expected": {
+        "taxableBaseAfterExemption": "80000.4",
+        "employeeExact": "1300.006",
+        "employerExact": "0",
+        "finalEmployeeExact": "1300.006",
+        "employeePersisted": "1300.01",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T12",
+      "hand": "minimumTax 100 lifts raw 5.00 in the 5% band",
+      "method": "BRACKET",
+      "taxableBase": "50100",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5",
+          "minimumTax": "100"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "50100",
+        "employeeExact": "100",
+        "employerExact": "0",
+        "finalEmployeeExact": "100",
+        "employeePersisted": "100.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T13",
+      "hand": "maximumTax 5,000 caps raw 17,499.9985 in the 15% band",
+      "method": "BRACKET",
+      "taxableBase": "199999.99",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15",
+          "maximumTax": "5000"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "199999.99",
+        "employeeExact": "5000",
+        "employerExact": "0",
+        "finalEmployeeExact": "5000",
+        "employeePersisted": "5000.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T14",
+      "hand": "profile: exemption 10,000, credit 500, additional 25 -> 287.5275 -> 287.53",
+      "method": "BRACKET",
+      "taxableBase": "75250.55",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "exemption": "10000",
+      "credit": "500",
+      "additionalTax": "25",
+      "expected": {
+        "taxableBaseAfterExemption": "65250.55",
+        "employeeExact": "762.5275",
+        "employerExact": "0",
+        "finalEmployeeExact": "287.5275",
+        "employeePersisted": "287.53",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T15",
+      "hand": "four-decimal rate 7.3333% on 99,999.99",
+      "method": "PERCENTAGE",
+      "taxableBase": "99999.99",
+      "employeeRate": "7.3333",
+      "employerRate": "0",
+      "expected": {
+        "taxableBaseAfterExemption": "99999.99",
+        "employeeExact": "7333.29926667",
+        "employerExact": "0",
+        "finalEmployeeExact": "7333.29926667",
+        "employeePersisted": "7333.30",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T16",
+      "hand": "employer-side bracket rates 2% on bands above 50,000",
+      "method": "BRACKET",
+      "taxableBase": "185000.99",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0",
+          "employerRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5",
+          "employerRate": "2"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15",
+          "employerRate": "2"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25",
+          "employerRate": "2"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30",
+          "employerRate": "2"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "185000.99",
+        "employeeExact": "15250.1485",
+        "employerExact": "2700.0198",
+        "finalEmployeeExact": "15250.1485",
+        "employeePersisted": "15250.15",
+        "employerPersisted": "2700.02"
+      }
+    },
+    {
+      "id": "PK-T17",
+      "hand": "half-up boundary: 5% of 100.10 = 5.005 -> 5.01",
+      "method": "PERCENTAGE",
+      "taxableBase": "100.10",
+      "employeeRate": "5",
+      "employerRate": "0",
+      "expected": {
+        "taxableBaseAfterExemption": "100.1",
+        "employeeExact": "5.005",
+        "employerExact": "0",
+        "finalEmployeeExact": "5.005",
+        "employeePersisted": "5.01",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T18",
+      "hand": "half-up boundary: 5% of 100.30 = 5.015 -> 5.02",
+      "method": "PERCENTAGE",
+      "taxableBase": "100.30",
+      "employeeRate": "5",
+      "employerRate": "0",
+      "expected": {
+        "taxableBaseAfterExemption": "100.3",
+        "employeeExact": "5.015",
+        "employerExact": "0",
+        "finalEmployeeExact": "5.015",
+        "employeePersisted": "5.02",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T19",
+      "hand": "credit larger than tax floors the deduction at 0",
+      "method": "BRACKET",
+      "taxableBase": "60000",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "credit": "9999",
+      "expected": {
+        "taxableBaseAfterExemption": "60000",
+        "employeeExact": "500",
+        "employerExact": "0",
+        "finalEmployeeExact": "0",
+        "employeePersisted": "0.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T20",
+      "hand": "ZERO method yields nothing",
+      "method": "ZERO",
+      "taxableBase": "500000",
+      "expected": {
+        "taxableBaseAfterExemption": "500000",
+        "employeeExact": "0",
+        "employerExact": "0",
+        "finalEmployeeExact": "0",
+        "employeePersisted": "0.00",
+        "employerPersisted": "0.00"
+      }
+    },
+    {
+      "id": "PK-T21",
+      "hand": "exactly 50,000 belongs to the 5% band (lower bound inclusive) so its minimumTax 100 lifts the raw 0",
+      "method": "BRACKET",
+      "taxableBase": "50000",
+      "brackets": [
+        {
+          "min": "0",
+          "max": "50000",
+          "employeeRate": "0"
+        },
+        {
+          "min": "50000",
+          "max": "100000",
+          "employeeRate": "5",
+          "minimumTax": "100"
+        },
+        {
+          "min": "100000",
+          "max": "200000",
+          "employeeRate": "15"
+        },
+        {
+          "min": "200000",
+          "max": "300000",
+          "employeeRate": "25"
+        },
+        {
+          "min": "300000",
+          "max": null,
+          "employeeRate": "30"
+        }
+      ],
+      "expected": {
+        "taxableBaseAfterExemption": "50000",
+        "employeeExact": "100",
+        "employerExact": "0",
+        "finalEmployeeExact": "100",
+        "employeePersisted": "100.00",
+        "employerPersisted": "0.00"
+      }
+    }
+  ],
+  "prorationScenarios": [
+    {
+      "id": "PK-P01",
+      "hand": "90,000/31*3 = 8,709.677419.. -> 8,709.68",
+      "base": "90000",
+      "divisorDays": 31,
+      "days": "3",
+      "expected": {
+        "exact": null,
+        "persisted": "8709.68"
+      }
+    },
+    {
+      "id": "PK-P02",
+      "hand": "60,000/30*0.5 = 1,000",
+      "base": "60000",
+      "divisorDays": 30,
+      "days": "0.5",
+      "expected": {
+        "exact": "1000",
+        "persisted": "1000.00"
+      }
+    },
+    {
+      "id": "PK-P03",
+      "hand": "123,456.78/30 = 4,115.226 -> 4,115.23",
+      "base": "123456.78",
+      "divisorDays": 30,
+      "days": "1",
+      "expected": {
+        "exact": "4115.226",
+        "persisted": "4115.23"
+      }
+    },
+    {
+      "id": "PK-P04",
+      "hand": "100,000/28 = 3,571.428571.. -> 3,571.43",
+      "base": "100000",
+      "divisorDays": 28,
+      "days": "1",
+      "expected": {
+        "exact": null,
+        "persisted": "3571.43"
+      }
+    },
+    {
+      "id": "PK-P05",
+      "hand": "100.01/2 = 50.005 -> 50.01 (half-up)",
+      "base": "100.01",
+      "divisorDays": 2,
+      "days": "1",
+      "expected": {
+        "exact": "50.005",
+        "persisted": "50.01"
+      }
+    },
+    {
+      "id": "PK-P06",
+      "hand": "BUG-4795: Fri-Mon unpaid leave approved as 2 days: 120,000/31*2 = 7,741.935.. -> 7,741.94 (not 4 calendar days = 15,483.87)",
+      "base": "120000",
+      "divisorDays": 31,
+      "days": "2",
+      "expected": {
+        "exact": null,
+        "persisted": "7741.94"
+      }
+    },
+    {
+      "id": "PK-P07",
+      "hand": "BUG-4795: half-day unpaid leave: 120,000/31*0.5 = 1,935.4838.. -> 1,935.48",
+      "base": "120000",
+      "divisorDays": 31,
+      "days": "0.5",
+      "expected": {
+        "exact": null,
+        "persisted": "1935.48"
+      }
+    },
+    {
+      "id": "PK-P08",
+      "hand": "BUG-4795: leave crossing a period boundary, 3 approved days of a 4-day span, 2 calendar days in period: 3*2/4 = 1.5 days; 120,000/31*1.5 = 5,806.4516.. -> 5,806.45",
+      "base": "120000",
+      "divisorDays": 31,
+      "days": "1.5",
+      "expected": {
+        "exact": null,
+        "persisted": "5806.45"
+      }
+    },
+    {
+      "id": "PK-P09",
+      "hand": "BUG-4795: FIXED_30_DAYS basis: 100,000/30*2 = 6,666.666.. -> 6,666.67 (calendar basis would give 6,451.61)",
+      "base": "100000",
+      "divisorDays": 30,
+      "days": "2",
+      "expected": {
+        "exact": null,
+        "persisted": "6666.67"
+      }
+    }
+  ],
+  "overtimeScenarios": [
+    {
+      "id": "PK-O01",
+      "hand": "120,000/(26*8)=576.9230769.. *1.5 *3.25 = 2,812.50",
+      "base": "120000",
+      "payableDays": "26",
+      "hoursPerDay": "8",
+      "multiplier": "1.5",
+      "hours": "3.25",
+      "expected": {
+        "exact": "2812.5",
+        "persisted": "2812.50"
+      }
+    },
+    {
+      "id": "PK-O02",
+      "hand": "85,000.50/(30*8) * 2 * 1.1",
+      "base": "85000.50",
+      "payableDays": "30",
+      "hoursPerDay": "8",
+      "multiplier": "2",
+      "hours": "1.1",
+      "expected": {
+        "exact": "779.17125",
+        "persisted": "779.17"
+      }
+    }
+  ],
+  "totalsScenarios": [
+    {
+      "id": "PK-TOT01",
+      "hand": "earning 100,000.00 + reimb 2,500.50 - ded 5,000.00 - tax 7,200.25 = 90,300.25",
+      "lines": [
+        {
+          "category": "EARNING",
+          "amount": "100000.00"
+        },
+        {
+          "category": "REIMBURSEMENT",
+          "amount": "2500.50"
+        },
+        {
+          "category": "DEDUCTION",
+          "amount": "5000.00"
+        },
+        {
+          "category": "TAX",
+          "amount": "7200.25"
+        },
+        {
+          "category": "EMPLOYER_CONTRIBUTION",
+          "amount": "900.00"
+        }
+      ],
+      "expected": {
+        "gross": "100000.00",
+        "deductions": "5000.00",
+        "taxes": "7200.25",
+        "reimbursements": "2500.50",
+        "employer": "900.00",
+        "net": "90300.25"
+      }
+    },
+    {
+      "id": "PK-TOT02",
+      "hand": "three 10.005 deductions: each persists 10.01 so lines sum 30.03, whereas rounding the unrounded sum gives 30.02",
+      "lines": [
+        {
+          "category": "EARNING",
+          "amount": "1000.00"
+        },
+        {
+          "category": "DEDUCTION",
+          "amount": "10.005"
+        },
+        {
+          "category": "DEDUCTION",
+          "amount": "10.005"
+        },
+        {
+          "category": "DEDUCTION",
+          "amount": "10.005"
+        }
+      ],
+      "expected": {
+        "gross": "1000.00",
+        "deductions": "30.03",
+        "taxes": "0.00",
+        "reimbursements": "0.00",
+        "employer": "0.00",
+        "net": "969.97"
+      }
+    }
+  ]
+}

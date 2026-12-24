@@ -156,7 +156,10 @@ export default async function EmployeesPage({
   const employeeViews = withFallbackViews("employees", publishedViews, []);
 
   const formatting = {
-    dateFormat: resolvedSettings?.system.dateFormat || "MM/dd/yyyy",
+    dateFormat:
+      resolvedSettings?.organization.dateFormat ||
+      resolvedSettings?.system.dateFormat ||
+      "MM/dd/yyyy",
     locale: resolvedSettings?.system.locale || "en-US",
     timezone:
       resolvedSettings?.organization.timezone ||
@@ -173,7 +176,9 @@ export default async function EmployeesPage({
       timezone:
         resolvedSettings?.organization.timezone ||
         resolvedSettings?.system.defaultTimezone,
-      dateFormat: resolvedSettings?.system.dateFormat,
+      dateFormat:
+        resolvedSettings?.organization.dateFormat ||
+        resolvedSettings?.system.dateFormat,
       timeFormat: resolvedSettings?.system.timeFormat,
       currencyCode:
         resolvedSettings?.organization.currency ||

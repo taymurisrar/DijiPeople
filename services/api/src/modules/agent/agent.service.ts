@@ -1,7 +1,9 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -15,7 +17,7 @@ import {
   WorkSessionStatus,
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import type { StringValue } from 'ms';
 import {
   getClientAccessTokenSecret,
@@ -50,6 +52,11 @@ import {
 } from './dto/agent-session.dto';
 import { UpdateAgentSettingsDto } from './dto/update-agent-settings.dto';
 import { AgentHistoryQueryDto } from './dto/agent-history-query.dto';
+import { AcknowledgeMonitoringPolicyDto } from './dto/monitoring-policy.dto';
+import {
+  findCurrentMonitoringPolicy,
+  hasCurrentMonitoringConsent,
+} from './dlp/dlp-consent';
 import { AuditService } from '../audit/audit.service';
 import { TENANT_FEATURE_KEYS } from '../../common/constants/tenant-features';
 import { TenantEntitlementService } from '../../common/security/tenant-entitlement.service';
@@ -72,6 +79,15 @@ type AgentTokenPayload = {
   tokenUse: 'access' | 'refresh';
   appClientId: 'agent-desktop';
   aud: 'agent-desktop';
+  /** Set by the JWT library on verification. */
+  iat?: number;
+  /**
+   * Unique per refresh token (WP-16.S3). Two refresh tokens for one session
+   * signed inside the same second were byte-identical, so a rotated token and
+   * its successor were indistinguishable and reuse could not be told apart from
+   * a legitimate retry.
+   */
+  jti?: string;
 };
 
 const DEFAULT_AGENT_SETTINGS = {
@@ -81,7 +97,11 @@ const DEFAULT_AGENT_SETTINGS = {
   idleThresholdSeconds: 120,
   awayThresholdSeconds: 600,
   captureActiveApp: true,
-  captureWindowTitle: true,
+  // DP-MASTER/WP-17.S2 (OD-DLP-DEFAULTS, D16): window titles can name documents,
+  // people and accounts, so they are collected only when a tenant opts in.
+  captureWindowTitle: false,
+  // Content capture refuses to record without a recorded acknowledgement.
+  dlpConsentRequired: true,
   allowCameraAccess: false,
   allowMicrophoneAccess: false,
   allowLocationAccess: false,
@@ -142,6 +162,8 @@ const agentLocationRequestSelect = {
 @Injectable()
 export class AgentService {
   private readonly retentionCleanupByTenant = new Map<string, number>();
+
+  private readonly logger = new Logger(AgentService.name);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -281,7 +303,14 @@ export class AgentService {
       include: { tenant: true, employee: true },
     });
 
-    if (!user || !user.employee || user.status !== UserStatus.ACTIVE) {
+    if (
+      !user ||
+      !user.employee ||
+      user.status !== UserStatus.ACTIVE ||
+      // Login refuses a suspended workspace; refresh must too, or a suspended
+      // tenant's agents renew their credentials indefinitely (WP-16.S3).
+      String(user.tenant.status).toUpperCase() !== 'ACTIVE'
+    ) {
       throw new UnauthorizedException('Unable to refresh this agent session.');
     }
 
@@ -302,26 +331,56 @@ export class AgentService {
       throw new UnauthorizedException('Agent device is not registered.');
     }
 
+    /*
+     * BUG-3140. `startNewSession` is client-supplied on a public route, so it
+     * may only relax the IDLE timeout (the desktop resumes a saved session after
+     * the app was closed for a while). It must never extend the ABSOLUTE session
+     * lifetime: that is fixed when the user signs in with credentials, and is
+     * carried forward unchanged below. Previously the flag skipped both checks
+     * and minted a fresh 30-day lifetime, so a refresh-token holder could stay
+     * signed in indefinitely.
+     */
     const startsNewSession = dto.startNewSession === true;
     const tokenRecord = await this.findMatchingRefreshToken(
       user.id,
       device.id,
       dto.refreshToken,
-      { allowExpiredActiveSession: startsNewSession },
+      { ignoreIdleTimeout: startsNewSession },
     );
 
     if (!tokenRecord) {
+      // A token that verifies and belongs to this device but matches no LIVE
+      // record is either a retry of one already rotated (a theft signal) or
+      // dead for another reason. Same answer either way; only the device's
+      // other credentials differ.
+      await this.revokeDeviceIfRefreshTokenReused(
+        user,
+        device.id,
+        payload,
+        dto,
+      );
       throw new UnauthorizedException('Refresh token is invalid.');
     }
 
-    await this.prisma.agentRefreshToken.update({
-      where: { id: tokenRecord.id },
+    // Rotation is a compare-and-set. Reading the record and then updating it
+    // by id let two concurrent refreshes with the same token both mint a
+    // successor, so one stolen copy and the legitimate agent could both stay
+    // signed in. Only the caller that flips revokedAt from null wins.
+    const rotated = await this.prisma.agentRefreshToken.updateMany({
+      where: { id: tokenRecord.id, revokedAt: null },
       data: {
         revokedAt: new Date(),
         lastUsedAt: new Date(),
         lastActivityAt: new Date(),
       },
     });
+
+    if (rotated.count !== 1) {
+      this.logger.warn(
+        `agent.refresh.lost_rotation_race device=${device.id} session=${tokenRecord.sessionId ?? 'none'}`,
+      );
+      throw new UnauthorizedException('Refresh token is invalid.');
+    }
 
     await this.prisma.employeeDevice.update({
       where: { id: device.id },
@@ -338,9 +397,8 @@ export class AgentService {
       email: user.email,
       deviceId: device.id,
       sessionId: startsNewSession ? undefined : payload.sessionId,
-      absoluteExpiresAt: startsNewSession
-        ? undefined
-        : tokenRecord.absoluteExpiresAt,
+      // Always the original lifetime, never a fresh one (BUG-3140).
+      absoluteExpiresAt: tokenRecord.absoluteExpiresAt,
     });
 
     return {
@@ -851,7 +909,7 @@ export class AgentService {
     };
   }
 
-  async getConfig(tenantId: string) {
+  async getConfig(tenantId: string, userId?: string) {
     const settings = (await this.getOrCreateSettings(
       tenantId,
     )) as ExtendedAgentSettings & {
@@ -879,7 +937,112 @@ export class AgentService {
           })
         : [];
 
-    return toConfigResponse(settings, dlpRules);
+    /*
+     * Content capture is offered to the agent only for an employee who has
+     * acknowledged the CURRENT monitoring policy. Without it the agent is told
+     * capture is off, so nothing is sampled, buffered or sent locally; ingestion
+     * checks the same thing again server-side. The agent is also told why, so it
+     * can show the employee the status truthfully.
+     */
+    const captureOn =
+      settings.allowClipboardCapture || settings.allowScreenshotCapture;
+    // Mandatory whenever capture is on. `dlpConsentRequired` is kept for
+    // compatibility but can no longer waive the gate (D16: consent is enforced).
+    const consentRequired = captureOn;
+    const consentGranted =
+      !consentRequired ||
+      (userId
+        ? await hasCurrentMonitoringConsent(this.prisma, tenantId, userId)
+        : false);
+
+    const effective = consentGranted
+      ? settings
+      : {
+          ...settings,
+          allowClipboardCapture: false,
+          allowScreenshotCapture: false,
+        };
+
+    return {
+      ...toConfigResponse(effective, consentGranted ? dlpRules : []),
+      dlpConsent: { required: consentRequired, granted: consentGranted },
+      /*
+       * WP-16.S5. Lets the agent refuse a replayed older configuration or one
+       * for another tenant. `version` is the settings row's last-modified time,
+       * which only moves forward; `tenantId` is the caller's own (taken from the
+       * authenticated user, never from input), so it discloses nothing new.
+       */
+      configMeta: {
+        tenantId,
+        version: settings.updatedAt.getTime(),
+        issuedAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  /** The policy in force and whether this employee has acknowledged it. */
+  async getMonitoringPolicy(user: AuthenticatedUser) {
+    const policy = await findCurrentMonitoringPolicy(this.prisma);
+    if (!policy) return { available: false as const };
+    const acknowledged = await hasCurrentMonitoringConsent(
+      this.prisma,
+      user.tenantId,
+      user.userId,
+    );
+    return { available: true as const, ...policy, acknowledged };
+  }
+
+  /**
+   * Records the employee's own acknowledgement of the policy in force. Only the
+   * current version can be acknowledged, so a stale prompt cannot record consent
+   * to text that has been replaced. Idempotent.
+   */
+  async acknowledgeMonitoringPolicy(
+    user: AuthenticatedUser,
+    dto: AcknowledgeMonitoringPolicyDto,
+  ) {
+    const policy = await findCurrentMonitoringPolicy(this.prisma);
+    if (!policy || policy.versionId !== dto.versionId) {
+      throw new ConflictException({
+        code: 'MONITORING_POLICY_NOT_CURRENT',
+        message:
+          'That version of the monitoring policy is no longer in force. Review the current one.',
+      });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.legalDocumentAcknowledgement.findFirst({
+        where: {
+          tenantId: user.tenantId,
+          userId: user.userId,
+          legalDocumentVersionId: policy.versionId,
+        },
+        select: { id: true },
+      });
+      if (existing) return { acknowledged: true, versionId: policy.versionId };
+
+      // The acknowledgement and its audit row commit together: a consent that has
+      // no audit trail must not exist, and a retry must not skip the audit.
+      await tx.legalDocumentAcknowledgement.create({
+        data: {
+          legalDocumentVersionId: policy.versionId,
+          tenantId: user.tenantId,
+          userId: user.userId,
+          source: 'agent-desktop:monitoring-policy',
+        },
+      });
+      await this.auditService.log(
+        {
+          tenantId: user.tenantId,
+          actorUserId: user.userId,
+          action: 'DLP_MONITORING_POLICY_ACKNOWLEDGED',
+          entityType: 'LegalDocumentVersion',
+          entityId: policy.versionId,
+          sourceModule: 'agent-dlp',
+        },
+        tx,
+      );
+      return { acknowledged: true, versionId: policy.versionId };
+    });
   }
 
   async getSettings(currentUser: AuthenticatedUser) {
@@ -1436,6 +1599,7 @@ export class AgentService {
         tokenUse: 'refresh',
         appClientId: AUTH_CLIENT_IDS.AGENT_DESKTOP,
         aud: AUTH_CLIENT_IDS.AGENT_DESKTOP,
+        jti: randomUUID(),
       } satisfies AgentTokenPayload,
       {
         secret: getClientRefreshTokenSecret(
@@ -1453,7 +1617,7 @@ export class AgentService {
         employeeId: input.employeeId,
         deviceId: input.deviceId,
         sessionId,
-        tokenHash: await bcrypt.hash(refreshToken, 10),
+        tokenHash: await bcrypt.hash(refreshTokenDigest(refreshToken), 10),
         expiresAt: new Date(now + parseDurationToMilliseconds(refreshTokenTtl)),
         absoluteExpiresAt:
           input.absoluteExpiresAt ??
@@ -1472,15 +1636,20 @@ export class AgentService {
   }
 
   private async verifyAgentRefreshToken(refreshToken: string) {
-    const payload = await this.jwtService.verifyAsync<AgentTokenPayload>(
-      refreshToken,
-      {
+    // A token that fails verification (wrong secret, expired, malformed, an
+    // access token presented as a refresh token) used to escape as a raw
+    // JsonWebTokenError and surface as a 500 (WP-16.S3). It is the caller's
+    // fault, so it is a 401 with the same message as every other bad token.
+    const payload = await this.jwtService
+      .verifyAsync<AgentTokenPayload>(refreshToken, {
         secret: getClientRefreshTokenSecret(
           this.configService,
           AUTH_CLIENT_IDS.AGENT_DESKTOP,
         ),
-      },
-    );
+      })
+      .catch(() => {
+        throw new UnauthorizedException('Refresh token is invalid.');
+      });
 
     if (
       payload.tokenUse !== 'refresh' ||
@@ -1497,7 +1666,7 @@ export class AgentService {
     userId: string,
     deviceId: string,
     refreshToken: string,
-    options: { allowExpiredActiveSession?: boolean } = {},
+    options: { ignoreIdleTimeout?: boolean } = {},
   ) {
     const records = await this.prisma.agentRefreshToken.findMany({
       where: {
@@ -1510,15 +1679,125 @@ export class AgentService {
     });
 
     for (const record of records) {
-      if (await bcrypt.compare(refreshToken, record.tokenHash)) {
-        if (!options.allowExpiredActiveSession) {
-          this.assertAgentRefreshSessionActive(record);
-        }
+      if (await this.refreshTokenMatchesHash(refreshToken, record.tokenHash)) {
+        // The absolute expiry is always enforced.
+        this.assertAgentRefreshSessionActive(record, {
+          ignoreIdleTimeout: options.ignoreIdleTimeout,
+        });
         return record;
       }
     }
 
     return null;
+  }
+
+  /**
+   * Refresh-token reuse detection (WP-16.S3, decision D-WP16-REUSE).
+   *
+   * A presented refresh token that verifies for this device but is not a live
+   * record is compared with the device's recently ROTATED records. A match means
+   * a token that was already exchanged is being replayed: the holder of the
+   * replay and the legitimate agent now each hold a copy, and the server cannot
+   * tell which is which. Every live credential of the device is revoked, so both
+   * must sign in again; the employee loses a minute, an attacker loses the
+   * session. The answer to the caller is unchanged ("Refresh token is
+   * invalid."), so reuse is not an oracle.
+   *
+   * The candidate set is narrowed by the token's own `iat` rather than by
+   * trying bcrypt against every revoked row (a rotating agent leaves thousands).
+   */
+  private async revokeDeviceIfRefreshTokenReused(
+    user: { id: string; tenantId: string },
+    deviceId: string,
+    payload: AgentTokenPayload,
+    dto: AgentRefreshDto,
+  ): Promise<boolean> {
+    const issuedAtMs = (payload.iat ?? 0) * 1000;
+    if (!issuedAtMs) return false;
+
+    const candidates = await this.prisma.agentRefreshToken.findMany({
+      where: {
+        tenantId: user.tenantId,
+        userId: user.id,
+        deviceId,
+        revokedAt: { not: null },
+        expiresAt: { gt: new Date() },
+        createdAt: {
+          gte: new Date(issuedAtMs - 5_000),
+          lte: new Date(issuedAtMs + 120_000),
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+
+    let reused = false;
+    for (const candidate of candidates) {
+      if (
+        await this.refreshTokenMatchesHash(
+          dto.refreshToken,
+          candidate.tokenHash,
+        )
+      ) {
+        reused = true;
+        break;
+      }
+    }
+    if (!reused) return false;
+
+    const revoked = await this.prisma.agentRefreshToken.updateMany({
+      where: {
+        tenantId: user.tenantId,
+        userId: user.id,
+        deviceId,
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+
+    // Ids only: never the token, never its hash.
+    this.logger.warn(
+      `agent.refresh.reuse_detected device=${deviceId} revokedLive=${revoked.count}`,
+    );
+    await this.auditService.log({
+      tenantId: user.tenantId,
+      actorUserId: user.id,
+      action: 'AGENT_REFRESH_TOKEN_REUSE_DETECTED',
+      entityType: 'EmployeeDevice',
+      entityId: deviceId,
+      beforeSnapshot: null,
+      afterSnapshot: { revokedLiveTokens: revoked.count },
+      sourceModule: 'agent',
+    });
+    return true;
+  }
+
+  /**
+   * bcrypt only reads the first 72 bytes of its input. A refresh token is a JWT
+   * whose first 72 characters are the header and the start of the payload
+   * (`sub`, `tenantId`), identical for every token a user ever receives, so
+   * hashing the raw token made EVERY refresh token of a user match EVERY stored
+   * record: a rotated or revoked token still matched the newest live one, and
+   * rotation protected nothing (WP-16.S3). New tokens are hashed over their
+   * SHA-256 digest (64 hex characters, entirely inside bcrypt's window).
+   *
+   * Tokens issued before this change carry no `jti`; for those alone the legacy
+   * raw-token comparison is still accepted so deployed agents are not signed
+   * out. The first refresh replaces them with a digest-hashed token, so the
+   * weak path closes itself within one refresh interval.
+   */
+  private async refreshTokenMatchesHash(
+    refreshToken: string,
+    hash: string,
+  ): Promise<boolean> {
+    if (await bcrypt.compare(refreshTokenDigest(refreshToken), hash)) {
+      return true;
+    }
+    const decoded = this.jwtService.decode<{ jti?: unknown } | null>(
+      refreshToken,
+    );
+    const isLegacyToken = !decoded || typeof decoded.jti !== 'string';
+    return isLegacyToken ? bcrypt.compare(refreshToken, hash) : false;
   }
 
   private async revokeRefreshToken(
@@ -1544,20 +1823,10 @@ export class AgentService {
     const existing = await this.prisma.agentTrackingSettings.findUnique({
       where: { tenantId },
     });
-    if (existing) {
-      if (
-        existing.enabled &&
-        existing.captureActiveApp &&
-        !existing.captureWindowTitle
-      ) {
-        return this.prisma.agentTrackingSettings.update({
-          where: { tenantId },
-          data: { captureWindowTitle: true },
-        });
-      }
-
-      return existing;
-    }
+    // A tenant's saved choice is returned as-is. This used to silently turn
+    // window-title capture back ON whenever app capture was on and titles were
+    // off, which overrode an explicit opt-out on every config read.
+    if (existing) return existing;
 
     try {
       return await this.prisma.agentTrackingSettings.create({
@@ -1578,10 +1847,13 @@ export class AgentService {
     }
   }
 
-  private assertAgentRefreshSessionActive(tokenRecord: {
-    absoluteExpiresAt: Date | null;
-    lastActivityAt: Date | null;
-  }) {
+  private assertAgentRefreshSessionActive(
+    tokenRecord: {
+      absoluteExpiresAt: Date | null;
+      lastActivityAt: Date | null;
+    },
+    options: { ignoreIdleTimeout?: boolean } = {},
+  ) {
     const now = Date.now();
 
     if (
@@ -1592,6 +1864,7 @@ export class AgentService {
     }
 
     if (
+      !options.ignoreIdleTimeout &&
       tokenRecord.lastActivityAt &&
       now - tokenRecord.lastActivityAt.getTime() >
         getAgentSessionIdleTimeoutMs(this.configService)
@@ -1601,6 +1874,10 @@ export class AgentService {
       );
     }
   }
+}
+
+function refreshTokenDigest(refreshToken: string): string {
+  return createHash('sha256').update(refreshToken, 'utf8').digest('hex');
 }
 
 function normalizeHeartbeatEvents(dto: HeartbeatDto): HeartbeatEventDto[] {

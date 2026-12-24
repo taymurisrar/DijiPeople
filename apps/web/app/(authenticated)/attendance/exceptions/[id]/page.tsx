@@ -1,3 +1,4 @@
+import { formatDate as formatTenantDate, formatDateTime as formatTenantDateTime, formatTime as formatTenantTime } from "@/lib/formatting-context";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -385,17 +386,13 @@ function formatDate(value: string | null | undefined): string {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : parsed.toLocaleDateString(undefined, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+    : formatTenantDate(parsed);
 }
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? "—" : formatTenantDateTime(parsed);
 }
 
 function formatTime(value: string | null): string {
@@ -403,10 +400,7 @@ function formatTime(value: string | null): string {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? "—"
-    : parsed.toLocaleTimeString(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+    : formatTenantTime(parsed);
 }
 
 function workModeLabel(mode: string): string {

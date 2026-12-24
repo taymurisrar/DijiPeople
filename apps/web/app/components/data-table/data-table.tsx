@@ -25,6 +25,7 @@ import {
   emptyStateMessage,
   filterRows,
   searchRows,
+  serverSearchHref,
   sortRows,
 } from "./utils";
 
@@ -95,7 +96,11 @@ export function DataTable<T>({
   );
   const [filters, setFilters] =
     useState<DataTableFilterState[]>(initialFilters);
-  const [search, setSearch] = useState("");
+  // In server mode the text starts from the URL, so a reload or a shared link
+  // keeps the search (BUG-3176).
+  const [search, setSearch] = useState(
+    mode === "server" ? (searchParams.get("search") ?? "") : "",
+  );
   const [clientPage, setClientPage] = useState(pagination?.page ?? 1);
   const [clientPageSize, setClientPageSize] = useState(
     pagination?.pageSize ?? 10,
@@ -126,7 +131,7 @@ export function DataTable<T>({
   }
 
   /* DataTable synchronizes controlled inputs and persisted external state into its local interaction model. */
-   
+
   useEffect(() => {
     setSort(effectiveInitialSort);
   }, [effectiveInitialSort]);
@@ -180,6 +185,18 @@ export function DataTable<T>({
     stickyStateKey,
   ]);
 
+  // Server mode: send the typed text to the backend after a short pause. The
+  // local current-page filter below stays as instant feedback and as the
+  // fallback for a list whose API does not take a search parameter.
+  useEffect(() => {
+    if (mode !== "server") return;
+    const timer = setTimeout(() => {
+      const href = serverSearchHref(pathname, searchParams, search);
+      if (href) router.push(href);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [mode, pathname, router, search, searchParams]);
+
   const processedRows = useMemo(() => {
     const searchedRows = searchRows(rows, columns, search);
 
@@ -200,7 +217,6 @@ export function DataTable<T>({
   useEffect(() => {
     setClientPage(1);
   }, [search, filters, sort, clientPageSize]);
-   
 
   const effectivePageSize =
     pagination && mode === "client"
@@ -374,6 +390,7 @@ export function DataTable<T>({
 
     if (mode === "server") {
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("search");
 
       columns.forEach((column) => {
         const key = getFilterParamKey(column);
@@ -461,11 +478,8 @@ export function DataTable<T>({
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder={
-                  mode === "server"
-                    ? "Quick filter current page"
-                    : searchPlaceholder
-                }
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
                 className="w-full bg-transparent text-xs outline-none"
               />
             </div>
@@ -484,10 +498,15 @@ export function DataTable<T>({
         </div>
       </div>
 
+      {/* The region scrolls sideways when the columns do not fit (a phone). A
+          scrollable region that cannot take focus is unreachable by keyboard
+          (axe: scrollable-region-focusable), so it is a tab stop. */}
       <div
         className={`w-full min-w-0 overflow-x-auto ${
           isResizing ? "select-none" : ""
         }`}
+         
+        tabIndex={0}
       >
         <table
           className={
@@ -497,7 +516,7 @@ export function DataTable<T>({
           <thead className="bg-surface-strong text-left text-muted">
             <tr>
               {enableSelection ? (
-                <th className="w-10 px-3 py-2">
+                <th scope="col" className="w-10 px-3 py-2">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
@@ -521,6 +540,16 @@ export function DataTable<T>({
                 return (
                   <th
                     key={column.key}
+                    scope="col"
+                    aria-sort={
+                      sort?.columnKey === column.key
+                        ? sort.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : column.sortable
+                          ? "none"
+                          : undefined
+                    }
                     style={
                       columnWidths[column.key]
                         ? {

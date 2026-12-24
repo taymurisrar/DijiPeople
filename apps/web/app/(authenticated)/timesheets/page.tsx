@@ -123,13 +123,13 @@ export default async function TimesheetsPage({
   ]);
   const formatting = {
     dateFormat:
-      resolvedSettings?.system.dateFormat ||
       resolvedSettings?.organization.dateFormat ||
+      resolvedSettings?.system.dateFormat ||
       "MM/dd/yyyy",
     locale: resolvedSettings?.system.locale || "en-US",
     timezone:
-      resolvedSettings?.system.defaultTimezone ||
       resolvedSettings?.organization.timezone ||
+      resolvedSettings?.system.defaultTimezone ||
       "UTC",
   };
   const records = response.items.map((timesheet) => ({

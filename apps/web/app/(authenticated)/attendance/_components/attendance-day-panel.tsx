@@ -1,3 +1,4 @@
+import { formatTime as formatTenantTime } from "@/lib/formatting-context";
 import { SectionCard } from "@/app/components/ui/section-card";
 import { StatusPill } from "@/app/components/ui/status-pill";
 import { apiRequestJson } from "@/lib/server-api";
@@ -309,10 +310,7 @@ function formatTime(value: string | null): string {
   if (!value) return "—";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "—";
-  return parsed.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatTenantTime(parsed);
 }
 
 function workModeLabel(mode: string): string {

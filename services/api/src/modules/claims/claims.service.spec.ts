@@ -91,6 +91,78 @@ describe('ClaimsService generic approval workflow', () => {
   });
 });
 
+describe('ClaimsService.rejectClaim transactional workflow enqueue (WP-03.S6)', () => {
+  const dto = { reason: 'Not eligible' } as never;
+
+  it('writes the workflow event through the transaction client, then announces without re-dispatching', async () => {
+    const claim = claimRecord(ClaimRequestStatus.SUBMITTED);
+    const fixture = serviceFixture(claim);
+    fixture.notifications.enqueueWorkflowEventInTransaction.mockResolvedValue(
+      true,
+    );
+
+    await fixture.service.rejectClaim(user as never, claim.id, dto);
+
+    expect(
+      fixture.notifications.enqueueWorkflowEventInTransaction,
+    ).toHaveBeenCalledTimes(1);
+    const [txArg, event] =
+      fixture.notifications.enqueueWorkflowEventInTransaction.mock.calls[0];
+    expect(txArg).toBe(fixture.tx);
+    expect(event).toMatchObject({
+      eventKey: 'CLAIM_REJECTED',
+      transitionId: expect.stringMatching(/^rejected:\d+$/),
+    });
+    expect(fixture.notifications.emit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventKey: 'CLAIM_REJECTED',
+        workflowEnqueued: true,
+      }),
+    );
+  });
+
+  it('a failure after the domain write but before commit leaves no announcement', async () => {
+    const claim = claimRecord(ClaimRequestStatus.SUBMITTED);
+    const fixture = serviceFixture(claim);
+    fixture.notifications.enqueueWorkflowEventInTransaction.mockResolvedValue(
+      true,
+    );
+    fixture.prisma.$transaction.mockImplementationOnce(
+      async (callback: (t: unknown) => Promise<unknown>) => {
+        await callback(fixture.tx);
+        throw new Error('commit failed');
+      },
+    );
+
+    await expect(
+      fixture.service.rejectClaim(user as never, claim.id, dto),
+    ).rejects.toThrow('commit failed');
+    expect(fixture.tx.claimRequest.update).toHaveBeenCalled();
+    expect(fixture.notifications.emit).not.toHaveBeenCalled();
+  });
+
+  it('a failed enqueue rolls the rejection back', async () => {
+    const claim = claimRecord(ClaimRequestStatus.SUBMITTED);
+    const fixture = serviceFixture(claim);
+    fixture.notifications.enqueueWorkflowEventInTransaction.mockRejectedValue(
+      new Error('outbox write failed'),
+    );
+    await expect(
+      fixture.service.rejectClaim(user as never, claim.id, dto),
+    ).rejects.toThrow('outbox write failed');
+    expect(fixture.notifications.emit).not.toHaveBeenCalled();
+  });
+
+  it('outside durable mode the post-commit dispatch is unchanged', async () => {
+    const claim = claimRecord(ClaimRequestStatus.SUBMITTED);
+    const fixture = serviceFixture(claim);
+    await fixture.service.rejectClaim(user as never, claim.id, dto);
+    expect(fixture.notifications.emit).toHaveBeenCalledWith(
+      expect.objectContaining({ workflowEnqueued: false }),
+    );
+  });
+});
+
 function serviceFixture(claim: ReturnType<typeof claimRecord>) {
   const tx = {
     claimRequest: {
@@ -122,9 +194,13 @@ function serviceFixture(claim: ReturnType<typeof claimRecord>) {
     action: jest.fn(),
     cancel: jest.fn(),
   };
-  const notifications = { emit: jest.fn().mockResolvedValue({}) };
+  const notifications = {
+    emit: jest.fn().mockResolvedValue({}),
+    enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
+  };
   return {
     tx,
+    prisma,
     resolver,
     approvals,
     notifications,

@@ -18,6 +18,10 @@ import { ApprovalMatrixResolverService } from '../approvals/approval-matrix-reso
 import { ApprovalsService } from '../approvals/approvals.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
+import {
   CreateClaimSubTypeDto,
   CreateClaimTypeDto,
   UpdateClaimSubTypeDto,
@@ -517,6 +521,7 @@ export class ClaimsService {
         currencyCode: claim.currencyCode,
       },
     });
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.approvalsService.createWorkflow(
         {
@@ -536,11 +541,23 @@ export class ClaimsService {
         },
         tx,
       );
-      return tx.claimRequest.update({
+      const submitted = await tx.claimRequest.update({
         where: { id: claimId },
         data: { status: ClaimRequestStatus.SUBMITTED, submittedAt: new Date() },
         include: claimInclude,
       });
+      // WP-03.S6: the workflow event commits with the submission, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildClaimApprovalRequestedEvent(
+            user,
+            submitted,
+            route[0]?.candidateUserIds ?? [],
+            workflowTransitionId('submitted', submitted.updatedAt),
+          ),
+        );
+      return submitted;
     });
     await this.audit(
       user,
@@ -550,11 +567,15 @@ export class ClaimsService {
       claim,
       updated,
     );
-    await this.emitApprovalRequested(
-      user,
-      updated,
-      route[0]?.candidateUserIds ?? [],
-    );
+    await this.notificationsService.emit({
+      ...buildClaimApprovalRequestedEvent(
+        user,
+        updated,
+        route[0]?.candidateUserIds ?? [],
+        workflowTransitionId('submitted', updated.updatedAt),
+      ),
+      workflowEnqueued,
+    });
     return mapClaim(updated);
   }
 
@@ -589,6 +610,7 @@ export class ClaimsService {
       );
     }
     const approval = await this.findApprovalRequest(user.tenantId, claimId);
+    let workflowEnqueued = false;
     const updated = await this.prisma.$transaction(async (tx) => {
       await this.approvalsService.action(
         {
@@ -599,7 +621,7 @@ export class ClaimsService {
         },
         tx,
       );
-      return tx.claimRequest.update({
+      const rejected = await tx.claimRequest.update({
         where: { id: claimId },
         data: {
           status: ClaimRequestStatus.REJECTED,
@@ -608,6 +630,13 @@ export class ClaimsService {
         },
         include: claimInclude,
       });
+      // WP-03.S6: the workflow event commits with the rejection, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildClaimRejectedEvent(user, claimId, rejected),
+        );
+      return rejected;
     });
     await this.audit(
       user,
@@ -618,18 +647,8 @@ export class ClaimsService {
       updated,
     );
     await this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'CLAIM_REJECTED',
-      moduleKey: 'claim',
-      actorUserId: user.userId,
-      relatedEntityType: 'claimRequest',
-      relatedEntityId: claimId,
-      metadata: {
-        recipientUserIds: updated.employee.userId
-          ? [updated.employee.userId]
-          : [],
-        targetUrl: `/claims/${claimId}`,
-      },
+      ...buildClaimRejectedEvent(user, claimId, updated),
+      workflowEnqueued,
     });
     return mapClaim(updated);
   }
@@ -687,6 +706,10 @@ export class ClaimsService {
     if (!claim.lineItems.length)
       throw new BadRequestException('Claim must have at least one line item.');
     const approval = await this.findApprovalRequest(user.tenantId, claimId);
+    let workflowEnqueued = false;
+    // The next step's approvers, read inside the transaction so the event that
+    // is written with the approval names exactly who was asked.
+    let nextAssigneeIds: string[] = [];
     const { updated, approvalStatus } = await this.prisma.$transaction(
       async (tx) => {
         const result = await this.approvalsService.action(
@@ -711,6 +734,30 @@ export class ClaimsService {
           },
           include: claimInclude,
         });
+        // WP-03.S6: the workflow event commits with the approval, or not at all.
+        if (finalApproval) {
+          workflowEnqueued =
+            await this.notificationsService.enqueueWorkflowEventInTransaction(
+              tx,
+              buildClaimApprovedEvent(user, updatedClaim, approval.id),
+            );
+        } else {
+          nextAssigneeIds = await this.currentApprovalAssigneeIds(
+            user.tenantId,
+            approval.id,
+            tx,
+          );
+          workflowEnqueued =
+            await this.notificationsService.enqueueWorkflowEventInTransaction(
+              tx,
+              buildClaimApprovalRequestedEvent(
+                user,
+                updatedClaim,
+                nextAssigneeIds,
+                workflowTransitionId('step-approved', updatedClaim.updatedAt),
+              ),
+            );
+        }
         return { updated: updatedClaim, approvalStatus: result.status };
       },
     );
@@ -726,25 +773,19 @@ export class ClaimsService {
     );
     if (approvalStatus === ApprovalRequestStatus.APPROVED) {
       await this.notificationsService.emit({
-        tenantId: user.tenantId,
-        eventKey: 'CLAIM_APPROVED',
-        moduleKey: 'claim',
-        actorUserId: user.userId,
-        relatedEntityType: 'claimRequest',
-        relatedEntityId: claimId,
-        metadata: {
-          recipientUserIds: updated.employee.userId
-            ? [updated.employee.userId]
-            : [],
-          targetUrl: `/claims/${claimId}`,
-        },
+        ...buildClaimApprovedEvent(user, updated, approval.id),
+        workflowEnqueued,
       });
     } else {
-      await this.emitApprovalRequested(
-        user,
-        updated,
-        await this.currentApprovalAssigneeIds(user.tenantId, approval.id),
-      );
+      await this.notificationsService.emit({
+        ...buildClaimApprovalRequestedEvent(
+          user,
+          updated,
+          nextAssigneeIds,
+          workflowTransitionId('step-approved', updated.updatedAt),
+        ),
+        workflowEnqueued,
+      });
     }
     return mapClaim(updated);
   }
@@ -886,8 +927,9 @@ export class ClaimsService {
   private async currentApprovalAssigneeIds(
     tenantId: string,
     approvalRequestId: string,
+    db: Prisma.TransactionClient | PrismaService = this.prisma,
   ) {
-    const assignments = await this.prisma.approvalAssignment.findMany({
+    const assignments = await db.approvalAssignment.findMany({
       where: {
         tenantId,
         approvalRequestId,
@@ -899,25 +941,6 @@ export class ClaimsService {
     return assignments
       .map((assignment) => assignment.assignedToUserId)
       .filter((id): id is string => Boolean(id));
-  }
-
-  private emitApprovalRequested(
-    user: AuthenticatedUser,
-    claim: ClaimWithRelations,
-    assigneeUserIds: string[],
-  ) {
-    return this.notificationsService.emit({
-      tenantId: user.tenantId,
-      eventKey: 'CLAIM_APPROVAL_REQUESTED',
-      moduleKey: 'claim',
-      actorUserId: user.userId,
-      relatedEntityType: 'claimRequest',
-      relatedEntityId: claim.id,
-      metadata: {
-        approvalAssigneeUserIds: assigneeUserIds,
-        targetUrl: `/claims/${claim.id}`,
-      },
-    });
   }
 
   private async findLineItemOrThrow(
@@ -995,6 +1018,61 @@ export class ClaimsService {
       afterSnapshot,
     });
   }
+}
+
+/** One "claim rejected" transition, shared by the in-transaction and post-commit paths. */
+function buildClaimRejectedEvent(
+  user: AuthenticatedUser,
+  claimId: string,
+  claim: { updatedAt: Date; employee: { userId: string | null } },
+) {
+  return buildWiredWorkflowEvent('CLAIM_REJECTED', {
+    tenantId: user.tenantId,
+    actorUserId: user.userId,
+    relatedEntityId: claimId,
+    transitionId: workflowTransitionId('rejected', claim.updatedAt),
+    metadata: {
+      recipientUserIds: claim.employee.userId ? [claim.employee.userId] : [],
+      targetUrl: `/claims/${claimId}`,
+    },
+  });
+}
+
+/** One "claim approved" transition; the approval request is decided once. */
+function buildClaimApprovedEvent(
+  user: AuthenticatedUser,
+  claim: { id: string; employee: { userId: string | null } },
+  approvalRequestId: string,
+) {
+  return buildWiredWorkflowEvent('CLAIM_APPROVED', {
+    tenantId: user.tenantId,
+    actorUserId: user.userId,
+    relatedEntityId: claim.id,
+    transitionId: workflowTransitionId('approved', approvalRequestId),
+    metadata: {
+      recipientUserIds: claim.employee.userId ? [claim.employee.userId] : [],
+      targetUrl: `/claims/${claim.id}`,
+    },
+  });
+}
+
+/** Someone is now asked to approve: after submission, or after an earlier step. */
+function buildClaimApprovalRequestedEvent(
+  user: AuthenticatedUser,
+  claim: { id: string },
+  assigneeUserIds: string[],
+  transitionId: string,
+) {
+  return buildWiredWorkflowEvent('CLAIM_APPROVAL_REQUESTED', {
+    tenantId: user.tenantId,
+    actorUserId: user.userId,
+    relatedEntityId: claim.id,
+    transitionId,
+    metadata: {
+      approvalAssigneeUserIds: assigneeUserIds,
+      targetUrl: `/claims/${claim.id}`,
+    },
+  });
 }
 
 function mapClaim(claim: ClaimWithRelations) {

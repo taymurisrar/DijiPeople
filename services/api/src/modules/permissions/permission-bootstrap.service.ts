@@ -7,6 +7,8 @@ import {
 } from '@prisma/client';
 import { FOUNDATION_PERMISSION_DEFINITIONS } from '../../common/constants/permissions';
 import {
+  ENTITY_KEYS,
+  PROJECT_LIFECYCLE_BACKFILL_MAP,
   SYSTEM_ROLE_DEFINITIONS,
   SYSTEM_ROLE_MISC_PERMISSIONS,
   SYSTEM_ROLE_PRIVILEGES,
@@ -301,6 +303,80 @@ export class PermissionBootstrapService {
     if (customRolePrivilegeAssignments.length > 0) {
       await db.rolePrivilege.createMany({
         data: customRolePrivilegeAssignments,
+        skipDuplicates: true,
+      });
+    }
+
+    // ITEM-0254 (ADR-0034): templates, apply-template and closure moved from
+    // projects.create/update to project-lifecycle.create/update. Backfill is
+    // ACTION-level so nothing is widened: projects.create (with an explicit
+    // projects:CREATE row above NONE) yields only project-lifecycle.create at that
+    // row's level; projects.update (with an explicit projects:WRITE row above NONE)
+    // yields only project-lifecycle.update at that row's level. The two are
+    // independent, never wider than the matching projects row, additive only.
+    const lifecycleRoleIds = customRoles
+      .filter((role) =>
+        role.rolePermissions.some((item) =>
+          PROJECT_LIFECYCLE_BACKFILL_MAP.some(
+            (mapping) => mapping.legacyKey === item.permission.key,
+          ),
+        ),
+      )
+      .map((role) => role.id);
+    const projectRows =
+      lifecycleRoleIds.length > 0
+        ? await db.rolePrivilege.findMany({
+            where: {
+              tenantId,
+              roleId: { in: lifecycleRoleIds },
+              entityKey: ENTITY_KEYS.PROJECTS,
+              privilege: {
+                in: PROJECT_LIFECYCLE_BACKFILL_MAP.map(
+                  (item) => item.projectsPrivilege,
+                ),
+              },
+            },
+            select: { roleId: true, privilege: true, accessLevel: true },
+          })
+        : [];
+    for (const mapping of PROJECT_LIFECYCLE_BACKFILL_MAP) {
+      const lifecyclePermission = permissionByKey.get(
+        mapping.lifecyclePermissionKey,
+      );
+      if (!lifecyclePermission) continue;
+      const grants = customRoles.flatMap((role) => {
+        const heldLegacy = role.rolePermissions.some(
+          (item) => item.permission.key === mapping.legacyKey,
+        );
+        if (!heldLegacy) return [];
+        const row = projectRows.find(
+          (candidate) =>
+            candidate.roleId === role.id &&
+            candidate.privilege === mapping.projectsPrivilege,
+        );
+        if (!row || row.accessLevel === SecurityAccessLevel.NONE) return [];
+        return [{ role, accessLevel: row.accessLevel }];
+      });
+      if (grants.length === 0) continue;
+      await db.rolePermission.createMany({
+        data: grants.map(({ role }) => ({
+          tenantId,
+          roleId: role.id,
+          permissionId: lifecyclePermission.id,
+          createdById: actorUserId,
+        })),
+        skipDuplicates: true,
+      });
+      await db.rolePrivilege.createMany({
+        data: grants.map(({ role, accessLevel }) => ({
+          tenantId,
+          roleId: role.id,
+          entityKey: ENTITY_KEYS.PROJECT_LIFECYCLE,
+          privilege: mapping.lifecyclePrivilege,
+          accessLevel,
+          createdById: actorUserId,
+          updatedById: actorUserId,
+        })),
         skipDuplicates: true,
       });
     }

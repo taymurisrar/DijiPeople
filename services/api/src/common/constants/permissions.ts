@@ -36,6 +36,22 @@ export const PERMISSION_KEYS = {
   EMPLOYEE_LEVELS_MANAGE: 'employee-levels.manage',
   EMPLOYMENT_TYPES_READ: 'employment-types.read',
   EMPLOYMENT_TYPES_MANAGE: 'employment-types.manage',
+  WORK_PROFILES_READ: 'work-profiles.read',
+  WORK_PROFILES_MANAGE: 'work-profiles.manage',
+  WORK_ITEMS_READ: 'work-items.read',
+  WORK_ITEMS_WRITE: 'work-items.write',
+  WORK_QUEUES_READ: 'work-queues.read',
+  WORK_QUEUES_MANAGE: 'work-queues.manage',
+  CONTRIBUTIONS_READ: 'contributions.read',
+  CONTRIBUTIONS_WRITE: 'contributions.write',
+  CONTRIBUTIONS_VERIFY: 'contributions.verify',
+  DAILY_UPDATES_READ: 'daily-updates.read',
+  DAILY_UPDATES_WRITE: 'daily-updates.write',
+  DAILY_UPDATES_ACKNOWLEDGE: 'daily-updates.acknowledge',
+  DAILY_UPDATES_MANAGE: 'daily-updates.manage',
+  ROSTER_READ: 'roster.read',
+  ROSTER_MANAGE: 'roster.manage',
+  ROSTER_EXCEPTION: 'roster.exception',
   LEAVE_REQUESTS_READ: 'leave-requests.read',
   LEAVE_REQUESTS_CREATE: 'leave-requests.create',
   LEAVE_REQUESTS_APPROVE: 'leave-requests.approve',
@@ -181,6 +197,124 @@ export const PERMISSION_KEYS = {
   PAY_COMPONENTS_MANAGE: 'pay-components.manage',
   COMPENSATION_READ: 'compensation.read',
   COMPENSATION_MANAGE: 'compensation.manage',
+  // DP-MASTER WP-15.S1: internal cost and billable rates of people. Confidential.
+  LABOR_RATES_READ: 'labor-rates.read',
+  LABOR_RATES_MANAGE: 'labor-rates.manage',
+  // DP-MASTER WP-38.S3: equipment and asset downtime events. They reduce the net
+  // capacity of the people they affect, so recording one is not an ordinary
+  // work-items.write act; reading follows each reader's employee access level.
+  WORK_DOWNTIME_READ: 'work-downtime.read',
+  WORK_DOWNTIME_MANAGE: 'work-downtime.manage',
+  // An employee reports their OWN downtime; it waits for review and counts for nothing until a
+  // reviewer who is not named on it confirms it.
+  WORK_DOWNTIME_REPORT: 'work-downtime.report',
+  // DP-MASTER WP-14.S1: the equipment register. READ lists it (an employee: only what they
+  // hold), MANAGE keeps it, ASSIGN issues, returns and transfers. The cost pair is the
+  // financial view of the same rows.
+  WORK_ASSETS_READ: 'work-assets.read',
+  WORK_ASSETS_MANAGE: 'work-assets.manage',
+  WORK_ASSETS_ASSIGN: 'work-assets.assign',
+  WORK_ASSET_COSTS_READ: 'work-asset-costs.read',
+  WORK_ASSET_COSTS_WRITE: 'work-asset-costs.write',
+  // WP-14.S2: the holder confirms receiving, and asks for the return of, what they hold.
+  WORK_ASSETS_ACKNOWLEDGE: 'work-assets.acknowledge',
+  // WP-14.S3: access catalogue and requests. request = ask for access, approve = decide as the
+  // resource owner (HR when none is named), provision = confirm the change was made, manage =
+  // keep the catalogue and revoke.
+  ACCESS_REQUESTS_READ: 'access-requests.read',
+  ACCESS_REQUESTS_REQUEST: 'access-requests.request',
+  ACCESS_REQUESTS_APPROVE: 'access-requests.approve',
+  ACCESS_REQUESTS_PROVISION: 'access-requests.provision',
+  ACCESS_REQUESTS_MANAGE: 'access-requests.manage',
+  // WP-14.S4: clearance of assets and access when someone leaves or moves. waive = let
+  // clearance proceed without an item being returned or revoked (HR and administrators only).
+  CLEARANCE_READ: 'clearance.read',
+  CLEARANCE_MANAGE: 'clearance.manage',
+  CLEARANCE_WAIVE: 'clearance.waive',
+  // DP-MASTER WP-37.S1: quality contracts. A review is a judgement about someone's
+  // work, so it is not an ordinary work-items.write act; reading follows each
+  // reader's employee access level.
+  WORK_QUALITY_READ: 'work-quality.read',
+  WORK_QUALITY_REVIEW: 'work-quality.review',
+  WORK_QUALITY_MANAGE: 'work-quality.manage',
+  // DP-MASTER WP-37.S2: operational incident and hazard records. Reporting is open to
+  // every employee (and cannot be taken away by a reader); reading follows each reader's
+  // employee access level; investigating is for an assigned investigator; assigning,
+  // verifying and closing is a managerial act.
+  WORK_INCIDENTS_REPORT: 'work-incidents.report',
+  WORK_INCIDENTS_READ: 'work-incidents.read',
+  WORK_INCIDENTS_INVESTIGATE: 'work-incidents.investigate',
+  WORK_INCIDENTS_MANAGE: 'work-incidents.manage',
+  // DP-MASTER WP-12.S1: the skill catalogue and proficiency scale. READ is the catalogue
+  // (what skills exist); MANAGE defines, archives and maps them. What a person holds is
+  // still employees.read/update under EMPLOYEES scope.
+  SKILLS_READ: 'skills.read',
+  SKILLS_MANAGE: 'skills.manage',
+  // DP-MASTER WP-12.S3: the training catalogue. READ is what is offered to you; MANAGE authors.
+  TRAINING_READ: 'training.read',
+  TRAINING_MANAGE: 'training.manage',
+  // WP-12.S4: assign courses, review completions, author auto-assignment rules.
+  TRAINING_ASSIGN: 'training.assign',
+  // WP-12.S6: certificates. READ sees your own (and your line's); SUBMIT records your own;
+  // MANAGE defines types and verifies or revokes.
+  CERTIFICATIONS_READ: 'certifications.read',
+  CERTIFICATIONS_SUBMIT: 'certifications.submit',
+  CERTIFICATIONS_MANAGE: 'certifications.manage',
+  // WP-12.S8: development plans and internal opportunities. READ sees your own and your line's;
+  // SUBMIT drafts your own plan and applies; MANAGE publishes opportunities and may override a review.
+  DEVELOPMENT_READ: 'development.read',
+  DEVELOPMENT_SUBMIT: 'development.submit',
+  DEVELOPMENT_MANAGE: 'development.manage',
+  // WP-11.S4: competencies and role competency profiles. READ sees the framework and your own gap
+  // (the service narrows the gap to your reach); MANAGE defines competencies, descriptors and profiles.
+  COMPETENCIES_READ: 'competencies.read',
+  COMPETENCIES_MANAGE: 'competencies.manage',
+  // WP-31.S1: KPI definitions. READ sees published, non-financial definitions; MANAGE authors and publishes them.
+  KPI_READ: 'kpi.read',
+  KPI_MANAGE: 'kpi.manage',
+  // WP-31.S2: ASSIGN puts KPIs, weights and targets on the scorecards of people inside your employee reach.
+  KPI_ASSIGN: 'kpi.assign',
+  // WP-07.S1: hiring requisitions. READ sees your own and your reach's; CREATE drafts and submits one;
+  // APPROVE decides one you are the approver of; MANAGE sets headcount budgets, overrides the approver
+  // and approves a headcount exception.
+  RECRUITMENT_REQUISITION_READ: 'recruitment.requisition.read',
+  RECRUITMENT_REQUISITION_CREATE: 'recruitment.requisition.create',
+  RECRUITMENT_REQUISITION_APPROVE: 'recruitment.requisition.approve',
+  RECRUITMENT_REQUISITION_MANAGE: 'recruitment.requisition.manage',
+  // WP-13.S2: READ is the notices addressed to you; MANAGE authors, publishes and archives them.
+  ANNOUNCEMENTS_READ: 'announcements.read',
+  ANNOUNCEMENTS_MANAGE: 'announcements.manage',
+  // WP-13.S7: READ is the articles addressed to you; MANAGE writes, versions, targets and publishes them.
+  KNOWLEDGE_READ: 'knowledge.read',
+  KNOWLEDGE_MANAGE: 'knowledge.manage',
+  // WP-13.S8: READ lists your surveys, RESPOND answers them, MANAGE writes and runs them, RESULTS reads the aggregates of a closed one.
+  SURVEYS_READ: 'surveys.read',
+  SURVEYS_RESPOND: 'surveys.respond',
+  SURVEYS_MANAGE: 'surveys.manage',
+  SURVEYS_RESULTS: 'surveys.results',
+  // WP-13.S3: READ is your own acknowledgement requests; ACKNOWLEDGE is your own acknowledgement.
+  POLICY_ACKNOWLEDGEMENTS_READ: 'policy-acknowledgements.read',
+  POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE: 'policy-acknowledgements.acknowledge',
+  // WP-13.S4: READ is the visible catalogue and your own requests, REQUEST submits your own, MANAGE shapes the catalogue.
+  SERVICE_CATALOG_READ: 'service-catalog.read',
+  SERVICE_CATALOG_REQUEST: 'service-catalog.request',
+  SERVICE_CATALOG_MANAGE: 'service-catalog.manage',
+  // WP-13.S5: READ is your own cases, RESPOND comments/confirms/reopens on them, HANDLE works the queues you belong to, MANAGE shapes queues and routes.
+  SERVICE_CASES_READ: 'service-cases.read',
+  SERVICE_CASES_RESPOND: 'service-cases.respond',
+  SERVICE_CASES_HANDLE: 'service-cases.handle',
+  SERVICE_CASES_MANAGE: 'service-cases.manage',
+  // ITEM-0251 (ADR-0033): project labor cost and margin is a financial view of a
+  // project, separate from the rates themselves (labor-rates.*, held by HR). MANAGE
+  // is reserved for budgets, retainers and billable-rate work (WP-15.S2).
+  PROJECT_COSTS_READ: 'project-costs.read',
+  PROJECT_COSTS_MANAGE: 'project-costs.manage',
+  // ITEM-0254 (ADR-0034): templates, apply-template and closure, project-scoped.
+  // Two action-level keys so provisioning can preserve what a custom role held:
+  // create = create a template (was projects.create); update = edit a template,
+  // apply one, start/close/reopen closure (was projects.update).
+  PROJECT_LIFECYCLE_CREATE: 'project-lifecycle.create',
+  PROJECT_LIFECYCLE_UPDATE: 'project-lifecycle.update',
   POLICIES_READ: 'policies.read',
   POLICIES_MANAGE: 'policies.manage',
   RECRUITMENT_READ: 'recruitment.read',
@@ -1934,6 +2068,392 @@ export const FOUNDATION_PERMISSION_DEFINITIONS: PermissionDefinition[] = [
       'Create and update employee compensation history and salary components.',
   },
   {
+    key: PERMISSION_KEYS.LABOR_RATES_READ,
+    name: 'Read labor rates',
+    description:
+      'View confidential internal cost and billable rates, and project labor cost and margin.',
+  },
+  {
+    key: PERMISSION_KEYS.LABOR_RATES_MANAGE,
+    name: 'Manage labor rates',
+    description:
+      'Create effective-dated internal cost and billable rates and end-date them.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_READ,
+    name: 'Read work downtime',
+    description:
+      'View equipment and asset downtime events for the people within your access scope.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_MANAGE,
+    name: 'Manage work downtime',
+    description:
+      'Record, close and void equipment and asset downtime events, and review their cause.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_READ,
+    name: 'Read the asset register',
+    description:
+      'See company equipment and who holds it; an employee sees only what they hold.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_MANAGE,
+    name: 'Manage the asset register',
+    description:
+      'Add, edit and retire assets and keep their maintenance records.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_ASSIGN,
+    name: 'Issue, return and transfer assets',
+    description:
+      'Hand equipment to a person, team or site, take it back and move it on.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSETS_ACKNOWLEDGE,
+    name: 'Confirm and return held assets',
+    description:
+      'Confirm you received equipment issued to you and ask for it to be collected.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_READ,
+    name: 'Read access requests',
+    description:
+      'See access requests that concern you, and the catalogue of resources.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_REQUEST,
+    name: 'Request access',
+    description:
+      'Ask for access to a catalogue resource, for yourself or for someone in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_APPROVE,
+    name: 'Decide access requests',
+    description:
+      'Approve or reject requests for a resource you own; HR decides when a resource has no owner.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_PROVISION,
+    name: 'Provision and confirm access',
+    description:
+      'Carry out approved access in the external system and confirm it was done.',
+  },
+  {
+    key: PERMISSION_KEYS.ACCESS_REQUESTS_MANAGE,
+    name: 'Manage the access catalogue',
+    description:
+      'Add, edit and archive catalogue resources and revoke granted access.',
+  },
+  {
+    key: PERMISSION_KEYS.CLEARANCE_READ,
+    name: 'Read clearance',
+    description:
+      'See the clearance checklist of equipment and access for a leaver or mover in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.CLEARANCE_MANAGE,
+    name: 'Manage clearance',
+    description:
+      'Open a clearance case and finish it once every item is cleared or waived.',
+  },
+  {
+    key: PERMISSION_KEYS.CLEARANCE_WAIVE,
+    name: 'Waive a clearance item',
+    description:
+      'Let clearance proceed without an item being returned or revoked, with a recorded reason.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSET_COSTS_READ,
+    name: 'Read asset purchase cost',
+    description: 'See what an asset cost, its currency and its supplier.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_ASSET_COSTS_WRITE,
+    name: 'Record asset purchase cost',
+    description:
+      'Enter or correct the purchase cost, currency and supplier of an asset.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_DOWNTIME_REPORT,
+    name: 'Report own work downtime',
+    description:
+      'Report an equipment or asset outage that stopped you working, and follow the review of your own reports.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_READ,
+    name: 'Read work quality',
+    description:
+      'View quality rubrics, sampling plans, reviews and quality figures for the people within your access scope.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_REVIEW,
+    name: 'Review work quality',
+    description:
+      'Sample finished work, and submit or waive quality reviews of work you did not do.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_QUALITY_MANAGE,
+    name: 'Manage work quality',
+    description:
+      'Author quality rubrics, defect categories and sampling plans, and draw a sample.',
+  },
+  {
+    key: PERMISSION_KEYS.SKILLS_READ,
+    name: 'Read the skill catalogue',
+    description:
+      'See which skills the organisation recognises and the proficiency scale.',
+  },
+  {
+    key: PERMISSION_KEYS.SKILLS_MANAGE,
+    name: 'Manage the skill catalogue',
+    description:
+      'Define, edit and archive skills, set the proficiency scale and map legacy free-text skills.',
+  },
+  {
+    key: PERMISSION_KEYS.TRAINING_READ,
+    name: 'Read the training catalogue',
+    description: 'See the published courses offered to you.',
+  },
+  {
+    key: PERMISSION_KEYS.TRAINING_MANAGE,
+    name: 'Manage the training catalogue',
+    description:
+      'Author courses and versions, set audiences, publish and archive.',
+  },
+  {
+    key: PERMISSION_KEYS.TRAINING_ASSIGN,
+    name: 'Assign training',
+    description:
+      'Assign courses to people in reach, review completions and manage auto-assignment rules.',
+  },
+  {
+    key: PERMISSION_KEYS.CERTIFICATIONS_READ,
+    name: 'Read certificates',
+    description:
+      'See your own certificates and those of the people in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.CERTIFICATIONS_SUBMIT,
+    name: 'Submit certificates',
+    description: 'Record and renew your own certificates for verification.',
+  },
+  {
+    key: PERMISSION_KEYS.CERTIFICATIONS_MANAGE,
+    name: 'Manage certifications',
+    description: 'Define certificate types, verify and revoke certificates.',
+  },
+  {
+    key: PERMISSION_KEYS.DEVELOPMENT_READ,
+    name: 'Read development plans',
+    description:
+      'See your own development plans and applications and those of the people in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.DEVELOPMENT_SUBMIT,
+    name: 'Submit development plans',
+    description:
+      'Draft your own development plan, submit it for review, and apply for internal opportunities.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_READ,
+    name: 'Read hiring requisitions',
+    description: 'See hiring requisitions you raised, manage, or can reach.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_CREATE,
+    name: 'Raise hiring requisitions',
+    description: 'Draft, edit, submit and cancel a hiring requisition.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_APPROVE,
+    name: 'Decide hiring requisitions',
+    description:
+      'Approve or reject a requisition raised by someone who reports to you.',
+  },
+  {
+    key: PERMISSION_KEYS.ANNOUNCEMENTS_READ,
+    name: 'Read announcements',
+    description: 'See the announcements addressed to you.',
+  },
+  {
+    key: PERMISSION_KEYS.KNOWLEDGE_READ,
+    name: 'Read knowledge articles',
+    description: 'Search and read the knowledge articles addressed to you.',
+  },
+  {
+    key: PERMISSION_KEYS.KNOWLEDGE_MANAGE,
+    name: 'Manage knowledge articles',
+    description:
+      'Write, version, target, publish, archive and link knowledge articles.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_READ,
+    name: 'Read surveys',
+    description: 'See the surveys and pulse checks addressed to you.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_RESPOND,
+    name: 'Answer surveys',
+    description: 'Answer a survey you are invited to, once.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_MANAGE,
+    name: 'Manage surveys',
+    description:
+      'Write, open, close and remind surveys, and set the minimum respondent count.',
+  },
+  {
+    key: PERMISSION_KEYS.SURVEYS_RESULTS,
+    name: 'Read survey results',
+    description:
+      "Read the combined results of a closed survey. Never an individual's answers.",
+  },
+  {
+    key: PERMISSION_KEYS.ANNOUNCEMENTS_MANAGE,
+    name: 'Manage announcements',
+    description:
+      'Write, target, schedule, publish and archive announcements, and see who has read them.',
+  },
+  {
+    key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_READ,
+    name: 'Read policy acknowledgement requests',
+    description: 'See the policies you have been asked to acknowledge.',
+  },
+  {
+    key: PERMISSION_KEYS.POLICY_ACKNOWLEDGEMENTS_ACKNOWLEDGE,
+    name: 'Acknowledge policies',
+    description:
+      'Record your own acknowledgement of a policy you were asked to read.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CATALOG_READ,
+    name: 'Read the service catalogue',
+    description: 'See the services you can ask for and your own requests.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CATALOG_REQUEST,
+    name: 'Request a service',
+    description: 'Submit and cancel your own service requests.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CATALOG_MANAGE,
+    name: 'Manage the service catalogue',
+    description:
+      'Create and hide catalogue items, define request types and their forms, and see every request.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_READ,
+    name: 'Read your service cases',
+    description: 'See the cases raised from your own requests.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_RESPOND,
+    name: 'Respond on your service cases',
+    description: 'Reply, add files, confirm or reopen on your own cases.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_HANDLE,
+    name: 'Handle service cases',
+    description: 'Work the cases of the queues you belong to.',
+  },
+  {
+    key: PERMISSION_KEYS.SERVICE_CASES_MANAGE,
+    name: 'Manage service cases',
+    description:
+      'Shape queues and routes, see every case and move a case between queues.',
+  },
+  {
+    key: PERMISSION_KEYS.RECRUITMENT_REQUISITION_MANAGE,
+    name: 'Manage hiring requisitions',
+    description:
+      'Set headcount budgets, decide any requisition and approve a headcount exception.',
+  },
+  {
+    key: PERMISSION_KEYS.COMPETENCIES_READ,
+    name: 'Read competencies',
+    description:
+      'See the competency framework, role profiles and your own competency gap and those of the people in your reach.',
+  },
+  {
+    key: PERMISSION_KEYS.COMPETENCIES_MANAGE,
+    name: 'Manage competencies',
+    description:
+      'Define competencies, publish level descriptors and set role competency profiles.',
+  },
+  {
+    key: PERMISSION_KEYS.KPI_READ,
+    name: 'Read KPI definitions',
+    description:
+      'See the published definitions of the measures your organisation uses, without any financial ones.',
+  },
+  {
+    key: PERMISSION_KEYS.KPI_MANAGE,
+    name: 'Manage KPI definitions',
+    description:
+      'Author, publish and archive KPI definitions and preview their formulas.',
+  },
+  {
+    key: PERMISSION_KEYS.KPI_ASSIGN,
+    name: 'Assign KPIs',
+    description:
+      'Give people KPIs with weights, targets and dates, inside the people you can reach.',
+  },
+  {
+    key: PERMISSION_KEYS.DEVELOPMENT_MANAGE,
+    name: 'Manage development',
+    description:
+      'Publish internal opportunities, and review or override plans and applications.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_REPORT,
+    name: 'Report work incidents and hazards',
+    description:
+      'Report an incident, hazard or near miss, record service feedback, follow your own reports and complete corrective actions assigned to you.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_READ,
+    name: 'Read work incidents',
+    description:
+      'View incident and hazard records, corrective actions and service feedback for the people within your access scope. The reporter of an anonymous report is never shown.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_INVESTIGATE,
+    name: 'Investigate work incidents',
+    description:
+      'Record findings and root cause on incidents assigned to you, and raise corrective and preventive actions.',
+  },
+  {
+    key: PERMISSION_KEYS.WORK_INCIDENTS_MANAGE,
+    name: 'Manage work incidents',
+    description:
+      'Assign investigators, verify and close corrective actions and incidents, reopen them and void a report with a reason.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_COSTS_READ,
+    name: 'Read project costs',
+    description:
+      'View project labor cost and margin. Does not reveal the underlying rates.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_COSTS_MANAGE,
+    name: 'Manage project costs',
+    description:
+      'Manage project budgets, retainers and billable-rate assumptions.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_CREATE,
+    name: 'Create project templates',
+    description:
+      'Create a project template. Does not allow applying a template or closing a project.',
+  },
+  {
+    key: PERMISSION_KEYS.PROJECT_LIFECYCLE_UPDATE,
+    name: 'Run project lifecycle',
+    description:
+      'Edit project templates, apply a template, and start, close or reopen project closure. Project-scoped unless granted tenant-wide. Does not allow creating a template.',
+  },
+  {
     key: PERMISSION_KEYS.POLICIES_READ,
     name: 'Read policies',
     description:
@@ -2304,6 +2824,10 @@ export const BASE_ROLE_PERMISSION_KEYS: Record<BaseRoleKey, string[]> = {
     'employee-levels.manage',
     'employment-types.read',
     'employment-types.manage',
+    'work-profiles.read',
+    'work-profiles.manage',
+    'work-items.read',
+    'work-items.write',
     'departments.read',
     'departments.create',
     'departments.update',

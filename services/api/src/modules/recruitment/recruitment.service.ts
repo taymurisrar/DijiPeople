@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -13,11 +14,19 @@ import {
   EmployeeWorkMode,
   Prisma,
   RecruitmentStage,
+  SecurityPrivilege,
 } from '@prisma/client';
 import { AuthenticatedUser } from '../../common/interfaces/authenticated-request.interface';
+import { ENTITY_KEYS } from '../../common/constants/rbac-matrix';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { buildScopedAccessWhere } from '../../common/security/rbac-query-scope';
 import { StorageService } from '../../common/storage/storage.service';
 import { normalizeEmail } from '../../common/utils/email.util';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
 import { TenantSettingsResolverService } from '../tenant-settings/tenant-settings-resolver.service';
 import { ApplicationQueryDto } from './dto/application-query.dto';
 import {
@@ -58,6 +67,8 @@ type UploadedResumeFile = {
 
 @Injectable()
 export class RecruitmentService {
+  private readonly logger = new Logger(RecruitmentService.name);
+
   constructor(
     private readonly recruitmentRepository: RecruitmentRepository,
     private readonly documentParsingService: DocumentParsingService,
@@ -66,6 +77,7 @@ export class RecruitmentService {
     private readonly tenantSettingsResolverService: TenantSettingsResolverService,
     private readonly storageService: StorageService,
     private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   async findJobOpenings(tenantId: string, query: JobOpeningQueryDto) {
@@ -1094,6 +1106,88 @@ export class RecruitmentService {
     return this.mapApplication(application);
   }
 
+  /**
+   * Display labels for the recruitment records a draft employee was created
+   * from, so the draft screen names them instead of printing their ids.
+   *
+   * The draft employee must be one the caller can read (tenant plus employee
+   * read scope), and the source records are looked up inside the tenant by the
+   * ids stored on that employee - never by ids from the request.
+   */
+  async getDraftEmployeeSourceLabels(
+    user: AuthenticatedUser,
+    employeeId: string,
+  ) {
+    const employee = await this.prisma.employee.findFirst({
+      where: {
+        AND: [
+          { tenantId: user.tenantId, id: employeeId },
+          buildScopedAccessWhere<Prisma.EmployeeWhereInput>(
+            user,
+            ENTITY_KEYS.EMPLOYEES,
+            SecurityPrivilege.READ,
+            { organizationIdField: null, userIdField: 'userId' },
+          ),
+        ],
+      },
+      select: {
+        sourceApplicationId: true,
+        sourceCandidateId: true,
+        sourceJobOpeningId: true,
+      },
+    });
+    if (!employee) {
+      throw new NotFoundException('Employee was not found.');
+    }
+
+    const [candidate, job, application] = await Promise.all([
+      employee.sourceCandidateId
+        ? this.prisma.candidate.findFirst({
+            where: { tenantId: user.tenantId, id: employee.sourceCandidateId },
+            select: { firstName: true, lastName: true },
+          })
+        : null,
+      employee.sourceJobOpeningId
+        ? this.prisma.jobOpening.findFirst({
+            where: {
+              tenantId: user.tenantId,
+              id: employee.sourceJobOpeningId,
+            },
+            select: { title: true, code: true },
+          })
+        : null,
+      employee.sourceApplicationId
+        ? this.prisma.application.findFirst({
+            where: {
+              tenantId: user.tenantId,
+              id: employee.sourceApplicationId,
+            },
+            select: {
+              appliedAt: true,
+              candidate: { select: { firstName: true, lastName: true } },
+              jobOpening: { select: { title: true } },
+            },
+          })
+        : null,
+    ]);
+
+    const candidateName = candidate
+      ? `${candidate.firstName} ${candidate.lastName}`.trim()
+      : null;
+    const jobLabel = job
+      ? job.code
+        ? `${job.title} (${job.code})`
+        : job.title
+      : null;
+    return {
+      candidate: candidateName,
+      job: jobLabel,
+      application: application
+        ? `${application.candidate.firstName} ${application.candidate.lastName} - ${application.jobOpening.title}`.trim()
+        : null,
+    };
+  }
+
   async hardDeleteCandidates(
     currentUser: AuthenticatedUser,
     candidateIds: string[],
@@ -1338,6 +1432,26 @@ export class RecruitmentService {
       );
     }
 
+    const eventAtUtc = new Date().toISOString();
+    let workflowEnqueued = false;
+    const stageEvent = (stageHistoryId: string) =>
+      buildWiredWorkflowEvent('RECRUITMENT_STAGE_CHANGED', {
+        tenantId: currentUser.tenantId,
+        actorUserId: currentUser.userId,
+        relatedEntityId: applicationId,
+        // One stage move is one history row, however often it is announced.
+        transitionId: workflowTransitionId('stage', stageHistoryId),
+        metadata: {
+          applicationId,
+          candidateId: application.candidateId,
+          jobOpeningId: application.jobOpeningId ?? null,
+          fromStage: application.stage,
+          toStage: dto.stage,
+          eventAtUtc,
+          targetUrl: `/recruitment/applications/${applicationId}`,
+        },
+      });
+    let stageHistoryId: string | null = null;
     await this.prisma.$transaction(async (tx) => {
       await this.createApplicationHistorySnapshot({
         tenantId: currentUser.tenantId,
@@ -1366,19 +1480,21 @@ export class RecruitmentService {
         tx,
       );
 
-      await this.recruitmentRepository.createApplicationStageHistory(
-        {
-          tenantId: currentUser.tenantId,
-          applicationId,
-          fromStage: application.stage,
-          toStage: dto.stage,
-          note: dto.notes?.trim() ?? dto.rejectionReason?.trim(),
-          changedByUserId: currentUser.userId,
-          createdById: currentUser.userId,
-          updatedById: currentUser.userId,
-        },
-        tx,
-      );
+      const stageHistory =
+        await this.recruitmentRepository.createApplicationStageHistory(
+          {
+            tenantId: currentUser.tenantId,
+            applicationId,
+            fromStage: application.stage,
+            toStage: dto.stage,
+            note: dto.notes?.trim() ?? dto.rejectionReason?.trim(),
+            changedByUserId: currentUser.userId,
+            createdById: currentUser.userId,
+            updatedById: currentUser.userId,
+          },
+          tx,
+        );
+      stageHistoryId = stageHistory.id;
 
       await this.recruitmentRepository.updateCandidate(
         currentUser.tenantId,
@@ -1395,7 +1511,31 @@ export class RecruitmentService {
           tx,
         });
       }
+
+      // WP-03.S6: the workflow event commits with the stage move, or not at
+      // all (a no-op unless WORKFLOW_EXECUTION_MODE=durable).
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          stageEvent(stageHistory.id),
+        );
     });
+
+    // DP-MASTER/WP-04.S1 (A01). Announced only after the transaction commits, so
+    // a delivery problem can never undo or block the stage move. No candidate
+    // contact details travel in the event: recipients resolve inside the tenant.
+    try {
+      await this.notificationsService.emit({
+        ...stageEvent(stageHistoryId ?? 'unrecorded'),
+        workflowEnqueued,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not announce stage change for application ${applicationId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
 
     return this.findApplicationById(currentUser.tenantId, applicationId);
   }
@@ -1864,6 +2004,16 @@ export class RecruitmentService {
         sequenceNumber,
       ).padStart(sequenceLength, '0')}`;
 
+      /*
+       * BUG-3201. This runs inside the caller's interactive transaction, where a
+       * failed statement aborts the WHOLE transaction in Postgres: the recovery
+       * reads below used to fail with "current transaction is aborted". A
+       * savepoint makes the failed insert local: ROLLBACK TO leaves the
+       * transaction usable. (The old code also branched on `error.meta.target`,
+       * which Prisma 7 does not populate, so those branches never ran and every
+       * unique violation here simply threw.)
+       */
+      await params.tx.$executeRaw`SAVEPOINT draft_employee_create`;
       try {
         const draft = await params.tx.employee.create({
           data: {
@@ -1893,35 +2043,36 @@ export class RecruitmentService {
           select: { id: true },
         });
 
+        await params.tx.$executeRaw`RELEASE SAVEPOINT draft_employee_create`;
         return draft.id;
       } catch (error) {
-        if (
+        const uniqueViolation =
           error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002'
-        ) {
-          const target = Array.isArray(error.meta?.target)
-            ? error.meta.target.join(',')
-            : '';
-
-          if (target.includes('sourceApplicationId')) {
-            const winner = await params.tx.employee.findFirst({
-              where: {
-                tenantId: params.tenantId,
-                sourceApplicationId: params.application.id,
-              },
-              select: { id: true },
-            });
-
-            if (winner) {
-              return winner.id;
-            }
-          }
-
-          if (autoGenerateEmployeeId && target.includes('employeeCode')) {
-            continue;
-          }
+          error.code === 'P2002';
+        if (!uniqueViolation) {
+          throw error;
         }
 
+        // Undo only the failed insert; the transaction itself stays usable.
+        await params.tx
+          .$executeRaw`ROLLBACK TO SAVEPOINT draft_employee_create`;
+
+        // Decide by looking at the data, not at the error's shape: either another
+        // request already created this application's draft (take it), or the
+        // generated employee code collided (try the next one).
+        const winner = await params.tx.employee.findFirst({
+          where: {
+            tenantId: params.tenantId,
+            sourceApplicationId: params.application.id,
+          },
+          select: { id: true },
+        });
+        if (winner) {
+          return winner.id;
+        }
+        if (autoGenerateEmployeeId) {
+          continue;
+        }
         throw error;
       }
     }

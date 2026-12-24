@@ -32,6 +32,12 @@ import { AuditService } from '../audit/audit.service';
 import { DocumentsRepository } from '../documents/documents.repository';
 import { EmailService } from '../notifications/email/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  buildWiredWorkflowEvent,
+  workflowTransitionId,
+} from '../workflows/workflow-registry';
+import { EMPLOYEE_DTO_COLUMN_ALIASES } from './employees.service';
+import { FieldAccessService } from '../tenant-settings/field-access.service';
 import { TenantSettingsResolverService } from '../tenant-settings/tenant-settings-resolver.service';
 import { EmployeesRepository } from './employees.repository';
 import { resolveRecordLifecycle } from './employee-lifecycle.constants';
@@ -119,6 +125,8 @@ export class EmployeeProfilesService {
     private readonly secretEncryption: SecretEncryptionService,
     /* TASK-0034 — optional only for specs that construct this by hand. */
     private readonly customFieldValues?: CustomFieldValuesService,
+    /* BUG-3155 — write-back screen; optional for the same hand-built specs. */
+    private readonly fieldAccess?: FieldAccessService,
   ) {}
 
   async getProfile(currentUser: AuthenticatedUser, employeeId: string) {
@@ -379,6 +387,16 @@ export class EmployeeProfilesService {
       currentUser.tenantId,
       employeeId,
       await this.employeeAccessService.buildReadableEmployeeWhere(currentUser),
+    );
+
+    // BUG-3155 — an echoed mask is dropped; a real change to a restricted
+    // field is a 403, never a silent no-op.
+    await this.fieldAccess?.screenWrite(
+      currentUser,
+      'employees',
+      dto,
+      employee as unknown as object,
+      EMPLOYEE_DTO_COLUMN_ALIASES,
     );
 
     if (
@@ -730,6 +748,15 @@ export class EmployeeProfilesService {
     dto: UpsertEmployeeCompensationDto,
   ) {
     await this.assertEmployeeAccess(currentUser, employeeId);
+
+    // BUG-3155 — a caller who cannot read a compensation field cannot set it:
+    // there is no stored value they were shown to echo, so any value is a change.
+    await this.fieldAccess?.screenWrite(
+      currentUser,
+      'employeeCompensations',
+      dto,
+      {},
+    );
 
     if (dto.endDate && new Date(dto.endDate) < new Date(dto.effectiveDate)) {
       throw new BadRequestException(
@@ -1239,6 +1266,31 @@ export class EmployeeProfilesService {
       segments: [employeeId, 'documents'],
     });
 
+    let workflowEnqueued = false;
+    // The stored file is written before the transaction and is not part of it:
+    // a rollback (including a failed enqueue) leaves that file orphaned, exactly
+    // as any other failure of this transaction already does.
+    const buildUploadedEvent = (document: {
+      id: string;
+      title: string | null;
+      originalFileName: string;
+    }) =>
+      buildWiredWorkflowEvent('EMPLOYEE_DOCUMENT_UPLOADED_HR', {
+        tenantId: currentUser.tenantId,
+        actorUserId: currentUser.userId,
+        relatedEntityId: document.id,
+        // A document row is uploaded once.
+        transitionId: workflowTransitionId('uploaded', document.id),
+        relatedRecordNumber: document.title ?? document.originalFileName,
+        metadata: {
+          employeeId,
+          employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
+          documentId: document.id,
+          documentName: document.title ?? document.originalFileName,
+          eventAtUtc: new Date().toISOString(),
+          targetUrl: `/employees/${employeeId}?documentId=${encodeURIComponent(document.id)}`,
+        },
+      });
     const document = await this.prisma.$transaction(async (tx) => {
       const document = await this.documentsRepository.createDocument(
         {
@@ -1277,25 +1329,18 @@ export class EmployeeProfilesService {
         tx,
       );
 
+      // WP-03.S6: the workflow event commits with the document row, or not at all.
+      workflowEnqueued =
+        await this.notificationsService.enqueueWorkflowEventInTransaction(
+          tx,
+          buildUploadedEvent(document),
+        );
       return document;
     });
 
     await this.notificationsService.emit({
-      tenantId: currentUser.tenantId,
-      eventKey: 'employee.document.uploaded.hr',
-      moduleKey: 'employee',
-      actorUserId: currentUser.userId,
-      relatedEntityType: 'employeeDocument',
-      relatedEntityId: document.id,
-      relatedRecordNumber: document.title ?? document.originalFileName,
-      metadata: {
-        employeeId,
-        employeeName: `${employee.firstName} ${employee.lastName}`.trim(),
-        documentId: document.id,
-        documentName: document.title ?? document.originalFileName,
-        eventAtUtc: new Date().toISOString(),
-        targetUrl: `/employees/${employeeId}?documentId=${encodeURIComponent(document.id)}`,
-      },
+      ...buildUploadedEvent(document),
+      workflowEnqueued,
     });
 
     return document;
@@ -1862,7 +1907,20 @@ export class EmployeeProfilesService {
     data: Prisma.EmployeeUncheckedUpdateInput,
     action: string,
   ) {
-    await this.assertEmployeeWriteAccess(currentUser, employeeId);
+    const stored = await this.assertEmployeeWriteAccess(
+      currentUser,
+      employeeId,
+    );
+    // BUG-3155 — address, emergency-contact and reporting-line writes share
+    // this helper, so one screen covers them. `data` is keyed by column, which
+    // is what a field policy names; an echoed mask is dropped, a real change to
+    // a restricted column is a 403.
+    await this.fieldAccess?.screenWrite(
+      currentUser,
+      'employees',
+      data as object,
+      stored as unknown as object,
+    );
     const before = await this.getProfile(currentUser, employeeId);
     const result = await this.prisma.employee.updateMany({
       where: { id: employeeId, tenantId: currentUser.tenantId },

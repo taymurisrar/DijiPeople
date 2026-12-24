@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { LeaveService } from './leave.service';
 
 /**
@@ -77,6 +78,7 @@ describe('BUG-2016 — a terminal leave transition resolves its approval notific
   };
   let notificationsService: {
     emit: jest.Mock;
+    enqueueWorkflowEventInTransaction: jest.Mock;
     resolveActionRequired: jest.Mock;
   };
   let employeesRepository: {
@@ -93,6 +95,7 @@ describe('BUG-2016 — a terminal leave transition resolves its approval notific
     };
     notificationsService = {
       emit: jest.fn().mockResolvedValue({ created: 0, items: [] }),
+      enqueueWorkflowEventInTransaction: jest.fn().mockResolvedValue(false),
       resolveActionRequired: jest.fn().mockResolvedValue({ resolved: 1 }),
     };
     employeesRepository = {
@@ -195,5 +198,109 @@ describe('BUG-2016 — a terminal leave transition resolves its approval notific
       notificationsService.resolveActionRequired.mock.invocationCallOrder[0];
     const emittedAt = notificationsService.emit.mock.invocationCallOrder[0];
     expect(resolvedAt).toBeLessThan(emittedAt);
+  });
+});
+
+describe('leave decision transactional workflow enqueue (WP-03.S6)', () => {
+  function decisionFixture(opts: { enqueued: boolean; commitFails?: boolean }) {
+    const notificationsService = {
+      emit: jest.fn().mockResolvedValue({}),
+      resolveActionRequired: jest.fn().mockResolvedValue({ resolved: 0 }),
+      enqueueWorkflowEventInTransaction: jest
+        .fn()
+        .mockResolvedValue(opts.enqueued),
+    };
+    const decidedAt = new Date('2026-09-03T08:00:00Z');
+    const tx = {
+      leaveRequest: {
+        findFirst: jest.fn().mockResolvedValue({ updatedAt: decidedAt }),
+      },
+    };
+    const leaveRepository = {
+      findLeaveRequestById: jest
+        .fn()
+        .mockResolvedValueOnce(buildLeaveRequest('PENDING', 'PENDING'))
+        .mockResolvedValueOnce(buildLeaveRequest('REJECTED', 'REJECTED')),
+      updateLeaveRequest: jest.fn(),
+      updateLeaveApprovalStep: jest.fn(),
+    };
+    const prisma = {
+      $transaction: jest.fn(async (cb: (t: unknown) => Promise<unknown>) => {
+        const result = await cb(tx);
+        if (opts.commitFails) throw new Error('commit failed');
+        return result;
+      }),
+      approvalRequest: {
+        upsert: jest.fn().mockResolvedValue({ id: 'approval-request-1' }),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      approvalStep: {
+        upsert: jest.fn().mockResolvedValue({ id: 'generic-step-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      approvalAssignment: {
+        upsert: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+      approvalAction: { create: jest.fn().mockResolvedValue({}) },
+    };
+    const service = new LeaveService(
+      prisma as never,
+      leaveRepository as never,
+      { findByIdAndTenant: jest.fn().mockResolvedValue(null) } as never,
+      {} as never,
+      { log: jest.fn() } as never,
+      { resolveApprovalRoute: jest.fn() } as never,
+      notificationsService as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, tx, notificationsService, leaveRepository, decidedAt };
+  }
+
+  const approver = {
+    tenantId: TENANT_ID,
+    userId: APPROVER_USER_ID,
+    roleKeys: [],
+    permissionKeys: [],
+  } as never;
+
+  it('writes the workflow event through the transaction client, identified by the committed decision, then announces without re-dispatching', async () => {
+    const { service, tx, notificationsService, decidedAt } = decisionFixture({
+      enqueued: true,
+    });
+    await service.rejectLeaveRequest(approver, LEAVE_REQUEST_ID, {});
+    const [txArg, event] =
+      notificationsService.enqueueWorkflowEventInTransaction.mock.calls[0];
+    expect(txArg).toBe(tx);
+    expect(event).toMatchObject({
+      eventKey: 'leave.request.rejected.employee',
+      transitionId: `reject:${decidedAt.getTime()}`,
+    });
+    expect(notificationsService.emit).toHaveBeenCalledWith(
+      expect.objectContaining({ workflowEnqueued: true }),
+    );
+  });
+
+  it('a failure after the domain write but before commit leaves no announcement', async () => {
+    const { service, notificationsService, leaveRepository } = decisionFixture({
+      enqueued: true,
+      commitFails: true,
+    });
+    await expect(
+      service.rejectLeaveRequest(approver, LEAVE_REQUEST_ID, {}),
+    ).rejects.toThrow('commit failed');
+    expect(leaveRepository.updateLeaveRequest).toHaveBeenCalled();
+    expect(notificationsService.emit).not.toHaveBeenCalled();
+  });
+
+  it('outside durable mode the post-commit dispatch is unchanged', async () => {
+    const { service, notificationsService } = decisionFixture({
+      enqueued: false,
+    });
+    await service.rejectLeaveRequest(approver, LEAVE_REQUEST_ID, {});
+    expect(notificationsService.emit).toHaveBeenCalledWith(
+      expect.objectContaining({ workflowEnqueued: false }),
+    );
   });
 });
