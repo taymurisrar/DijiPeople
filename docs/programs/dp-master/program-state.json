@@ -3757,7 +3757,7 @@
         "WP-30.S1"
       ],
       "workstream": "B",
-      "status": "NOT_STARTED",
+      "status": "INTEGRATED",
       "schemaImpact": {
         "level": "EXPAND",
         "models": [
@@ -3779,7 +3779,9 @@
       "parallelSafety": {
         "schemaWriterNeeded": true,
         "note": "Small schema change."
-      }
+      },
+      "integratedSha": "5e8d9f5c",
+      "evidence": "2026-12-29: KPI measurement sources; migration 20261229100000 (KpiSourceBinding, KpiSourceKind.MEASUREMENT_SOURCE, check constraints on sample range and weights mode); a code registry of 7 approved sources (work.completed_items, work.on_time_rate, quality.accepted/rework/defect_rate, utilization.recognised_minutes, utilization_percent) bound per DRAFT version only (copied onto the next draft, immutable once published, publish requires binding and unit match); denylist for desktop/dlp/telemetry/activity/keystroke/screenshot/clipboard/window/location/biometric prefixes and protected-attribute terms refused at bind; required minimum sample and evidence basis (VERIFIED_ONLY or RECORDED_OR_VERIFIED); result is AVAILABLE or a typed NOT_AVAILABLE (NO_SOURCE_BINDING, SOURCE_RETIRED, NO_EVIDENCE, INSUFFICIENT_SAMPLE, EVIDENCE_BASIS_NOT_MET, NO_CAPACITY_BASIS, EVIDENCE_TRUNCATED) with null value, never zero, no score or rank; explicit per-work-type complexity weights and per-capacity-hour normalisation shown in the unit; quality reviews by the subject excluded; assigner reads within employee write scope, employees only their own non-financial results, out-of-reach and other-tenant are 404, financial KPIs hidden and counted and cannot be bound; binding writes audited; erasure order and entitlement WORK_MANAGEMENT registered; no new permission keys. Deviations: formula (reporting-metric) evaluation deferred to S4 (unbound versions read NO_SOURCE_BINDING); complexity is per-work-type weights because items carry no complexity field; context normalisation limited to per-capacity-hour; one public method added to WorkUtilizationService. Unit specs 62 plus 6 web, role reach on the nine roles, API e2e 38 over synthetic nurse, BPO, factory and retail datasets (S1 and S2 suites 61 still green), 21 mutations applied and killed, Flow BB 4 tests run twice with axe at 390/768/1280."
     },
     {
       "id": "WP-31.S4",
