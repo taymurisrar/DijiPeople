@@ -268,7 +268,7 @@ function SourcePanel({ sources }: { sources: SourceInfo[] }) {
 
   useEffect(() => {
     if (!definitionId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- clearing on deselect
+       
       setVersions(null);
       return;
     }

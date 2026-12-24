@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- supertest response bodies are untyped JSON */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment -- supertest response bodies are untyped JSON */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityAccessLevel, SecurityPrivilege } from '@prisma/client';
@@ -497,13 +497,8 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
       expect(stored.minSampleSize).toBe(5);
 
       expect(
-        (
-          await call(
-            hana,
-            'post',
-            `/kpi/definitions/${definitionId}/publish`,
-          )
-        ).status,
+        (await call(hana, 'post', `/kpi/definitions/${definitionId}/publish`))
+          .status,
       ).toBe(201);
       const locked = await call(
         hana,
@@ -543,12 +538,10 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
       );
       expect(listed.status).toBe(200);
       expect(
-        listed.body.versions.map(
-          (v: { status: string; binding: unknown }) => [
-            v.status,
-            v.binding !== null,
-          ],
-        ),
+        listed.body.versions.map((v: { status: string; binding: unknown }) => [
+          v.status,
+          v.binding !== null,
+        ]),
       ).toEqual([
         ['DRAFT', true],
         ['PUBLISHED', true],
@@ -605,9 +598,7 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
         orderBy: { createdAt: 'asc' },
       });
       const mine = rows.filter((r) =>
-        JSON.stringify([r.beforeSnapshot, r.afterSnapshot]).includes(
-          versionId,
-        ),
+        JSON.stringify([r.beforeSnapshot, r.afterSnapshot]).includes(versionId),
       );
       expect(mine.map((r) => r.action)).toEqual([
         'KPI_SOURCE_BOUND',
@@ -757,9 +748,9 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
         { ...recorded, minSampleSize: 1 },
       );
       expect(res.status).toBe(400);
-      expect(res.body.fieldErrors.map((f: { field: string }) => f.field)).toContain(
-        'sourceKind',
-      );
+      expect(
+        res.body.fieldErrors.map((f: { field: string }) => f.field),
+      ).toContain('sourceKind');
 
       const money = await prisma.kpiDefinition.create({
         data: {
@@ -811,13 +802,8 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
 
       const { definitionId, versionId } = await draft();
       expect(
-        (
-          await call(
-            hana,
-            'post',
-            `/kpi/definitions/${definitionId}/archive`,
-          )
-        ).status,
+        (await call(hana, 'post', `/kpi/definitions/${definitionId}/archive`))
+          .status,
       ).toBe(201);
       const archived = await call(
         hana,
@@ -833,14 +819,8 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
       const { definitionId, versionId } = await draft();
       for (const actor of [nia, narrow, nope]) {
         expect(
-          (
-            await call(
-              actor,
-              'put',
-              `/kpi/sources/bindings/${versionId}`,
-              good,
-            )
-          ).status,
+          (await call(actor, 'put', `/kpi/sources/bindings/${versionId}`, good))
+            .status,
         ).toBe(403);
         expect(
           (await call(actor, 'delete', `/kpi/sources/bindings/${versionId}`))
@@ -901,14 +881,8 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
         ).status,
       ).toBe(400);
       expect(
-        (
-          await call(
-            hana,
-            'put',
-            `/kpi/sources/bindings/${randomUUID()}`,
-            good,
-          )
-        ).status,
+        (await call(hana, 'put', `/kpi/sources/bindings/${randomUUID()}`, good))
+          .status,
       ).toBe(404);
     });
   });
@@ -1040,7 +1014,10 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
       await done(clerk.employeeId, { completedAt: at('2026-11-10', 9) });
       await done(clerk.employeeId, { completedAt: at('2026-11-11', 9) });
       await done(clerk.employeeId, { completedAt: at('2026-11-04', 9) });
-      const m = byName((await measure(hana, clerk.employeeId)).body, 'Windowed');
+      const m = byName(
+        (await measure(hana, clerk.employeeId)).body,
+        'Windowed',
+      );
       expect(m.window).toEqual({ from: '2026-11-05', to: '2026-11-10' });
       expect(m).toMatchObject({
         status: 'AVAILABLE',
@@ -1116,11 +1093,7 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
         },
         select: { id: true },
       });
-      const entry = (
-        date: string,
-        dayOfWeek: string,
-        approvalStatus: string,
-      ) =>
+      const entry = (date: string, dayOfWeek: string, approvalStatus: string) =>
         prisma.timesheetEntry.create({
           data: {
             tenantId,
@@ -1433,9 +1406,7 @@ describeWithDatabase()('KPI measurement sources (e2e)', () => {
       }
       expect(
         [...keys].filter((k) =>
-          /score|rank|grade|rating|total|overall|composite|percentile/i.test(
-            k,
-          ),
+          /score|rank|grade|rating|total|overall|composite|percentile/i.test(k),
         ),
       ).toEqual([]);
       expect(keys.has('value')).toBe(true);

@@ -209,9 +209,9 @@ describe('KPI binding rules', () => {
   });
 
   it('capacity normalization only where the source supports it', () => {
-    expect(fields({ ...good, contextNormalization: 'PER_CAPACITY_HOUR' })).toEqual([
-      'contextNormalization',
-    ]);
+    expect(
+      fields({ ...good, contextNormalization: 'PER_CAPACITY_HOUR' }),
+    ).toEqual(['contextNormalization']);
     expect(
       bindingProblems({
         ...good,

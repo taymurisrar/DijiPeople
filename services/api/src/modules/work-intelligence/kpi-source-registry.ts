@@ -178,7 +178,10 @@ export function isSelectableSource(key: string): boolean {
 /** True when a key in a free-form field (a work type, a context name) names a protected trait. */
 export function namesProtectedAttribute(value: string): boolean {
   // Whole words only for short terms: "manage" and "package" are not "age".
-  const words = value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const words = value
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
   return PROTECTED_ATTRIBUTE_TERMS.some((term) =>
     words.some((w) => (term.length >= 5 ? w.startsWith(term) : w === term)),
   );
@@ -230,7 +233,10 @@ export function bindingProblems(draft: BindingDraft): BindingProblem[] {
     });
   }
   if (source) {
-    if (draft.evidenceRequirement === 'VERIFIED_ONLY' && source.basis !== 'VERIFIED') {
+    if (
+      draft.evidenceRequirement === 'VERIFIED_ONLY' &&
+      source.basis !== 'VERIFIED'
+    ) {
       out.push({
         field: 'evidenceRequirement',
         message:
@@ -251,7 +257,10 @@ export function bindingProblems(draft: BindingDraft): BindingProblem[] {
     }
   }
   if (draft.complexityMode === 'NONE') {
-    if (draft.complexityWeights && Object.keys(draft.complexityWeights).length) {
+    if (
+      draft.complexityWeights &&
+      Object.keys(draft.complexityWeights).length
+    ) {
       out.push({
         field: 'complexityWeights',
         message: 'Weights apply only when complexity weighting is on.',

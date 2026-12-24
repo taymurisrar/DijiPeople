@@ -92,7 +92,8 @@ function presentBinding(b: {
     evidenceRequirement: b.evidenceRequirement,
     minSampleSize: b.minSampleSize,
     complexityMode: b.complexityMode,
-    complexityWeights: (b.complexityWeights as Record<string, number> | null) ?? null,
+    complexityWeights:
+      (b.complexityWeights as Record<string, number> | null) ?? null,
     contextNormalization: b.contextNormalization,
   };
 }
@@ -267,7 +268,11 @@ export class KpiSourcesService {
       });
     }
     if (problems.length) {
-      invalid('KPI_SOURCE_INVALID', 'The measurement source is not valid.', problems);
+      invalid(
+        'KPI_SOURCE_INVALID',
+        'The measurement source is not valid.',
+        problems,
+      );
     }
     const data = {
       sourceKey: draft.sourceKey,
@@ -363,7 +368,10 @@ export class KpiSourcesService {
       query.to < query.from
     ) {
       invalid('KPI_MEASUREMENT_INVALID', 'The period is not valid.', [
-        { field: 'to', message: 'Use real dates, with the end after the start.' },
+        {
+          field: 'to',
+          message: 'Use real dates, with the end after the start.',
+        },
       ]);
     }
     const days =
@@ -421,7 +429,9 @@ export class KpiSourcesService {
         id: true,
         effectiveFrom: true,
         effectiveTo: true,
-        definition: { select: { id: true, key: true, name: true, sensitivity: true } },
+        definition: {
+          select: { id: true, key: true, name: true, sensitivity: true },
+        },
         version: {
           select: {
             id: true,
@@ -432,7 +442,11 @@ export class KpiSourcesService {
           },
         },
       },
-      orderBy: [{ effectiveFrom: 'asc' }, { definition: { name: 'asc' } }, { id: 'asc' }],
+      orderBy: [
+        { effectiveFrom: 'asc' },
+        { definition: { name: 'asc' } },
+        { id: 'asc' },
+      ],
       take: 100,
     });
     const visible = rows.filter(
@@ -502,7 +516,10 @@ export class KpiSourcesService {
     ) => ({
       ...base,
       source: source ? this.presentSource(source) : null,
-      unit: displayUnit(source, binding?.contextNormalization === 'PER_CAPACITY_HOUR'),
+      unit: displayUnit(
+        source,
+        binding?.contextNormalization === 'PER_CAPACITY_HOUR',
+      ),
       status: 'NOT_AVAILABLE' as const,
       value: null,
       reason,
@@ -545,7 +562,10 @@ export class KpiSourcesService {
     return {
       ...base,
       source: this.presentSource(source),
-      unit: displayUnit(source, binding.contextNormalization === 'PER_CAPACITY_HOUR'),
+      unit: displayUnit(
+        source,
+        binding.contextNormalization === 'PER_CAPACITY_HOUR',
+      ),
       status: 'AVAILABLE' as const,
       value: evaluated.value,
       reason: null,
@@ -641,7 +661,11 @@ export class KpiSourcesService {
           take: 20_001,
         });
         if (items.length > 20_000) {
-          return { ...none, valueGap: 'EVIDENCE_TRUNCATED', sampleSize: items.length };
+          return {
+            ...none,
+            valueGap: 'EVIDENCE_TRUNCATED',
+            sampleSize: items.length,
+          };
         }
         const met = items.filter(
           (i) => i.completedAt && i.dueAt && metDueDate(i.completedAt, i.dueAt),
@@ -668,7 +692,11 @@ export class KpiSourcesService {
           take: 20_001,
         });
         if (reviews.length > 20_000) {
-          return { ...none, valueGap: 'EVIDENCE_TRUNCATED', sampleSize: reviews.length };
+          return {
+            ...none,
+            valueGap: 'EVIDENCE_TRUNCATED',
+            sampleSize: reviews.length,
+          };
         }
         // A review by the person themselves is not independent evidence, so it never counts.
         const independent = reviews.filter(
