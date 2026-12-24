@@ -10,7 +10,7 @@ them again. Select with:
 node scripts/qa-select.mjs services/api/src/modules/auth
 ```
 
-**Scenarios: 604** · automated: 512 · manual: 27 · blocked by infrastructure: 0
+**Scenarios: 606** · automated: 514 · manual: 27 · blocked by infrastructure: 0
 
 | Scenario | Title | Area | Type | Risk | Automation | Test | Bugs | Regressions |
 |---|---|---|---|---|---|---|---|---|
@@ -593,6 +593,8 @@ node scripts/qa-select.mjs services/api/src/modules/auth
 | [QA-TENANT-099](../../../docs/qa/scenarios/QA-TENANT-099-service-case-sla-clock-pauses-on-the-requester-resumes-on-re.md) | Service case SLA clock pauses on the requester, resumes on reply and breaches and escalates once | service-cases | SECURITY | HIGH | AUTOMATED | `services/api/test/service-cases.e2e-spec.ts` | — | — |
 | [QA-TENANT-100](../../../docs/qa/scenarios/QA-TENANT-100-a-scorecard-keeps-weights-at-100-never-overlaps-and-is-never.md) | A scorecard keeps weights at 100, never overlaps and is never rewritten | work-kpis | API | HIGH | AUTOMATED | `services/api/test/kpi-assignments.e2e-spec.ts` | — | — |
 | [QA-TENANT-101](../../../docs/qa/scenarios/QA-TENANT-101-assign-a-scorecard-resolve-an-overlap-and-check-weights-thro.md) | Assign a scorecard, resolve an overlap and check weights through the browser | work-kpis | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-ba-kpi-assignments.spec.ts` | — | — |
+| [QA-TENANT-102](../../../docs/qa/scenarios/QA-TENANT-102-a-kpi-result-with-too-little-evidence-is-not-available-never.md) | A KPI result with too little evidence is Not available, never zero | work-kpis | SECURITY | HIGH | AUTOMATED | `services/api/test/kpi-sources.e2e-spec.ts` | — | — |
+| [QA-TENANT-103](../../../docs/qa/scenarios/QA-TENANT-103-bind-a-kpi-to-a-source-and-read-its-measured-evidence-throug.md) | Bind a KPI to a source and read its measured evidence through the browser | work-kpis | BROWSER_E2E | MEDIUM | AUTOMATED | `e2e/tests/flow-bb-kpi-measurement.spec.ts` | — | — |
 | [QA-UI-001](../../../docs/qa/scenarios/QA-UI-001-admin-lookup-controls-are-keyboard-operable-and-expose-no-ne.md) | Admin lookup controls are keyboard-operable and expose no nested-interactive listbox | platform-admin | MANUAL_VISUAL | MEDIUM | MANUAL | `apps/admin/lib/a11y/listbox-navigation.spec.ts` | BUG-3377 | REG-418 |
 | [QA-UNIT-001](../../../docs/qa/scenarios/QA-UNIT-001-growth-demo-user-correctable-failures-are-prevented-client-s.md) | Growth demo: user-correctable failures are prevented client-side and not queued as incidents | growth-demo | UNIT | HIGH | AUTOMATED | `services/api/src/modules/error-logs/expected-protocol-outcome.spec.ts` | BUG-4427, BUG-4428, BUG-4429 | REG-686, REG-687, REG-688 |
 | [QA-UNIT-002](../../../docs/qa/scenarios/QA-UNIT-002-growth-a-contract-is-not-submitted-while-required-document-f.md) | Growth: a contract is not submitted while required document fields are blank | growth-demo | UNIT | MEDIUM | AUTOMATED | `apps/admin/lib/contract-readiness.spec.ts` | BUG-4429 | — |
