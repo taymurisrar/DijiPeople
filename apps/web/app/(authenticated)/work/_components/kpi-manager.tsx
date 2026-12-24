@@ -521,7 +521,7 @@ function PreviewDialog({ kpi, onClose }: { kpi: Kpi; onClose: () => void }) {
 
   return (
     <FormDialog busy={busy} confirm={version ? "Evaluate" : null} error={error} onClose={onClose} onSubmit={() => void evaluate()} title={`Try values: ${kpi.name}`}>
-      {version && version.sourceKind === "MANUAL_ENTRY" ? <p className="text-sm text-muted">This KPI has no formula.</p> : null}
+      {version && version.sourceKind !== "METRIC_FORMULA" ? <p className="text-sm text-muted">This KPI has no formula.</p> : null}
       {version ? (
         metricsIn(version).map((key) => (
           <TextField

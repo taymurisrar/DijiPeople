@@ -1282,6 +1282,15 @@
       "classifiedBy": "DP-MASTER WP-31.S1"
     },
     {
+      "controller": "services/api/src/modules/work-intelligence/kpi-sources.controller.ts",
+      "type": "action",
+      "requires": [],
+      "notApplicable": {
+        "delete": "Removing a binding from a draft is part of authoring the version; a published version's binding is never removed, so a past period stays explainable (WP-31.S3)."
+      },
+      "classifiedBy": "DP-MASTER WP-31.S3"
+    },
+    {
       "controller": "services/api/src/modules/work-intelligence/kpi-assignments.controller.ts",
       "type": "action",
       "requires": [],

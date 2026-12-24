@@ -29,6 +29,8 @@ import type {
   UpdateKpiDto,
 } from './dto/kpi.dto';
 import { KPI_METRICS, metricCatalogue } from './kpi-metric-catalogue';
+import { copySourceBinding } from './kpi-source-binding-copy';
+import { expectedUnit } from './kpi-source-registry';
 import {
   analyseFormula,
   normaliseKpiKey,
@@ -68,6 +70,9 @@ const VERSION_SELECT = {
   version: true,
   status: true,
   sourceKind: true,
+  sourceBinding: {
+    select: { id: true, sourceKey: true, contextNormalization: true },
+  },
   expression: true,
   ast: true,
   metricKeys: true,
@@ -113,7 +118,7 @@ function presentVersion(v: VersionRow) {
     status: v.status,
     sourceKind: v.sourceKind,
     expression: v.expression,
-    formulaValid: v.sourceKind === 'MANUAL_ENTRY' || v.ast !== null,
+    formulaValid: v.sourceKind !== 'METRIC_FORMULA' || v.ast !== null,
     metricKeys: v.metricKeys,
     unit: v.unit,
     aggregation: v.aggregation,
@@ -498,7 +503,8 @@ export class KpiDefinitionsService {
     const latest = row.versions[0];
     try {
       return await this.prisma.$transaction(async (tx) => {
-        await tx.kpiDefinitionVersion.create({
+        const started = await tx.kpiDefinitionVersion.create({
+          select: { id: true },
           data: {
             tenantId: user.tenantId,
             definitionId: id,
@@ -520,6 +526,14 @@ export class KpiDefinitionsService {
             updatedById: user.userId,
           },
         });
+        // How the version is measured travels with it (WP-31.S3).
+        await copySourceBinding(
+          tx,
+          user.tenantId,
+          latest.id,
+          started.id,
+          user.userId,
+        );
         const after = await this.load(user, id, tx);
         await this.audit.log(
           {
@@ -681,6 +695,26 @@ export class KpiDefinitionsService {
     };
     // Publication re-reads the formula against the live catalogue; the stored tree is not trusted.
     const problems: FieldProblem[] = shapeProblems(draft);
+    // A measure read from a source is not publishable until it says which one (WP-31.S3).
+    if (draft.sourceKind === 'MEASUREMENT_SOURCE') {
+      if (!open.sourceBinding) {
+        problems.push({
+          field: 'sourceKind',
+          message: 'Choose the source this KPI is measured from.',
+        });
+      } else {
+        const wanted = expectedUnit(
+          open.sourceBinding.sourceKey,
+          open.sourceBinding.contextNormalization,
+        );
+        if (wanted && wanted !== open.unit) {
+          problems.push({
+            field: 'unit',
+            message: `This source is measured in ${wanted.toLowerCase()}; set the KPI's unit to match.`,
+          });
+        }
+      }
+    }
     let analysis: FormulaAnalysis | null = null;
     if (draft.sourceKind === 'METRIC_FORMULA' && draft.expression) {
       analysis = analyseFormula(

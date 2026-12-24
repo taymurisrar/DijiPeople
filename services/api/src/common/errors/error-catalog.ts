@@ -873,6 +873,20 @@ export const ERROR_CATALOG = {
     'warning',
     'validation',
   ),
+  KPI_SOURCE_INVALID: entry(
+    400,
+    'Measurement source is not valid',
+    'Fix the highlighted fields and try again.',
+    'warning',
+    'validation',
+  ),
+  KPI_MEASUREMENT_INVALID: entry(
+    400,
+    'Period is not valid',
+    'Choose a period of at most 93 days that starts before it ends.',
+    'warning',
+    'validation',
+  ),
   COMPETENCY_ARCHIVED: entry(
     409,
     'Competency archived',

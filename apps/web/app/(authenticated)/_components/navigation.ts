@@ -397,6 +397,13 @@ export const dashboardNavItems: DashboardNavItem[] = [
     requiredAnyPermissions: [PERMISSION_KEYS.KPI_READ],
   },
   {
+    href: "/work/kpi-measurement",
+    label: "KPI measurement",
+    description: "The evidence behind each measure, with its sources and what is not available.",
+    requiredFeatureKey: FEATURE_KEYS.WORK_MANAGEMENT,
+    requiredAnyPermissions: [PERMISSION_KEYS.KPI_READ],
+  },
+  {
     href: "/work/labor-cost",
     label: "Labor Cost",
     description: "Confidential labor rates, project cost and margin.",

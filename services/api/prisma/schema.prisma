@@ -2467,6 +2467,7 @@ model Tenant {
   kpiEligibilityRules                    KpiEligibilityRule[]
   kpiAssignments                         KpiAssignment[]
   kpiTargets                             KpiTarget[]
+  kpiSourceBindings                      KpiSourceBinding[]
   developmentPlans                       DevelopmentPlan[]
   headcountBudgets                       HeadcountBudget[]
   hiringRequisitions                     HiringRequisition[]
@@ -19260,6 +19261,8 @@ enum KpiSensitivity {
 enum KpiSourceKind {
   METRIC_FORMULA
   MANUAL_ENTRY
+  /// WP-31.S3: read from an approved work, quality or utilization source bound to the version.
+  MEASUREMENT_SOURCE
 }
 
 enum KpiUnit {
@@ -19327,24 +19330,24 @@ model KpiDefinition {
 /// WP-31.S1: one version of a definition. A DRAFT may be edited; once PUBLISHED it is never
 /// written again, and a later publication retires it to RETIRED without touching its content.
 model KpiDefinitionVersion {
-  id            String           @id @default(uuid())
+  id            String            @id @default(uuid())
   tenantId      String
   definitionId  String
   version       Int
-  status        KpiVersionStatus @default(DRAFT)
-  sourceKind    KpiSourceKind    @default(METRIC_FORMULA)
+  status        KpiVersionStatus  @default(DRAFT)
+  sourceKind    KpiSourceKind     @default(METRIC_FORMULA)
   /// The author's formula text; null for MANUAL_ENTRY.
   expression    String?
   /// The parsed, type-checked tree, stored so a published version never needs re-parsing.
   ast           Json?
   /// Allow-listed reporting metrics the formula reads, sorted.
   metricKeys    String[]
-  unit          KpiUnit          @default(NUMBER)
-  aggregation   KpiAggregation   @default(AVERAGE)
-  direction     KpiDirection     @default(NEUTRAL)
-  frequency     KpiFrequency     @default(MONTHLY)
-  effectiveFrom DateTime?        @db.Date
-  effectiveTo   DateTime?        @db.Date
+  unit          KpiUnit           @default(NUMBER)
+  aggregation   KpiAggregation    @default(AVERAGE)
+  direction     KpiDirection      @default(NEUTRAL)
+  frequency     KpiFrequency      @default(MONTHLY)
+  effectiveFrom DateTime?         @db.Date
+  effectiveTo   DateTime?         @db.Date
   /// Fewest observations before a value is shown as evidence; below it the value is "not enough data".
   minSampleSize Int?
   /// How an author describes what counts as evidence of this measure.
@@ -19354,11 +19357,12 @@ model KpiDefinitionVersion {
   retiredAt     DateTime?
   createdById   String?
   updatedById   String?
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  definition    KpiDefinition    @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  tenant        Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  definition    KpiDefinition     @relation(fields: [definitionId], references: [id], onDelete: Restrict)
   assignments   KpiAssignment[]
+  sourceBinding KpiSourceBinding?
 
   @@unique([definitionId, version])
   @@index([tenantId])
@@ -19428,4 +19432,48 @@ model KpiTarget {
   assignment     KpiAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
+}
+
+enum KpiEvidenceRequirement {
+  /// Only evidence someone other than the person recorded or approved counts.
+  VERIFIED_ONLY
+  /// Evidence recorded by the work owner counts too, and is labelled as recorded.
+  RECORDED_OR_VERIFIED
+}
+
+enum KpiComplexityMode {
+  NONE
+  WORK_TYPE_WEIGHTS
+}
+
+enum KpiContextNormalization {
+  NONE
+  PER_CAPACITY_HOUR
+}
+
+/// WP-31.S3: how one KPI version is measured. It names an approved measurement source (the code
+/// registry, never free text), the evidence that may count, the fewest observations before a value
+/// is shown and any explicit normalization. Written only while the version is a DRAFT and copied
+/// onto the next draft, so a published version stays explainable.
+model KpiSourceBinding {
+  id                   String                  @id @default(uuid())
+  tenantId             String
+  definitionVersionId  String                  @unique
+  sourceKey            String
+  evidenceRequirement  KpiEvidenceRequirement  @default(VERIFIED_ONLY)
+  /// Below this many observations the result is Not available, never zero.
+  minSampleSize        Int
+  complexityMode       KpiComplexityMode       @default(NONE)
+  /// { workTypeKey: weight } while complexityMode is WORK_TYPE_WEIGHTS; shown beside every result.
+  complexityWeights    Json?
+  contextNormalization KpiContextNormalization @default(NONE)
+  createdById          String?
+  updatedById          String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  tenant               Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version              KpiDefinitionVersion    @relation(fields: [definitionVersionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, sourceKey])
 }

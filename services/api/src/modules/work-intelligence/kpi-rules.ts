@@ -44,7 +44,11 @@ export const KPI_FREQUENCIES = [
   'QUARTERLY',
   'ANNUAL',
 ] as const;
-export const KPI_SOURCE_KINDS = ['METRIC_FORMULA', 'MANUAL_ENTRY'] as const;
+export const KPI_SOURCE_KINDS = [
+  'METRIC_FORMULA',
+  'MANUAL_ENTRY',
+  'MEASUREMENT_SOURCE',
+] as const;
 export const KPI_SENSITIVITIES = ['STANDARD', 'FINANCIAL'] as const;
 
 export type VersionDraft = {
@@ -118,10 +122,13 @@ export function isDay(value: string): boolean {
 /** Field-level problems that are about the version's shape, not its formula. */
 export function shapeProblems(v: VersionDraft): FieldProblem[] {
   const out: FieldProblem[] = [];
-  if (v.sourceKind === 'MANUAL_ENTRY' && v.expression) {
+  if (v.sourceKind !== 'METRIC_FORMULA' && v.expression) {
     out.push({
       field: 'expression',
-      message: 'A manually entered measure has no formula.',
+      message:
+        v.sourceKind === 'MANUAL_ENTRY'
+          ? 'A manually entered measure has no formula.'
+          : 'A measure read from a source has no formula.',
     });
   }
   if (v.sourceKind === 'METRIC_FORMULA' && !v.expression?.trim()) {

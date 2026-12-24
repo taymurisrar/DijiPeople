@@ -7,7 +7,7 @@ export type KpiUnit = "NUMBER" | "PERCENT" | "COUNT" | "MINUTES" | "CURRENCY";
 export type KpiAggregation = "SUM" | "AVERAGE" | "MIN" | "MAX" | "LATEST";
 export type KpiDirection = "HIGHER_IS_BETTER" | "LOWER_IS_BETTER" | "NEUTRAL";
 export type KpiFrequency = "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY" | "ANNUAL";
-export type KpiSourceKind = "METRIC_FORMULA" | "MANUAL_ENTRY";
+export type KpiSourceKind = "METRIC_FORMULA" | "MANUAL_ENTRY" | "MEASUREMENT_SOURCE";
 export type KpiVersionStatus = "DRAFT" | "PUBLISHED" | "RETIRED";
 
 export const UNIT_LABELS: Record<KpiUnit, string> = {
@@ -39,6 +39,7 @@ export const FREQUENCY_LABELS: Record<KpiFrequency, string> = {
 export const SOURCE_LABELS: Record<KpiSourceKind, string> = {
   METRIC_FORMULA: "Formula over reporting metrics",
   MANUAL_ENTRY: "Entered by a reviewer",
+  MEASUREMENT_SOURCE: "Work, quality or time evidence",
 };
 export const STATUS_LABELS: Record<KpiVersionStatus, string> = {
   DRAFT: "Draft",

@@ -27,6 +27,8 @@ import { KpiDefinitionsController } from './kpi-definitions.controller';
 import { KpiDefinitionsService } from './kpi-definitions.service';
 import { KpiAssignmentsController } from './kpi-assignments.controller';
 import { KpiAssignmentsService } from './kpi-assignments.service';
+import { KpiSourcesController } from './kpi-sources.controller';
+import { KpiSourcesService } from './kpi-sources.service';
 import { DevelopmentController } from './development.controller';
 import { DevelopmentService } from './development.service';
 import { TrainingRulesController } from './training-rules.controller';
@@ -80,6 +82,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     CompetenciesController,
     KpiDefinitionsController,
     KpiAssignmentsController,
+    KpiSourcesController,
     TrainingRulesController,
     CertificationTypesController,
     CertificationsController,
@@ -101,6 +104,7 @@ import { WorkUtilizationService } from './work-utilization.service';
     CompetenciesService,
     KpiDefinitionsService,
     KpiAssignmentsService,
+    KpiSourcesService,
     TrainingRulesService,
     TrainingSweepService,
     CertificationsService,

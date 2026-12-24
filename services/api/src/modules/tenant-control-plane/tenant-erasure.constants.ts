@@ -328,6 +328,7 @@ export const TENANT_ERASURE_DELETE_ORDER: string[] = [
   'designation',
   'deviceProvisioningJob',
   'certificationReminder',
+  'kpiSourceBinding',
   'kpiTarget',
   'kpiAssignment',
   'kpiEligibilityRule',

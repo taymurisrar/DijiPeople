@@ -217,6 +217,37 @@ export class WorkUtilizationService {
     };
   }
 
+  /**
+   * WP-31.S3: one person's recognised time and capacity for a KPI measurement. It adds no
+   * formula of its own and no reach check: the caller has already decided the person is theirs
+   * to read. Entries that exist but are not recognised are counted apart, never folded in.
+   */
+  async figuresFor(
+    tenantId: string,
+    employeeId: string,
+    period: { from: Date; to: Date },
+  ) {
+    const { byPerson, truncated } = await this.compute(
+      tenantId,
+      [employeeId],
+      period,
+    );
+    const r = byPerson.get(employeeId)!;
+    return {
+      capacityMinutes: r.figures.capacityMinutes,
+      recognisedMinutes: r.figures.recognisedMinutes,
+      utilizationPercent: r.figures.utilizationPercent,
+      capacityBasis: r.net.basis,
+      recognisedEntries:
+        r.evidence.approvedTimesheet.length +
+        r.evidence.verifiedContributions.length,
+      notRecognisedEntries:
+        r.evidence.pendingTimesheet.length +
+        r.evidence.unverifiedContributions.length,
+      truncated,
+    };
+  }
+
   /** Every contributing row behind one person's figures, so each one reconciles. */
   async sources(
     user: AuthenticatedUser,
